@@ -23,7 +23,7 @@ What a game (a Mode) can use, besides drawing with pygame on `screen`:
     self.say_line(name) -> str      say one of the game's lines (Line), as set on the page
                                     (texts or own recordings); returns the text, to show it
     self.say_number(n)              "one", "two" ... (up to 20)
-    self.effect(name)               a sound effect: "pop", "boing", "tada"
+    self.effect(name)               a sound effect: "pop", "boing", "tada", "crunch", "eep"
     self.option(name)               the value of one of the game's options (set on the page)
     self.text(name) -> str          the game's line in the current language, without saying it
 and in a CameraMode (the camera picture as the background):

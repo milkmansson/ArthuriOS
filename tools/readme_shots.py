@@ -178,6 +178,8 @@ def main():
     app.settings.setdefault("options", {})["moles"] = {"at_once": 4, "goal": 20}
     run("moles", 9)
     save("moles")
+    run("snake", 14)
+    save("snake")
     if app.tts_proc:
         app.tts_proc.kill()
 

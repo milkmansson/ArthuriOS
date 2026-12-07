@@ -63,6 +63,7 @@ pictures are made by `tools/readme_shots.py` and, like the photo, are CC BY-SA 4
 | Painting | Anything that moves leaves colour behind on the screen. | <img src="docs/games/painting.jpg" width="240" alt="Painting"> |
 | Xylophone | Coloured bars over the camera picture; a hand moving over one plays its note. Counts the hits per bar. | <img src="docs/games/xylophone.jpg" width="240" alt="Xylophone"> |
 | Moles | Moles dig holes all over the camera picture (never over a face), peek out, look around for the child and pop up; a wave over one bonks it, and the voice counts. At the goal (set on the Games tab, 3–20; how many come up at once, 1–6) there's a party and it starts again. | <img src="docs/games/moles.jpg" width="240" alt="Moles"> |
+| Snake | A shy snake slithers over the camera picture looking for apples. Wave in front of its head and it gets a fright and turns away, so the child herds it to the apple (or, as an option, it follows the hand). Each apple makes it longer and the voice counts; at the goal (3–30) it's full and there's a party. It never dies. | <img src="docs/games/snake.jpg" width="240" alt="Snake"> |
 
 **Grown-up controls**
 

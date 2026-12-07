@@ -84,6 +84,29 @@ def boing(rate, volume=0.5):
     return _fade(x / np.abs(x).max() * volume, rate, 0.003, 0.05)
 
 
+def crunch(rate, volume=0.5):
+    """Biting an apple: three quick crunches of rough noise."""
+    rng = np.random.default_rng(3)
+    out = np.zeros(int(rate * 0.42))
+    for k, start in enumerate((0.0, 0.13, 0.25)):
+        n = int(rate * 0.09)
+        t = np.arange(n) / rate
+        noise = rng.standard_normal(n)
+        noise = np.convolve(noise, np.ones(3) / 3, mode="same")          # a little softer
+        burst = noise * np.exp(-t * 40) * (1.0 - 0.25 * k)
+        i = int(rate * start)
+        out[i:i + n] += burst
+    return out / np.abs(out).max() * volume
+
+
+def eep(rate, volume=0.35):
+    """A small fright: a quick squeak that slides up."""
+    t = np.arange(int(rate * 0.16)) / rate
+    f = 700 + 5200 * t
+    x = np.sin(2 * np.pi * np.cumsum(f) / rate) * np.sin(np.pi * t / t[-1])
+    return x * volume
+
+
 def to_int16(x, channels):
     data = (np.clip(x, -1, 1) * 32767).astype(np.int16)
     if channels == 2:

@@ -60,7 +60,7 @@ From `self` (see `gamekit.py` for the details):
   icon row.
 - `self.say(text)`, `self.say_line(name)`, `self.say_number(n)`: the voice, in the language the
   child has chosen. Saying something stops what was being said.
-- `self.effect("pop" | "boing" | "tada")`, `self.effect("bell", 440)`: sound effects, played
+- `self.effect("pop" | "boing" | "tada" | "crunch" | "eep")`, `self.effect("bell", 440)`: sound effects, played
   alongside the voice.
 - `self.option(name)`, `self.text(line)`.
 - In a `CameraMode`: `self.draw_camera(screen, now)`, `self.movement()` (where something moved

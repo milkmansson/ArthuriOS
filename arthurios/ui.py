@@ -102,7 +102,7 @@ class Mode:
         self.say(self.shell.L.count_text(n))
 
     def effect(self, name: str, *args):
-        """A sound effect made with code (sfx.py): "pop", "boing", "tada", or "bell" with a
+        """A sound effect made with code (sfx.py): "pop", "boing", "tada", "crunch", "eep", or "bell" with a
         frequency. Plays alongside the voice."""
         from . import sfx
         make = getattr(sfx, name)
