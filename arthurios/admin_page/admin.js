@@ -204,19 +204,31 @@ function wordSwitch(w) {
     : "Tap to switch off all its pictures").replace('data-act="hide"', `data-act="hideword" data-id="${esc(w.id)}"`);
 }
 
+// The search box: words whose name (in any language), id or category contains the text,
+// ignoring case and accents. While searching, the matches are opened (not remembered).
+const fold = s => (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const searchText = () => fold($("#picsearch").value.trim());
+const wordMatches = (w, cat, q) => [w.id.replace(/-/g, " "), cat, ...Object.values(w.names)].some(t => fold(t).includes(q));
+
 function drawTree() {
   const onlyOff = $("#onlyoff").checked;
+  const q = searchText();
   const tree = $("#tree");
+  let found = 0;
+  const matches = q ? S.categories.flatMap(c => c.words.filter(w => wordMatches(w, c.name, q))).length : 0;
+  const isOpen = key => openNodes.has(key) || (q && (!key.includes("/") || matches <= 6));
   tree.innerHTML = S.categories.map(c => {
     const nPics = c.words.reduce((n, w) => n + w.pictures.length, 0);
-    const shownWords = onlyOff ? c.words.filter(w => w.pictures.some(p => p.hidden)) : c.words;
-    if (onlyOff && !shownWords.length) return "";
+    let shownWords = onlyOff ? c.words.filter(w => w.pictures.some(p => p.hidden)) : c.words;
+    if (q) shownWords = shownWords.filter(w => wordMatches(w, c.name, q));
+    if ((onlyOff || q) && !shownWords.length) return "";
+    found += shownWords.length;
     const words = shownWords.map(w => {
       const key = c.name + "/" + w.id;
       if (onlyOff) { openNodes.add(key); openNodes.add(c.name); }
       const says = S.languages.filter(l => w.says[l.code]).map(l =>
         `<span><button title="Play" data-say="${l.code}" data-text="${esc(w.says[l.code])}">▶</button>${esc(w.says[l.code])}</span>`).join("");
-      return `<details data-node="${esc(key)}" ${openNodes.has(key) ? "open" : ""}>
+      return `<details data-node="${esc(key)}" ${isOpen(key) ? "open" : ""}>
         <summary>${wordSwitch(w)}
           <span class="wordname">${esc(label(w))}</span><span class="badges">${badges(w)}</span>
           <span class="count">${w.pictures.length} pictures${w.pictures.some(p => p.hidden) ? `, ${w.pictures.filter(p => p.hidden).length} hidden` : ""}</span>
@@ -224,7 +236,7 @@ function drawTree() {
           ${w.recordings.length ? `<span class="count">own recording: ${w.recordings.join(", ")}</span>` : ""}</summary>
         <div class="says">${says || '<span>No name in any language yet: add one under Words.</span>'}</div>
         ${w.also_from.length ? `<div class="says"><span>Also shows ${w.also_from.length} photo${w.also_from.length === 1 ? "" : "s"} filed under other words.</span></div>` : ""}
-        <div class="grid">${openNodes.has(key) ? gridFor(w, key) : ""}</div>
+        <div class="grid">${isOpen(key) ? gridFor(w, key) : ""}</div>
         <div class="actions">
           <label class="btn small">+ Add more photos of this <input type="file" accept="image/*" multiple hidden data-upload="${esc(key)}"></label>
           <button class="btn small" data-editword="${esc(w.id)}">Edit names</button>
@@ -232,7 +244,7 @@ function drawTree() {
         </div>
       </details>`;
     }).join("");
-    return `<details data-node="${esc(c.name)}" ${openNodes.has(c.name) ? "open" : ""}>
+    return `<details data-node="${esc(c.name)}" ${isOpen(c.name) ? "open" : ""}>
       <summary><b>${esc(c.name)}</b> <span class="count">${c.words.length} words, ${nPics} pictures</span>
         ${c.private ? '<span class="count">(gitignored)</span>' : ""}</summary>
       ${words}
@@ -240,6 +252,7 @@ function drawTree() {
         <input type="file" accept="image/*" multiple hidden data-uploadnew="${esc(c.name)}"></label></div>
     </details>`;
   }).join("");
+  $("#picfound").textContent = !q ? "" : found ? `${found} word${found === 1 ? "" : "s"} found` : "Nothing found";
   const loose = S.loose_pictures.length + S.unfiled_words.length;
   $("#loose").innerHTML = !loose ? "" : `<div class="help">
     ${S.loose_pictures.length ? `<p>Pictures not in a word folder (they don't show): ${S.loose_pictures.map(esc).join(", ")}</p>` : ""}
@@ -250,7 +263,7 @@ $("#tree").addEventListener("toggle", e => {
   const d = e.target;
   if (!d.dataset || !d.dataset.node) return;
   if (d.open) {
-    openNodes.add(d.dataset.node);
+    if (!searchText()) openNodes.add(d.dataset.node);     // opened by a search: not remembered
     const grid = $(".grid", d);
     if (grid && !grid.children.length) {          // draw a word's pictures when it's opened
       const [cat, id] = d.dataset.node.split("/");
@@ -1082,3 +1095,6 @@ $("#done").onclick = async () => {
 load();
 
 $("#onlyoff").onchange = drawTree;
+let searchTimer;
+$("#picsearch").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(drawTree, 150); });
+$("#picsearch").addEventListener("keydown", e => { if (e.key === "Escape") { e.target.value = ""; drawTree(); } });

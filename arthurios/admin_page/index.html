@@ -83,6 +83,9 @@
   .names input.suggested { background:#fffbe6; }
   .namecard .choices { flex-basis:100%; display:flex; flex-wrap:wrap; gap:.35rem; align-items:center; }
   .namecard .choices > div { flex-basis:100%; }
+  .searchrow { display:flex; gap:.6rem; align-items:center; flex-wrap:wrap; }
+  #picsearch { flex:1; min-width:14rem; max-width:28rem; font-size:1rem; padding:.45rem .6rem;
+               border:1px solid var(--line); border-radius:.5rem; }
   .namecard .choices button { text-align:left; border:1px solid var(--line); background:#fff; border-radius:.5rem;
             padding:.35rem .6rem; font:inherit; cursor:pointer; }
   .namecard .choices button:hover { background:#f1eee6; }
@@ -158,6 +161,9 @@
       <p><label class="btn">📥 Import photos… <input type="file" id="importfiles" accept="image/*" multiple hidden></label>
         <span class="muted small">Pick as many as you like; they wait under "To sort" for a category and a name.</span></p>
       <div id="inbox"></div>
+      <p class="searchrow"><input type="search" id="picsearch" autocomplete="off"
+          placeholder="🔍 Find a word, in any language (e.g. bil, koira, digger)">
+        <span id="picfound" class="small muted"></span></p>
       <p><label class="check"><input type="checkbox" id="onlyoff"> Only switched-off pictures (<b style="color:#c62828">✕</b>)</label></p>
       <div id="unnamed"></div>
       <div id="tree"></div>
