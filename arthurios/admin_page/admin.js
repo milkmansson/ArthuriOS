@@ -664,6 +664,7 @@ function drawSettings() {
     `<label class="check"><input type="checkbox" data-game="${g.key}" ${g.on ? "checked" : ""} ${g.key === "abc" ? "disabled" : ""}> ${esc(g.name)}</label>`).join("");
   drawVoices();
   $("#maxvol").value = S.max_volume;
+  $("#showmotion").checked = !!S.show_motion;
   $("#maxvoltxt").textContent = Math.round(S.max_volume * 100) + " %";
 }
 // ---------- voices ----------
@@ -758,6 +759,7 @@ $("#setlangs").addEventListener("change", e => {
 $("#setgames").addEventListener("change", () =>
   saveSetting("games", [...document.querySelectorAll("#setgames input:checked")].map(i => i.dataset.game)));
 $("#maxvol").addEventListener("change", e => saveSetting("max_volume", parseFloat(e.target.value)));
+$("#showmotion").addEventListener("change", e => saveSetting("show_motion", e.target.checked));
 
 // ---------- screenshots ----------
 

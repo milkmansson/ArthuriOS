@@ -16,6 +16,8 @@ import time
 MODEL = "/opt/arthurios/models/face_landmarker.task"
 
 
+MOTION_FINE = 15     # brightness change (0-255) that counts as movement in take_motion()
+
 class Camera:
     def __init__(self):
         self.lock = threading.Lock()
@@ -150,7 +152,11 @@ class Camera:
                 if self.want_faces:
                     faces, shapes = self._detect(rgb)
                 small = cv2.GaussianBlur(cv2.cvtColor(small_c, cv2.COLOR_BGR2GRAY), (5, 5), 0)
-                motion = None if prev is None else cv2.absdiff(small, prev) > 25
+                diff = None if prev is None else cv2.absdiff(small, prev)
+                motion = None if diff is None else diff > 25
+                # More sensitive, for take_motion() (the xylophone): camera noise stays below ~5
+                # here, but a hand at the darker edges of the picture changes it less than 25.
+                fine = None if diff is None else diff > MOTION_FINE
                 prev = small
                 overlay = self.overlay
                 if overlay is not None:
@@ -161,8 +167,8 @@ class Camera:
                         self.overlay = None
                 with self.lock:
                     self.frame, self.faces, self.motion, self.shapes = rgb, faces, motion, shapes
-                    if motion is not None:
-                        self.motion_acc = motion if self.motion_acc is None else self.motion_acc | motion
+                    if fine is not None:
+                        self.motion_acc = fine if self.motion_acc is None else self.motion_acc | fine
                     self.frame_id += 1
         except Exception as e:     # the camera must never crash the whole app
             print("Camera error:", e, file=sys.stderr)

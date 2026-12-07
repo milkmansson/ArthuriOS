@@ -410,6 +410,7 @@ class Admin:
             "games": [{"key": g, "name": LANGS["en"].tiles.get(g, g).rstrip("!"), "on": g in st["games"]}
                       for g in settings.GAMES],
             "max_volume": st["max_volume"],
+            "show_motion": st["show_motion"],
             "voices": self.voice_state(),
             "game_lines": self.game_lines_state(),
             "lang_info": {c: {"help": L.word_help, "example": L.example} for c, L in LANGS.items()},
