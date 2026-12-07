@@ -48,13 +48,14 @@ def save(surface) -> Path | None:
 def listing() -> list[dict]:
     """Newest first: [{"name", "size", "time"}]."""
     d = folder()
-    if not d.is_dir():
-        return []
     out = []
-    for f in d.iterdir():
-        if NAME.match(f.name) and f.is_file():
-            st = f.stat()
-            out.append({"name": f.name, "size": st.st_size, "time": int(st.st_mtime)})
+    try:
+        for f in d.iterdir():
+            if NAME.match(f.name) and f.is_file():
+                st = f.stat()
+                out.append({"name": f.name, "size": st.st_size, "time": int(st.st_mtime)})
+    except OSError:              # no folder yet, or not ours to read
+        return []
     return sorted(out, key=lambda x: (x["time"], x["name"]), reverse=True)
 
 

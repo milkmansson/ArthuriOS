@@ -168,7 +168,7 @@ class Admin:
         langs_csv, words = content.read_words(self.root)
         st = settings.load()
         pic_settings = content.read_picture_settings(self.root)
-        cats, filed, also_from = {}, set(), {}
+        cats, filed, also_from, versions = {}, set(), {}, {}
         for cat, wid, folder in content.word_folders(self.root):
             filed.add(wid)
             cells = words.get(wid, {})
@@ -183,6 +183,7 @@ class Admin:
             for img in content.images_in(folder):
                 rel = content.nfc(str(img.relative_to(self.root)))
                 also = [w for w in content.also_ids(pic_settings.get(rel, {}).get("also", "")) if w != wid]
+                versions[rel] = self.version(img)
                 info["pictures"].append({
                     "path": rel, "colour": pic_settings.get(rel, {}).get("colour", ""),
                     "also": also,
@@ -206,6 +207,7 @@ class Admin:
                            for c, ws in sorted(cats.items())],
             "unfiled_words": sorted(set(words) - filed),
             "all_words": sorted(words),
+            "v": versions,           # picture path -> version, so thumbnails are never stale
             "screenshots": screenshots.listing(),
             "loose_pictures": loose,
             "colours": COLOURS,
@@ -215,7 +217,7 @@ class Admin:
         }
 
     def thumbnail(self, rel: str, width: int) -> bytes:
-        key = (rel, width)
+        key = (rel, width, self.version(self.picture_path(rel)))
         if key in self.thumbs:
             return self.thumbs[key]
         import cv2
@@ -341,11 +343,26 @@ class Admin:
             self.changed = True
 
     def next_name(self, folder: Path) -> Path:
-        n = 1
-        taken = {p.stem for p in folder.iterdir()}
-        while str(n) in taken:
-            n += 1
-        return folder / f"{n}.jpg"
+        """The number after the highest in the folder. Gaps (moved or removed pictures) are not
+        filled, so a file name never comes to mean a different picture while the page is open."""
+        nums = [int(p.stem) for p in folder.iterdir() if p.stem.isdigit()]
+        nums += [int(p.stem) for p in (folder / ".sources").glob("*.json") if p.stem.isdigit()]
+        return folder / f"{max(nums, default=0) + 1}.jpg"
+
+    @staticmethod
+    def version(path: Path) -> str:
+        """Changes whenever the file at this path is a different one (or was changed)."""
+        st = path.stat()
+        return f"{st.st_mtime_ns:x}-{st.st_size:x}-{st.st_ino:x}"
+
+    def check(self, rel: str, v) -> Path:
+        """The picture the page means: refused if the file at that path isn't the one the page showed."""
+        img = self.picture_path(rel)
+        if not img.is_file():
+            raise ValueError("that picture isn't there any more: the page reloads")
+        if v and self.version(img) != v:
+            raise ValueError("that file has changed since the page loaded: the page reloads, try again")
+        return img
 
     def upload(self, word: str, data: bytes) -> str:
         import cv2
@@ -577,15 +594,18 @@ class Handler(BaseHTTPRequestHandler):
                 a.save_category(d.get("name", ""))
                 return self.send(200, {"ok": True})
             if path == "/api/remove":
+                a.check(d["path"], d.get("v"))
                 a.remove(d["path"])
                 return self.send(200, {"ok": True})
             if path == "/api/move":
+                a.check(d["path"], d.get("v"))
                 return self.send(200, {"path": a.move(d["path"], d["word"])})
             if path == "/api/show":
                 a.picture_path(d["path"])
                 a.to_show.put((content.nfc(d["path"]), str(d.get("word", ""))))
                 return self.send(200, {"ok": True})
             if path == "/api/hidden":
+                a.check(d["path"], d.get("v"))
                 a.set_hidden(d["path"], bool(d.get("hidden")))
                 return self.send(200, {"ok": True})
             if path == "/api/also":

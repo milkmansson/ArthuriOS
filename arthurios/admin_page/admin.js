@@ -28,7 +28,11 @@ function toast(msg) {
   toast.timer = setTimeout(() => t.classList.remove("show"), 2600);
 }
 
-function fail(e) { if (e.message !== "login") toast("Error: " + e.message); }
+function fail(e) {
+  if (e.message === "login") return;
+  toast("Error: " + e.message);
+  if (/reloads/.test(e.message)) load();      // the page was out of date: show what's there now
+}
 
 // ---------- logging in ----------
 
@@ -143,12 +147,15 @@ function alsoOptions(p, ownId) {
 const switchButton = (off, title) => `<button class="switch" data-act="hide" data-hidden="${off ? 1 : 0}"
   title="${title || (off ? "Switched off: tap to switch on" : "Comes up in the app: tap to switch off")}">${off ? '<span class="x">✕</span>' : '<span class="dot ok"></span>'}</button>`;
 
+// The version in the address changes when the file does, so a cached thumbnail is never stale.
+const imgUrl = (rel, w) => `/img?p=${encodeURIComponent(rel)}&w=${w}&v=${encodeURIComponent(S.v[rel] || "")}`;
+
 function picCard(p, wordKey) {
   const colours = [`<option value="">no colour</option>`]
     .concat(S.colours.map(c => `<option value="${c}" ${p.colour === c ? "selected" : ""}>${c}</option>`)).join("");
   const name = p.path.split("/").pop();
   return `<div class="pic ${p.hidden ? "off" : ""}" data-path="${esc(p.path)}" data-word="${esc(wordKey.split("/")[1])}">
-    <img loading="lazy" src="/img?p=${encodeURIComponent(p.path)}&w=320" alt="${esc(name)}" title="Show it on the laptop">
+    <img loading="lazy" src="${imgUrl(p.path, 320)}" alt="${esc(name)}" title="Show it on the laptop">
     <div class="row">${switchButton(p.hidden)}<b>${esc(name)}</b>${p.source ? "" : ' <span class="muted" title="No source details, so tools/base_pictures.py leaves it out of the repository">own</span>'}
       ${p.colour ? `<span class="swatch" style="background:${SWATCH[p.colour]}"></span>` : ""}</div>
     <div class="row"><select data-act="colour">${colours}</select>
@@ -164,7 +171,7 @@ function picCard(p, wordKey) {
 // A picture filed under another word that also shows this one.
 function elsewhereCard(rel, wordId) {
   return `<div class="pic elsewhere" data-path="${esc(rel)}" data-word="${esc(wordId)}">
-    <img loading="lazy" src="/img?p=${encodeURIComponent(rel)}&w=320" alt="" title="Show it on the laptop">
+    <img loading="lazy" src="${imgUrl(rel, 320)}" alt="" title="Show it on the laptop">
     <div class="row muted">Filed under ${esc(rel.split("/").slice(0, 2).join("/"))}</div>
     <div class="row"><button class="btn small" data-unalso="${esc(wordId)}">Not for this word</button></div>
   </div>`;
@@ -274,7 +281,7 @@ $("#tree").addEventListener("click", async e => {
       paths = w.pictures.filter(p => p.hidden !== hidden).map(p => p.path);
     }
     try {
-      for (const path of paths) await api("/api/hidden", { path, hidden });
+      for (const path of paths) await api("/api/hidden", { path, hidden, v: S.v[path] });
       toast(hidden ? `Switched off (${paths.length})` : `Switched on (${paths.length})`);
       load();
     } catch (err) { fail(err); }
@@ -283,7 +290,7 @@ $("#tree").addEventListener("click", async e => {
   if (t.dataset.act === "remove") {
     const path = t.closest(".pic").dataset.path;
     if (!confirm(`Remove ${path}?\n\nIt's moved to the archive, not deleted.`)) return;
-    try { await api("/api/remove", { path }); toast("Removed"); load(); } catch (err) { fail(err); }
+    try { await api("/api/remove", { path, v: S.v[path] }); toast("Removed"); load(); } catch (err) { fail(err); }
   }
   if (t.dataset.unalso) {
     const rel = t.closest(".pic").dataset.path, p = findPic(rel);
@@ -307,9 +314,9 @@ $("#tree").addEventListener("change", async e => {
       toast("Also shows for " + (wordLabels()[t.value] || t.value));
     } else if (t.dataset.act === "move" && t.value) {
       const path = t.closest(".pic").dataset.path;
-      await api("/api/move", { path, word: t.value });
+      await api("/api/move", { path, word: t.value, v: S.v[path] });
       openNodes.add(t.value); openNodes.add(t.value.split("/")[0]);
-      toast("Moved to " + t.value);
+      toast(`Moved ${path.split("/").slice(1).join("/")} to ${t.value}`);
       load();
     } else if (t.dataset.upload) {
       await uploadFiles(t.dataset.upload, t.files);
@@ -367,7 +374,7 @@ function drawUnnamed() {
     a language left empty just doesn't use the word.</p>` + list.map(({ cat, w }) => {
     const pic = w.pictures[0];
     return `<div class="namecard" data-id="${esc(w.id)}" data-cat="${esc(cat)}">
-      ${pic ? `<img src="/img?p=${encodeURIComponent(pic.path)}&w=320" alt="">` : '<div class="muted">no photo</div>'}
+      ${pic ? `<img src="${imgUrl(pic.path, 320)}" alt="">` : '<div class="muted">no photo</div>'}
       <div class="names">
         ${langs.map(l => `<label for="nm-${esc(w.id)}-${l.code}">${esc(l.name)}</label>
           <input id="nm-${esc(w.id)}-${l.code}" data-lang="${l.code}" autocomplete="off"
@@ -402,7 +409,7 @@ $("#unnamed").addEventListener("click", async e => {
     } catch (err) { fail(err); }
   } else if (t.dataset.removenew) {
     if (!confirm("Remove this photo?\n\nIt's moved to the archive, not deleted.")) return;
-    try { await api("/api/remove", { path: t.dataset.removenew }); toast("Removed"); load(); } catch (err) { fail(err); }
+    try { await api("/api/remove", { path: t.dataset.removenew, v: S.v[t.dataset.removenew] }); toast("Removed"); load(); } catch (err) { fail(err); }
   }
 });
 
@@ -412,7 +419,7 @@ $("#unnamed").addEventListener("change", async e => {
   const card = t.closest(".namecard");
   const w = allWords().find(x => x.w.id === card.dataset.id)?.w;
   try {
-    for (const p of w.pictures) await api("/api/move", { path: p.path, word: t.value });
+    for (const p of w.pictures) await api("/api/move", { path: p.path, word: t.value, v: S.v[p.path] });
     openNodes.add(t.value); openNodes.add(t.value.split("/")[0]);
     toast("Filed under " + t.value);
     load();
@@ -438,7 +445,7 @@ function drawWords() {
   let rows = allWords();
   if (only) rows = rows.filter(({ w }) => langs.some(l => !w.ok[l.code]));
   $("#wordtable").innerHTML = `<tr><th></th><th>Word</th><th>Category</th>${langs.map(l => `<th>${esc(l.name)}</th>`).join("")}</tr>` +
-    rows.map(({ cat, w }) => `<tr><td class="thumb">${w.pictures[0] ? `<img loading="lazy" src="/img?p=${encodeURIComponent(w.pictures[0].path)}&w=120" alt="">` : ""}</td><td>${esc(w.id)}</td><td class="muted">${esc(cat)}</td>${langs.map(l => `
+    rows.map(({ cat, w }) => `<tr><td class="thumb">${w.pictures[0] ? `<img loading="lazy" src="${imgUrl(w.pictures[0].path, 120)}" alt="">` : ""}</td><td>${esc(w.id)}</td><td class="muted">${esc(cat)}</td>${langs.map(l => `
       <td><div class="cell"><input data-id="${esc(w.id)}" data-lang="${l.code}" value="${esc(w.names[l.code] || "")}"
         class="${w.ok[l.code] ? "" : "missing"}"><button title="Play" data-say="${l.code}" data-id="${esc(w.id)}">▶</button></div></td>`).join("")}</tr>`).join("");
 }
