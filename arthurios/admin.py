@@ -831,10 +831,28 @@ class Admin:
             raise ValueError("type a name in at least one language (or pick a word it's a photo of)")
         if not content.make_id(category):
             raise ValueError("choose a category")
+        cat = content.make_id(category)
         with self.lock:
-            wid = self.save_word({"category": category, "names": names})["id"]
-            path = self.move(rel, f"{content.make_id(category)}/{wid}")
+            wid = self._same_word(cat, names)       # named like a word already there: file it with that
+            if wid is None:
+                wid = self.save_word({"category": category, "names": names})["id"]
+            path = self.move(rel, f"{cat}/{wid}")
         return {"path": path, "id": wid}
+
+    def _same_word(self, cat: str, names: dict):
+        """The word in this category with these names (every name typed is the same, ignoring
+        case; at least one), or None. So a second photo named "mountain" joins the first one
+        instead of becoming a word "mountain-2" of its own."""
+        typed = {c: content._clean(v).casefold() for c, v in names.items() if c in LANGS}
+        typed = {c: v for c, v in typed.items() if v}
+        if not typed:
+            return None
+        _, words = content.read_words(self.root)
+        for c, wid, _ in content.word_folders(self.root):
+            have = words.get(wid, {})
+            if c == cat and all(content._clean(have.get(k, "")).casefold() == v for k, v in typed.items()):
+                return wid
+        return None
 
     def upload(self, word: str, data: bytes) -> str:
         return self._save_image(self._folder(word), data)
