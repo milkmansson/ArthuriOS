@@ -65,6 +65,8 @@
   #unnamed .names { display:grid; grid-template-columns:auto 1fr; gap:.3rem .5rem; align-items:center; flex:1; min-width:14rem; }
   #unnamed .names input { width:100%; font-size:1rem; padding:.3rem; }
   #unnamed .names .hint { grid-column:1/-1; font-size:.75rem; color:#777; }
+  #unnamed details.more { grid-column:1/-1; }
+  #unnamed details.more .names { margin-top:.3rem; }
   td.thumb img { width:3.5rem; height:2.6rem; object-fit:cover; border-radius:.25rem; display:block; }
   .swatch { width:.9rem; height:.9rem; border-radius:.2rem; display:inline-block; border:1px solid #0002; }
   .actions { display:flex; gap:.4rem; padding:0 .8rem .6rem; flex-wrap:wrap; }
@@ -144,6 +146,7 @@
         <label class="btn">Upload words.csv <input type="file" id="csvfile" accept=".csv,text/csv" hidden></label>
         <label class="check"><input type="checkbox" id="onlymissing"> Only words with missing names</label>
       </p>
+      <p id="wordlangs" class="small"></p>
       <div style="overflow-x:auto"><table id="wordtable"></table></div>
     </section>
 

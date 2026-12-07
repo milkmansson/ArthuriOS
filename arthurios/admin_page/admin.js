@@ -356,6 +356,10 @@ async function uploadFiles(key, files, asNew) {
 
 // ---------- new photos waiting for names ----------
 
+// Examples in the empty name boxes: how each language writes its words.
+const EXAMPLE = { sv: "e.g. tåg, ett lejon, Mormor", fi: "e.g. juna", en: "e.g. train",
+  de: "e.g. der Zug, die Kuh, das Auto, Oma" };
+
 const unnamed = () => allWords().filter(({ w }) => !Object.values(w.names).some(v => v && v.trim()));
 
 function wordSelect(excludeId) {
@@ -371,7 +375,10 @@ function wordSelect(excludeId) {
 
 function drawUnnamed() {
   const list = unnamed();
-  const langs = [...S.languages].sort((a, b) => b.on - a.on);
+  const on = S.languages.filter(l => l.on), off = S.languages.filter(l => !l.on);
+  const inputs = (w, ls) => ls.map(l => `<label for="nm-${esc(w.id)}-${l.code}">${esc(l.name)}</label>
+          <input id="nm-${esc(w.id)}-${l.code}" data-lang="${l.code}" autocomplete="off"
+            placeholder="${esc(EXAMPLE[l.code] || "")}">`).join("");
   $("#unnamed").innerHTML = !list.length ? "" : `<h3>Needs names (${list.length})</h3>
     <p class="muted small">These don't show in the app until they have a name. Fill in what you know;
     a language left empty just doesn't use the word.</p>` + list.map(({ cat, w }) => {
@@ -379,11 +386,12 @@ function drawUnnamed() {
     return `<div class="namecard" data-id="${esc(w.id)}" data-cat="${esc(cat)}">
       ${pic ? `<img src="${imgUrl(pic.path, 320)}" alt="">` : '<div class="muted">no photo</div>'}
       <div class="names">
-        ${langs.map(l => `<label for="nm-${esc(w.id)}-${l.code}">${esc(l.name)}</label>
-          <input id="nm-${esc(w.id)}-${l.code}" data-lang="${l.code}" autocomplete="off"
-            placeholder="${l.code === "sv" ? "e.g. tåg, ett lejon, Mormor" : l.code === "fi" ? "e.g. juna" : "e.g. train"}">`).join("")}
+        ${inputs(w, on)}
+        ${off.length ? `<details class="more"><summary class="small muted">Languages switched off in the app (${off.map(l => esc(l.name)).join(", ")})</summary>
+          <div class="names">${inputs(w, off)}</div></details>` : ""}
         <div class="hint">${esc(cat)}${w.pictures.length > 1 ? ` · ${w.pictures.length} photos` : ""}.
-          Swedish: "ett" words start with "ett ". A capital letter makes a name (Mormor).</div>
+          Swedish: "ett" words start with "ett ". German: start with der/die/das. A Swedish word with a
+          capital letter, or a German one without der/die/das, is a name (Mormor, Oma).</div>
       </div>
       <div class="actions" style="flex-basis:100%">
         <button class="btn" data-savenames>Save</button>
@@ -442,8 +450,34 @@ $("#newcat").onclick = async () => {
 
 // ---------- words table ----------
 
+// Which language columns the Words table shows (kept in this browser): with many languages, a
+// translator picks the one they're filling in, plus one to translate from.
+function wordLangs() {
+  let codes;
+  try { codes = JSON.parse(localStorage.getItem("arthurios-wordlangs")); } catch { codes = null; }
+  if (!Array.isArray(codes) || !codes.length) codes = S.languages.filter(l => l.on).map(l => l.code);
+  return S.languages.filter(l => codes.includes(l.code));
+}
+
+function drawWordLangs() {
+  const shown = wordLangs().map(l => l.code), all = allWords();
+  $("#wordlangs").innerHTML = "Columns: " + S.languages.map(l => {
+    const named = all.filter(({ w }) => w.ok[l.code]).length;
+    return `<label class="check" title="${named} of ${all.length} words have a name in ${esc(l.name)}">
+      <input type="checkbox" data-wordlang="${l.code}" ${shown.includes(l.code) ? "checked" : ""}>
+      ${esc(l.name)} <span class="muted">${named}/${all.length}${l.on ? "" : ", off in the app"}</span></label>`;
+  }).join(" ");
+}
+
+$("#wordlangs").addEventListener("change", () => {
+  const codes = [...document.querySelectorAll("#wordlangs input:checked")].map(i => i.dataset.wordlang);
+  localStorage.setItem("arthurios-wordlangs", JSON.stringify(codes));
+  drawWords();
+});
+
 function drawWords() {
-  const langs = S.languages;
+  drawWordLangs();
+  const langs = wordLangs();
   const only = $("#onlymissing").checked;
   let rows = allWords();
   if (only) rows = rows.filter(({ w }) => langs.some(l => !w.ok[l.code]));
@@ -489,8 +523,10 @@ $("#csvfile").onchange = async e => {
 // ---------- settings ----------
 
 function drawSettings() {
+  const all = allWords();
   $("#setlangs").innerHTML = S.languages.map(l =>
-    `<label class="check"><input type="checkbox" data-lang="${l.code}" ${l.on ? "checked" : ""}> ${esc(l.name)}</label>`).join("");
+    `<label class="check"><input type="checkbox" data-lang="${l.code}" ${l.on ? "checked" : ""}> ${esc(l.name)}
+      <span class="muted small">(${all.filter(({ w }) => w.ok[l.code]).length} of ${all.length} words named)</span></label>`).join("");
   $("#setgames").innerHTML = S.games.map(g =>
     `<label class="check"><input type="checkbox" data-game="${g.key}" ${g.on ? "checked" : ""} ${g.key === "abc" ? "disabled" : ""}> ${esc(g.name)}</label>`).join("");
   $("#maxvol").value = S.max_volume;

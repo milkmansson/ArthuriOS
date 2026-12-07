@@ -18,7 +18,8 @@ fi
 sudo -u "$OWNER" /opt/arthurios/venv/bin/python -m pip install -q -r "$REPO/requirements.txt"
 install -d -o "$OWNER" -g "$OWNER" /opt/arthurios/voices
 for f in sv_SE-alma-medium.onnx sv_SE-alma-medium.onnx.json fi_FI-harri-medium.onnx fi_FI-harri-medium.onnx.json \
-         en_GB-alba-medium.onnx en_GB-alba-medium.onnx.json; do
+         en_GB-alba-medium.onnx en_GB-alba-medium.onnx.json \
+         de_DE-thorsten-medium.onnx de_DE-thorsten-medium.onnx.json; do
     [ -f "/opt/arthurios/voices/$f" ] || sudo -u "$OWNER" curl -sSL -o "/opt/arthurios/voices/$f" \
         "https://huggingface.co/rhasspy/piper-voices/resolve/main/$(echo "$f" | cut -c1-2)/$(echo "$f" | cut -d- -f1)/$(echo "$f" | cut -d- -f2)/medium/$f"
 done

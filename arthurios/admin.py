@@ -10,6 +10,7 @@ It runs inside the app (a thread with Python's own web server), as the child's a
 """
 
 import csv
+import hashlib
 import io
 import json
 import queue
@@ -73,12 +74,18 @@ class Admin:
         self.want_screenshot = threading.Event()   # "Take a screenshot" on the page
         self.to_say = queue.Queue()        # (language, text) for the app to say out loud
         self.to_show = queue.Queue()       # (picture path, word id): tapped on the page, shown on the laptop
-        self.tokens = {}                    # login cookie -> when it runs out (survives Done)
+        self.sessions = self.load_sessions()   # sha256(login cookie) -> last used (epoch seconds)
+        self.sessions_saved = 0.0
+        try:                                # a request to switch the page on left from before
+            (config.ADMIN_DIR / "on").unlink(missing_ok=True)   # a restart: the page starts off
+        except OSError:
+            pass
         self.generation = 0                 # +1 on every change; the app reloads when it moves
         self.changed_at = 0.0
         self.reset()
 
-    TOKEN_HOURS = 12
+    # A login ends after this long without using the page (it survives restarts and reboots).
+    SESSION_HOURS = 24
 
     def touch(self):
         """Something was changed: the app picks it up a moment later, without restarting."""
@@ -86,8 +93,43 @@ class Admin:
         self.generation += 1
         self.changed_at = time.monotonic()
 
+    @staticmethod
+    def _hash(token: str) -> str:
+        return hashlib.sha256(token.encode()).hexdigest()
+
+    def load_sessions(self) -> dict:
+        try:
+            data = json.loads((config.ADMIN_DIR / "sessions.json").read_text())
+            cutoff = time.time() - self.SESSION_HOURS * 3600
+            return {h: t for h, t in data.items() if isinstance(t, (int, float)) and t > cutoff}
+        except (OSError, ValueError, AttributeError):
+            return {}
+
+    def save_sessions(self):
+        """Only hashes are kept on disk, so the file can't be used to log in."""
+        self.sessions_saved = time.time()
+        f = config.ADMIN_DIR / "sessions.json"
+        try:
+            tmp = f.with_suffix(".tmp")
+            tmp.write_text(json.dumps(self.sessions))
+            tmp.chmod(0o600)
+            tmp.replace(f)
+        except OSError as e:
+            print("Could not save the page's logins:", e, file=sys.stderr)
+
     def token_ok(self, token: str) -> bool:
-        return self.tokens.get(token, 0) > time.time()
+        """A login cookie that is known and was used in the last SESSION_HOURS. Using it
+        moves the 24 hours on."""
+        h, now = self._hash(token), time.time()
+        with self.lock:
+            last = self.sessions.get(h)
+            if last is None or now - last > self.SESSION_HOURS * 3600:
+                self.sessions.pop(h, None)
+                return False
+            self.sessions[h] = now
+            if now - self.sessions_saved > 300:      # write now and then, not on every request
+                self.save_sessions()
+        return True
 
     def reset(self):
         self.code = ""
@@ -129,6 +171,9 @@ class Admin:
         return True
 
     def stop(self):
+        if self.sessions:
+            with self.lock:
+                self.save_sessions()      # when each login was last used, for after a restart
         if self.server is not None:
             self.server.shutdown()
             self.server.server_close()
@@ -173,8 +218,11 @@ class Admin:
         if code and secrets.compare_digest(code, self.code):
             token = secrets.token_urlsafe(24)
             now = time.time()
-            self.tokens = {t: until for t, until in self.tokens.items() if until > now}
-            self.tokens[token] = now + self.TOKEN_HOURS * 3600
+            with self.lock:
+                cutoff = now - self.SESSION_HOURS * 3600
+                self.sessions = {h: t for h, t in self.sessions.items() if t > cutoff}
+                self.sessions[self._hash(token)] = now
+                self.save_sessions()
             self.logged_in = True
             self.failed = 0
             return token
@@ -562,7 +610,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def login_cookie(self, token):
         return {"Set-Cookie": f"arthurios_admin={token}; HttpOnly; SameSite=Strict; Path=/; "
-                              f"Max-Age={self.admin.TOKEN_HOURS * 3600}"}
+                              f"Max-Age={30 * 24 * 3600}"}       # the laptop decides when it ends
 
     # ---------- requests ----------
 

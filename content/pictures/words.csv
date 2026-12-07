@@ -1,139 +1,139 @@
-word,sv,fi,en
-acorn,ett ekollon,tammenterho,acorn
-aeroplane,ett flygplan,lentokone,aeroplane
-ambulance,ambulans,ambulanssi,ambulance
-ant,myra,muurahainen,ant
-apple,ett äpple,omena,apple
-avocado,avokado,avokado,avocado
-axe,yxa,kirves,axe
-ball,boll,pallo,ball
-balloon,ballong,ilmapallo,balloon
-banana,banan,banaani,banana
-bear,björn,karhu,bear
-bee,ett bi,mehiläinen,bee
-bike,cykel,pyörä,bike
-bin-lorry,sopbil,roska-auto,bin lorry
-boat,båt,vene,boat
-book,bok,kirja,book
-bulldozer,bulldozer,puskutraktori,bulldozer
-bus,buss,bussi,bus
-butterfly,fjäril,perhonen,butterfly
-cactus,kaktus,kaktus,cactus
-camel,kamel,kameli,camel
-car,bil,auto,car
-carrot,morot,porkkana,carrot
-cat,katt,kissa,cat
-cello,cello,sello,cello
-cement-mixer,betongbil,betoniauto,cement mixer
-chair,stol,tuoli,chair
-cheese,ost,juusto,cheese
-christmas-tree,julgran,joulukuusi,Christmas tree
-coat,jacka,takki,coat
-cockerel,tupp,kukko,cockerel
-courgette,zucchini,kesäkurpitsa,courgette
-cow,ko,lehmä,cow
-crane,kran,nosturi,crane
-crocodile,krokodil,krokotiili,crocodile
-cucumber,gurka,kurkku,cucumber
-cup,kopp,kuppi,cup
-digger,grävmaskin,kaivinkone,digger
-dinosaur,dinosaurie,dinosaurus,dinosaur
-dog,hund,koira,dog
-doll,docka,nukke,doll
-dolphin,delfin,delfiini,dolphin
-donkey,åsna,aasi,donkey
-door,dörr,ovi,door
-duck,anka,ankka,duck
-dumper-truck,dumper,dumpperi,dumper truck
-eagle,örn,kotka,eagle
-elephant,elefant,norsu,elephant
-elk,älg,hirvi,elk
-fire-engine,brandbil,paloauto,fire engine
-fish,fisk,kala,fish
-flamingo,flamingo,flamingo,flamingo
-flower,blomma,kukka,flower
-fork,gaffel,haarukka,fork
-fox,räv,kettu,fox
-frog,groda,sammakko,frog
-giraffe,giraff,kirahvi,giraffe
-goat,get,vuohi,goat
-gorilla,gorilla,gorilla,gorilla
-hammer,hammare,vasara,hammer
-hare,hare,jänis,hare
-hedgehog,igelkott,siili,hedgehog
-helicopter,helikopter,helikopteri,helicopter
-hippo,flodhäst,virtahepo,hippo
-horse,häst,hevonen,horse
-house,ett hus,talo,house
-ice-cream,glass,jäätelö,ice cream
-jaguar,jaguar,jaguaari,jaguar
-kangaroo,känguru,kenguru,kangaroo
-key,nyckel,avain,key
-ladybird,nyckelpiga,leppäkerttu,ladybird
-lamp,lampa,lamppu,lamp
-lemon,citron,sitruuna,lemon
-lion,ett lejon,leijona,lion
-lizard,ödla,lisko,lizard
-llama,lama,laama,llama
-locomotive,ett lok,veturi,locomotive
-lorry,lastbil,kuorma-auto,lorry
-monkey,apa,apina,monkey
-moon,måne,kuu,moon
-motorbike,motorcykel,moottoripyörä,motorbike
-mouse,mus,hiiri,mouse
-mushroom,svamp,sieni,mushroom
-oak-tree,ek,tammi,oak tree
-octopus,bläckfisk,mustekala,octopus
-onion,lök,sipuli,onion
-orange,apelsin,appelsiini,orange
-orangutan,orangutang,oranki,orangutan
-owl,uggla,pöllö,owl
-panda,panda,panda,panda
-parrot,papegoja,papukaija,parrot
-pear,ett päron,päärynä,pear
-penguin,pingvin,pingviini,penguin
-pig,gris,possu,pig
-pineapple,ananas,ananas,pineapple
-polar-bear,isbjörn,jääkarhu,polar bear
-police-car,polisbil,poliisiauto,police car
-potato,potatis,peruna,potato
-rabbit,kanin,kani,rabbit
-rainbow,regnbåge,sateenkaari,rainbow
-rat,råtta,rotta,rat
-reindeer,ren,poro,reindeer
-rhino,noshörning,sarvikuono,rhino
-road-roller,vält,jyrä,road roller
-rocket,raket,raketti,rocket
-rose,ros,ruusu,rose
-seal,säl,hylje,seal
-shark,haj,hai,shark
-sheep,ett får,lammas,sheep
-snail,snigel,etana,snail
-snake,orm,käärme,snake
-snowman,snögubbe,lumiukko,snowman
-spider,spindel,hämähäkki,spider
-spoon,sked,lusikka,spoon
-squirrel,ekorre,orava,squirrel
-star,stjärna,tähti,star
-strawberry,jordgubbe,mansikka,strawberry
-submarine,ubåt,sukellusvene,submarine
-sun,sol,aurinko,sun
-sunflower,solros,auringonkukka,sunflower
-table,ett bord,pöytä,table
-taxi,taxi,taksi,taxi
-teddy,nalle,nalle,teddy
-tiger,tiger,tiikeri,tiger
-tomato,tomat,tomaatti,tomato
-toothbrush,tandborste,hammasharja,toothbrush
-tractor,traktor,traktori,tractor
-train,ett tåg,juna,train
-tree,ett träd,puu,tree
-tulip,tulpan,tulppaani,tulip
-turtle,sköldpadda,kilpikonna,turtle
-watermelon,vattenmelon,vesimeloni,watermelon
-whale,val,valas,whale
-wheel-loader,hjullastare,pyöräkuormaaja,wheel loader
-wheelbarrow,skottkärra,kottikärryt,wheelbarrow
-wolf,varg,susi,wolf
-xylophone,xylofon,ksylofoni,xylophone
-zebra,zebra,seepra,zebra
+word,sv,fi,en,de
+acorn,ett ekollon,tammenterho,acorn,die Eichel
+aeroplane,ett flygplan,lentokone,aeroplane,das Flugzeug
+ambulance,ambulans,ambulanssi,ambulance,der Krankenwagen
+ant,myra,muurahainen,ant,die Ameise
+apple,ett äpple,omena,apple,der Apfel
+avocado,avokado,avokado,avocado,die Avocado
+axe,yxa,kirves,axe,die Axt
+ball,boll,pallo,ball,der Ball
+balloon,ballong,ilmapallo,balloon,der Luftballon
+banana,banan,banaani,banana,die Banane
+bear,björn,karhu,bear,der Bär
+bee,ett bi,mehiläinen,bee,die Biene
+bike,cykel,pyörä,bike,das Fahrrad
+bin-lorry,sopbil,roska-auto,bin lorry,das Müllauto
+boat,båt,vene,boat,das Boot
+book,bok,kirja,book,das Buch
+bulldozer,bulldozer,puskutraktori,bulldozer,die Planierraupe
+bus,buss,bussi,bus,der Bus
+butterfly,fjäril,perhonen,butterfly,der Schmetterling
+cactus,kaktus,kaktus,cactus,der Kaktus
+camel,kamel,kameli,camel,das Kamel
+car,bil,auto,car,das Auto
+carrot,morot,porkkana,carrot,die Karotte
+cat,katt,kissa,cat,die Katze
+cello,cello,sello,cello,das Cello
+cement-mixer,betongbil,betoniauto,cement mixer,der Betonmischer
+chair,stol,tuoli,chair,der Stuhl
+cheese,ost,juusto,cheese,der Käse
+christmas-tree,julgran,joulukuusi,Christmas tree,der Weihnachtsbaum
+coat,jacka,takki,coat,der Mantel
+cockerel,tupp,kukko,cockerel,der Hahn
+courgette,zucchini,kesäkurpitsa,courgette,die Zucchini
+cow,ko,lehmä,cow,die Kuh
+crane,kran,nosturi,crane,der Kran
+crocodile,krokodil,krokotiili,crocodile,das Krokodil
+cucumber,gurka,kurkku,cucumber,die Gurke
+cup,kopp,kuppi,cup,die Tasse
+digger,grävmaskin,kaivinkone,digger,der Bagger
+dinosaur,dinosaurie,dinosaurus,dinosaur,der Dinosaurier
+dog,hund,koira,dog,der Hund
+doll,docka,nukke,doll,die Puppe
+dolphin,delfin,delfiini,dolphin,der Delfin
+donkey,åsna,aasi,donkey,der Esel
+door,dörr,ovi,door,die Tür
+duck,anka,ankka,duck,die Ente
+dumper-truck,dumper,dumpperi,dumper truck,der Kipper
+eagle,örn,kotka,eagle,der Adler
+elephant,elefant,norsu,elephant,der Elefant
+elk,älg,hirvi,elk,der Elch
+fire-engine,brandbil,paloauto,fire engine,das Feuerwehrauto
+fish,fisk,kala,fish,der Fisch
+flamingo,flamingo,flamingo,flamingo,der Flamingo
+flower,blomma,kukka,flower,die Blume
+fork,gaffel,haarukka,fork,die Gabel
+fox,räv,kettu,fox,der Fuchs
+frog,groda,sammakko,frog,der Frosch
+giraffe,giraff,kirahvi,giraffe,die Giraffe
+goat,get,vuohi,goat,die Ziege
+gorilla,gorilla,gorilla,gorilla,der Gorilla
+hammer,hammare,vasara,hammer,der Hammer
+hare,hare,jänis,hare,der Hase
+hedgehog,igelkott,siili,hedgehog,der Igel
+helicopter,helikopter,helikopteri,helicopter,der Hubschrauber
+hippo,flodhäst,virtahepo,hippo,das Nilpferd
+horse,häst,hevonen,horse,das Pferd
+house,ett hus,talo,house,das Haus
+ice-cream,glass,jäätelö,ice cream,das Eis
+jaguar,jaguar,jaguaari,jaguar,der Jaguar
+kangaroo,känguru,kenguru,kangaroo,das Känguru
+key,nyckel,avain,key,der Schlüssel
+ladybird,nyckelpiga,leppäkerttu,ladybird,der Marienkäfer
+lamp,lampa,lamppu,lamp,die Lampe
+lemon,citron,sitruuna,lemon,die Zitrone
+lion,ett lejon,leijona,lion,der Löwe
+lizard,ödla,lisko,lizard,die Eidechse
+llama,lama,laama,llama,das Lama
+locomotive,ett lok,veturi,locomotive,die Lokomotive
+lorry,lastbil,kuorma-auto,lorry,der Lastwagen
+monkey,apa,apina,monkey,der Affe
+moon,måne,kuu,moon,der Mond
+motorbike,motorcykel,moottoripyörä,motorbike,das Motorrad
+mouse,mus,hiiri,mouse,die Maus
+mushroom,svamp,sieni,mushroom,der Pilz
+oak-tree,ek,tammi,oak tree,die Eiche
+octopus,bläckfisk,mustekala,octopus,der Tintenfisch
+onion,lök,sipuli,onion,die Zwiebel
+orange,apelsin,appelsiini,orange,die Orange
+orangutan,orangutang,oranki,orangutan,der Orang-Utan
+owl,uggla,pöllö,owl,die Eule
+panda,panda,panda,panda,der Panda
+parrot,papegoja,papukaija,parrot,der Papagei
+pear,ett päron,päärynä,pear,die Birne
+penguin,pingvin,pingviini,penguin,der Pinguin
+pig,gris,possu,pig,das Schwein
+pineapple,ananas,ananas,pineapple,die Ananas
+polar-bear,isbjörn,jääkarhu,polar bear,der Eisbär
+police-car,polisbil,poliisiauto,police car,das Polizeiauto
+potato,potatis,peruna,potato,die Kartoffel
+rabbit,kanin,kani,rabbit,das Kaninchen
+rainbow,regnbåge,sateenkaari,rainbow,der Regenbogen
+rat,råtta,rotta,rat,die Ratte
+reindeer,ren,poro,reindeer,das Rentier
+rhino,noshörning,sarvikuono,rhino,das Nashorn
+road-roller,vält,jyrä,road roller,die Straßenwalze
+rocket,raket,raketti,rocket,die Rakete
+rose,ros,ruusu,rose,die Rose
+seal,säl,hylje,seal,die Robbe
+shark,haj,hai,shark,der Hai
+sheep,ett får,lammas,sheep,das Schaf
+snail,snigel,etana,snail,die Schnecke
+snake,orm,käärme,snake,die Schlange
+snowman,snögubbe,lumiukko,snowman,der Schneemann
+spider,spindel,hämähäkki,spider,die Spinne
+spoon,sked,lusikka,spoon,der Löffel
+squirrel,ekorre,orava,squirrel,das Eichhörnchen
+star,stjärna,tähti,star,der Stern
+strawberry,jordgubbe,mansikka,strawberry,die Erdbeere
+submarine,ubåt,sukellusvene,submarine,das U-Boot
+sun,sol,aurinko,sun,die Sonne
+sunflower,solros,auringonkukka,sunflower,die Sonnenblume
+table,ett bord,pöytä,table,der Tisch
+taxi,taxi,taksi,taxi,das Taxi
+teddy,nalle,nalle,teddy,der Teddy
+tiger,tiger,tiikeri,tiger,der Tiger
+tomato,tomat,tomaatti,tomato,die Tomate
+toothbrush,tandborste,hammasharja,toothbrush,die Zahnbürste
+tractor,traktor,traktori,tractor,der Traktor
+train,ett tåg,juna,train,der Zug
+tree,ett träd,puu,tree,der Baum
+tulip,tulpan,tulppaani,tulip,die Tulpe
+turtle,sköldpadda,kilpikonna,turtle,die Schildkröte
+watermelon,vattenmelon,vesimeloni,watermelon,die Wassermelone
+whale,val,valas,whale,der Wal
+wheel-loader,hjullastare,pyöräkuormaaja,wheel loader,der Radlader
+wheelbarrow,skottkärra,kottikärryt,wheelbarrow,die Schubkarre
+wolf,varg,susi,wolf,der Wolf
+xylophone,xylofon,ksylofoni,xylophone,das Xylofon
+zebra,zebra,seepra,zebra,das Zebra

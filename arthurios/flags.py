@@ -3,7 +3,7 @@
 import pygame
 
 # language code -> flag
-FLAG_FOR = {"sv": "se", "fi": "fi", "en": "gb"}
+FLAG_FOR = {"sv": "se", "fi": "fi", "en": "gb", "de": "de"}
 
 
 def _nordic(surf, bg, cross, inner=None):
@@ -39,6 +39,10 @@ def flag(code, size):
         _nordic(s, (255, 255, 255), (0, 47, 108))
     elif kind == "gb":
         _union_jack(s)
+    elif kind == "de":
+        w, h = size
+        for i, c in enumerate([(0, 0, 0), (221, 0, 0), (255, 206, 0)]):
+            pygame.draw.rect(s, c, (0, i * h // 3, w, h - i * h // 3))
     else:
         s.fill((200, 200, 200))
     return s

@@ -65,9 +65,14 @@ same home network. No Linux needed.
 4. When you're finished, press **Done** on the page. That only switches the page off.
 
 The page is off the rest of the time: it switches off at Done, at Ctrl + Shift + Insert, or after
-an hour without use, and every time it is switched on it gets a new code. A phone or computer
-that has logged in stays logged in for 12 hours (until the app restarts), so opening the page
-again later doesn't need the code; the laptop then only shows the small red note. Over SSH,
+an hour without use, and every time it is switched on it gets a new code. It is always off after
+the app restarts or the laptop reboots, even if it was on before.
+
+A phone or computer that has logged in stays logged in until it hasn't used the page for 24
+hours, also across restarts and reboots, so opening the page again doesn't need the code (the
+laptop then only shows the small red note). The laptop keeps only a hash of each login, in
+`/var/cache/arthurios/admin/sessions.json` (readable by the child's account only); deleting that
+file logs everyone out. Over SSH,
 `tools/admin-on.sh` switches it on and prints the address and the code (the child must be
 logged in, and you must be in the child's group).
 
@@ -192,6 +197,9 @@ them; this is how they are kept:
   different letters in different languages.
 - Swedish words that take "ett" are written with `ett ` in front. A capital first letter
   marks a name, said without "en"/"ett".
+- German words are written with their article: `der Apfel`, `die Banane`, `das Auto`. The
+  article isn't said with the letter ("A wie Apfel!"), but the colours game needs it ("Ein roter
+  Apfel!", "Eine rote Banane!", "Ein rotes Auto!"). Without an article it's a name (`Oma`).
 - An empty cell means the word isn't used in that language.
 - **Own recordings** (`sv.mp3`, `fi.mp3`, `en.mp3` in the word's folder) are played instead of
   the voice. Lovely for family members saying their own names.
@@ -269,6 +277,14 @@ author and license with them, either as candidates to choose from or straight in
 
 ## Languages
 
+Swedish, Finnish, British English and German. Which ones the globe offers is set on the
+grown-ups' page (Settings). German is there but switched off on an existing installation until
+you tick it. The German voice is Piper's `de_DE-thorsten-medium` (male: the German female voices
+are low quality); the letters have no Ü key, so German words starting with Ü don't come up.
+
+On the page, the Words tab shows how many words have a name in each language, and which
+language columns to show (pick the one you're filling in, and one to translate from).
+
 ### US English
 
 The English is British: the voice is Piper's `en_GB-alba-medium`, Z is "Zed", and the words
@@ -287,7 +303,7 @@ are things like *lorry*, *digger* and *courgette*. To make it American:
 
 ### Adding a language
 
-1. **The words:** add a column to `words.csv` with the language code as its heading (e.g. `de`),
+1. **The words:** add a column to `words.csv` with the language code as its heading (e.g. `nl`),
    and fill it in, in a spreadsheet program or on the grown-ups' page.
 2. **The language itself:** add a `Language` block to `arthurios/lang.py` (copy `EN`) with the
    letter names, the numbers, the phrase ("{L} is for {word}!"), the colours, the names of the
@@ -302,7 +318,7 @@ are things like *lorry*, *digger* and *courgette*. To make it American:
   the app and restarts it if it crashes (it gives up after 5 crashes in a minute). When the app
   exits normally (the door), the session ends and the computer goes back to the login screen.
 - Speech: [Piper](https://github.com/rhasspy/piper), with the voices `sv_SE-alma-medium`,
-  `fi_FI-harri-medium` and `en_GB-alba-medium`. Each phrase is saved as a wav file in
+  `fi_FI-harri-medium`, `en_GB-alba-medium` and `de_DE-thorsten-medium`. Each phrase is saved as a wav file in
   `/var/cache/arthurios/speech/`.
 - Camera games: [MediaPipe](https://ai.google.dev/edge/mediapipe) face landmarks. The camera image
   is levelled per colour channel, as cheap webcams look washed out in room light.

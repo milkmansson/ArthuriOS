@@ -126,13 +126,19 @@ def parse_word(lang: str, text: str):
         for art in ("en", "ett"):
             if lower.startswith(art + " ") and len(text) > len(art) + 1:
                 word = Word(text[len(art) + 1:].strip(), art)
+    elif lang == "de":
+        # "der Apfel", "die Banane", "das Auto"; no article = a name ("Papa")
+        lower = text.lower()
+        for art in ("der", "die", "das"):
+            if lower.startswith(art + " ") and len(text) > len(art) + 1:
+                word = Word(text[len(art) + 1:].strip(), art)
     return word if word.letter in ALPHABET else None
 
 
 def make_id(text: str) -> str:
     """A word's id (its folder name) from its name: "ett lejon" -> "lejon", "fire engine" -> "fire-engine"."""
     text = _clean(text).lower()
-    text = re.sub(r"^(en|ett) ", "", text)
+    text = re.sub(r"^(en|ett|der|die|das) ", "", text)
     text = re.sub(r"[/\\\0]", "", text)
     return re.sub(r"\s+", "-", text).strip(".-")
 
