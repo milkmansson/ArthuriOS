@@ -81,10 +81,32 @@ function badges(w) {
 }
 
 // ▶ plays the phrase through the laptop's speakers (a new phrase takes a moment to make).
+// Where ▶ plays: "laptop" (its speakers) or "here" (this phone or computer). Kept in this browser.
+const playWhere = () => localStorage.getItem("arthurios-play") || "laptop";
+$("#playwhere").value = playWhere();
+$("#playwhere").onchange = e => {
+  localStorage.setItem("arthurios-play", e.target.value);
+  toast(e.target.value === "laptop" ? "▶ plays on the laptop" : "▶ plays on this device");
+};
+
 async function play(lang, text) {
   if (!text) return;
-  toast("Playing on the laptop…");
-  try { await api("/api/say", { lang, text }); } catch (e) { fail(e); }
+  if (playWhere() === "laptop") {
+    toast("Playing on the laptop…");
+    try { await api("/api/say", { lang, text }); } catch (e) { fail(e); }
+    return;
+  }
+  // On this device. The sound is fetched first, so any problem shows as a message.
+  toast("Playing…");
+  try {
+    const r = await fetch(`/api/say?lang=${encodeURIComponent(lang)}&text=${encodeURIComponent(text)}`);
+    if (r.status === 401) return showLogin();
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
+    const audio = new Audio(URL.createObjectURL(await r.blob()));
+    await audio.play();
+  } catch (e) {
+    toast("Could not play here (" + (e.name === "NotAllowedError" ? "the browser blocked the sound" : e.message) + ")");
+  }
 }
 
 function moveOptions(current) {

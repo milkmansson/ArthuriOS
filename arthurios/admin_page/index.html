@@ -15,7 +15,8 @@
   @media (max-width: 480px) { header h1 { display:none; } nav button { padding:.4rem .5rem; } }
   nav button { border:0; background:none; padding:.45rem .7rem; border-radius:.5rem; font:inherit; color:var(--soft); }
   nav button.on { background:#f1eee6; color:var(--ink); font-weight:600; }
-  #done { margin-left:auto; background:var(--accent); color:#fff; border:0; border-radius:.5rem;
+  #playlabel { margin-left:auto; }
+  #done { margin-left:.3rem; background:var(--accent); color:#fff; border:0; border-radius:.5rem;
           padding:.5rem 1rem; font:inherit; font-weight:600; }
   main { padding:.75rem; max-width:1100px; margin:0 auto; }
   button.small, .small { font-size:.85rem; }
@@ -89,6 +90,8 @@
       <button data-tab="words">Words</button>
       <button data-tab="settings">Settings</button>
     </nav>
+    <label id="playlabel" class="small muted" title="Where ▶ plays the voice">▶
+      <select id="playwhere"><option value="laptop">on the laptop</option><option value="here">here</option></select></label>
     <button id="done">Done</button>
   </header>
   <main>
