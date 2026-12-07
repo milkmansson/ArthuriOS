@@ -5,7 +5,8 @@ Turn an old laptop into a safe first computer for a young child.
 ArthuriOS started as a present for Arthuri, a three-year-old who hears Swedish and
 Finnish at home, on a 2015 Lenovo laptop that was too slow for anything else. When the
 child logs in, the app is all there is: no desktop, no browser, no way out except a door
-button that has to be held for three seconds. The parents' account keeps the normal desktop.
+button that has to be held for three seconds. The parents' account keeps the normal desktop. It runs
+on Linux, free, on laptops too old for Windows 11 or the latest macOS (see [Why Linux](#why-linux)).
 
 It speaks **Swedish**, **Finnish**, **British English** and **German**. Adding another
 language is one data file and a voice (see [Adding a language](#adding-a-language)).
@@ -220,6 +221,40 @@ example. See [docs/making-a-game.md](docs/making-a-game.md).
 Add-ons are programs that run as the child's account, so only install games from people you
 trust. The app only loads them from files that account can't change, so the grown-ups' page
 can never be used to add code.
+
+## Why Linux
+
+ArthuriOS is meant for the laptop that's already in a drawer. Many older laptops can't run
+Windows 11, which needs a newer processor and a TPM 2.0 chip, and Windows 10 no longer gets
+security updates. Older Macs are dropped from macOS updates after some years, whether or not
+they still work well. Linux runs on all of these, gets security updates for years, and costs
+nothing. That makes it the best choice for a first computer made from an old one.
+
+### Putting Linux on the laptop
+
+ArthuriOS is developed on **Ubuntu 24.04 LTS** (desktop), and `install.sh` is written for it:
+it uses `apt`, GDM (Ubuntu's login screen) and `ufw`. Other systems built on Ubuntu or
+Debian with GDM should work with small changes; on anything else, expect to adapt the script.
+
+Installing Linux itself is best explained by the people who make it, so follow their guide
+rather than one copied here:
+
+- Ubuntu: [Install Ubuntu Desktop](https://ubuntu.com/tutorials/install-ubuntu-desktop)
+  (the official tutorial; other systems have their own).
+
+What you need before you start:
+
+- **A USB stick** of 8 GB or more. It's wiped when the installer is written to it.
+- **A backup of anything on the laptop you want to keep.** Installing Linux as the only
+  system erases the disk.
+- **The laptop plugged in**, and a network connection (Wi-Fi works; a cable is easiest).
+- A way to start the laptop from the USB stick: usually a key pressed right after switching
+  on (often F12, F2, Esc or a small button beside the power button; the guide and the
+  laptop's manual say which). Secure Boot can stay on.
+- At least 4 GB of RAM and 25 GB of disk is comfortable (see Requirements below).
+
+During the installation, create **your own account** (the grown-up's, with a password and
+admin rights). The child's account comes later, in [Installing](#installing).
 
 ## Requirements
 
