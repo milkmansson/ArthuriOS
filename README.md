@@ -73,10 +73,16 @@ On the page:
   the app; the language badges (**sv fi en**) show which languages have a name for it (red and
   crossed out: missing). Add photos straight from the phone's camera or gallery (they are made
   smaller and turned the right way up), move a picture to another word, give it a colour for the
-  colours game, or remove it (moved to the archive, not deleted). New categories and words too.
+  colours game, or remove it (moved to the archive, not deleted). New categories too.
+- **Adding new things:** **+ Add new photos** under a category. Each photo becomes a new word of
+  its own, with no names yet, so it doesn't show in the app. It waits under **Needs names** at the
+  top, with its thumbnail and a box for each language: fill in what you know and press **Save**
+  (or Enter). The word then gets its folder name from the name (`new-3` becomes `train`). If it's
+  another photo of something already there, pick that word from **…or it's a photo of** instead.
+  More photos of the same thing: **+ Add more photos of this** under the word.
   **+ Also shows…** under a picture lists the other things in it (see
   [One photo, several words](#one-photo-several-words)).
-- **Words:** every word in every language, as a table. ▶ plays what the voice will say.
+- **Words:** every word in every language, as a table with a thumbnail. ▶ plays what the voice will say.
   The whole list can be downloaded as `words.csv`, filled in with any spreadsheet program
   (a translator adding a language, say), and uploaded again.
 - **Settings:** which languages the globe offers, which games are in the icon row, and the

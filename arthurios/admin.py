@@ -13,6 +13,7 @@ import csv
 import io
 import json
 import queue
+import re
 import secrets
 import shutil
 import socket
@@ -252,8 +253,23 @@ class Admin:
             raise ValueError("no such word folder")
         return p
 
+    UNNAMED = re.compile(r"^new-\d+$")
+
+    def _taken(self, words) -> set:
+        return set(words) | {w for _, w, _ in content.word_folders(self.root)}
+
+    def _unique(self, base: str, words) -> str:
+        taken = self._taken(words)
+        wid, n = base, 2
+        while wid in taken:
+            wid, n = f"{base}-{n}", n + 1
+        return wid
+
     def save_word(self, data: dict) -> dict:
+        """A new word (names may all be empty: it then waits, unseen, for its names),
+        or new names for a word. A word still called new-N gets its real id from its first name."""
         names = {c: content._clean(str(data.get("names", {}).get(c, ""))) for c in LANGS}
+        base = next((content.make_id(names[c]) for c in ("en", "sv", "fi") if names.get(c)), "")
         with self.lock:
             langs, words = content.read_words(self.root)
             for c in LANGS:
@@ -261,22 +277,58 @@ class Admin:
                     langs.append(c)
             wid = data.get("id")
             if wid:                                   # an existing word: new names
-                if wid not in words and not any(w == wid for _, w, _ in content.word_folders(self.root)):
+                if wid not in self._taken(words):
                     raise ValueError("no such word")
                 words.setdefault(wid, {}).update(names)
+                if self.UNNAMED.match(wid) and base:
+                    wid = self._rename(wid, self._unique(base, words), words)
             else:                                     # a new word in a category
                 cat = content.make_id(str(data.get("category", ""))) or "things"
-                base = next((content.make_id(names[c]) for c in ("en", "sv", "fi") if names.get(c)), "")
-                if not base:
-                    raise ValueError("the word needs a name in at least one language")
-                wid, n = base, 2
-                while wid in words or any(w == wid for _, w, _ in content.word_folders(self.root)):
-                    wid, n = f"{base}-{n}", n + 1
+                wid = self._unique(base, words) if base else self._unique_new(words)
                 (self.root / cat / wid).mkdir(parents=True, exist_ok=True)
                 words[wid] = names
             content.write_words(self.root, langs, words)
             self.changed = True
         return {"id": wid}
+
+    def _unique_new(self, words) -> str:
+        taken = self._taken(words)
+        n = 1
+        while f"new-{n}" in taken:
+            n += 1
+        return f"new-{n}"
+
+    def _rename(self, old: str, new: str, words) -> str:
+        """Renames a word: its folder(s), its row in words.csv (in `words`, written by the caller),
+        and its pictures' rows and "also" mentions in pictures.csv."""
+        pics = content.read_picture_settings(self.root)
+        for cat, wid, folder in content.word_folders(self.root):
+            if wid == old:
+                folder.rename(folder.parent / new)
+                prefix = f"{cat}/{old}/"
+                for rel in [r for r in pics if r.startswith(prefix)]:
+                    pics[f"{cat}/{new}/" + rel[len(prefix):]] = pics.pop(rel)
+        for v in pics.values():
+            ids = content.also_ids(v.get("also", ""))
+            if old in ids:
+                v["also"] = ";".join(new if i == old else i for i in ids)
+        content.write_picture_settings(self.root, pics)
+        words[new] = words.pop(old, {})
+        return new
+
+    def upload_new(self, category: str, data: bytes) -> str:
+        """A photo that becomes a new word of its own, without names for now."""
+        with self.lock:
+            wid = self.save_word({"category": category, "names": {}})["id"]
+            cat = content.make_id(category) or "things"
+            try:
+                return self.upload(f"{cat}/{wid}", data)
+            except Exception:
+                (self.root / cat / wid).rmdir()
+                langs, words = content.read_words(self.root)
+                words.pop(wid, None)
+                content.write_words(self.root, langs, words)
+                raise
 
     def save_category(self, name: str):
         cat = content.make_id(name)
@@ -319,6 +371,7 @@ class Admin:
             pics = content.read_picture_settings(self.root)
             if pics.pop(rel, None) is not None:
                 content.write_picture_settings(self.root, pics)
+            self._drop_if_empty_new(img.parent)
             self.changed = True
 
     def move(self, rel: str, word: str) -> str:
@@ -335,8 +388,24 @@ class Admin:
             if rel in pics:
                 pics[new] = pics.pop(rel)
                 content.write_picture_settings(self.root, pics)
+            self._drop_if_empty_new(img.parent)
             self.changed = True
         return new
+
+    def _drop_if_empty_new(self, folder: Path):
+        """A new photo was filed under an existing word: its empty new-N word goes."""
+        if not self.UNNAMED.match(folder.name) or content.images_in(folder):
+            return
+        langs, words = content.read_words(self.root)
+        if any(words.get(folder.name, {}).values()):
+            return
+        shutil.rmtree(folder / ".sources", ignore_errors=True)
+        try:
+            folder.rmdir()
+        except OSError:
+            return                                 # something else in it (a recording): keep it
+        words.pop(folder.name, None)
+        content.write_words(self.root, langs, words)
 
     def set_colour(self, rel: str, colour: str):
         if colour and colour not in COLOURS:
@@ -486,6 +555,8 @@ class Handler(BaseHTTPRequestHandler):
             if not self.authed():
                 return self.send(401, {"error": "login"})
             if path == "/api/upload":
+                if "category" in q:
+                    return self.send(200, {"path": a.upload_new(q["category"], self.body())})
                 return self.send(200, {"path": a.upload(q["word"], self.body())})
             if path == "/api/words.csv":
                 a.replace_words_csv(self.body())

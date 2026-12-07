@@ -57,6 +57,7 @@ async function load() {
     S = await api("/api/state");
   } catch (e) { return fail(e); }
   $("#app").classList.remove("hidden");
+  drawUnnamed();
   drawTree();
   drawWords();
   drawSettings();
@@ -196,7 +197,7 @@ function drawTree() {
         ${w.also_from.length ? `<div class="says"><span>Also shows ${w.also_from.length} photo${w.also_from.length === 1 ? "" : "s"} filed under other words.</span></div>` : ""}
         <div class="grid">${openNodes.has(key) ? gridFor(w, key) : ""}</div>
         <div class="actions">
-          <label class="btn small">+ Add photos <input type="file" accept="image/*" multiple hidden data-upload="${esc(key)}"></label>
+          <label class="btn small">+ Add more photos of this <input type="file" accept="image/*" multiple hidden data-upload="${esc(key)}"></label>
           <button class="btn small" data-editword="${esc(w.id)}">Edit names</button>
         </div>
       </details>`;
@@ -205,7 +206,8 @@ function drawTree() {
       <summary><b>${esc(c.name)}</b> <span class="count">${c.words.length} words, ${nPics} pictures</span>
         ${c.private ? '<span class="count">(private: never copied to the public repository)</span>' : ""}</summary>
       ${words}
-      <div class="actions"><button class="btn small" data-newword="${esc(c.name)}">+ New word in ${esc(c.name)}</button></div>
+      <div class="actions"><label class="btn small">+ Add new photos to ${esc(c.name)}
+        <input type="file" accept="image/*" multiple hidden data-uploadnew="${esc(c.name)}"></label></div>
     </details>`;
   }).join("");
   const loose = S.loose_pictures.length + S.unfiled_words.length;
@@ -247,7 +249,6 @@ $("#tree").addEventListener("click", async e => {
     if (p) try { await setAlso(rel, p.also.filter(x => x !== t.dataset.unalso)); toast("Removed"); } catch (err) { fail(err); }
     return;
   }
-  if (t.dataset.newword) newWord(t.dataset.newword);
   if (t.dataset.editword) { showTab("words"); const i = $(`#wordtable input[data-id="${CSS.escape(t.dataset.editword)}"]`); if (i) { i.scrollIntoView({ block: "center" }); i.focus(); } }
 });
 $("#big").onclick = () => $("#big").classList.add("hidden");
@@ -271,6 +272,8 @@ $("#tree").addEventListener("change", async e => {
       load();
     } else if (t.dataset.upload) {
       await uploadFiles(t.dataset.upload, t.files);
+    } else if (t.dataset.uploadnew) {
+      await uploadFiles(t.dataset.uploadnew, t.files, true);
     }
   } catch (err) { fail(err); }
 });
@@ -285,34 +288,100 @@ async function shrink(file) {
   return new Promise(res => c.toBlob(res, "image/jpeg", 0.9));
 }
 
-async function uploadFiles(wordKey, files) {
+// To a word, or (asNew) each photo as a new word of its own in a category, waiting for names.
+async function uploadFiles(key, files, asNew) {
   let n = 0;
   for (const file of files) {
     toast(`Sending ${++n} of ${files.length}…`);
     let blob;
     try { blob = await shrink(file); } catch { blob = file; }
-    await api(`/api/upload?word=${encodeURIComponent(wordKey)}`, blob, true);
+    await api(`/api/upload?${asNew ? "category" : "word"}=${encodeURIComponent(key)}`, blob, true);
   }
-  openNodes.add(wordKey);
-  toast(`Added ${n} picture${n === 1 ? "" : "s"}`);
-  load();
+  if (!asNew) openNodes.add(key);
+  toast(`Added ${n} picture${n === 1 ? "" : "s"}` + (asNew ? ": give them names at the top" : ""));
+  await load();
+  if (asNew) $("#unnamed").scrollIntoView({ behavior: "smooth" });
 }
 
-async function newWord(cat) {
-  const names = {};
-  for (const l of S.languages) {
-    const v = prompt(`New word in ${cat}: the name in ${l.name} (empty = none)`
-      + (l.code === "sv" ? '\nStart "ett" words with "ett ", e.g. "ett lejon".' : ""));
-    if (v === null) return;
-    names[l.code] = v.trim();
+// ---------- new photos waiting for names ----------
+
+const unnamed = () => allWords().filter(({ w }) => !Object.values(w.names).some(v => v && v.trim()));
+
+function wordSelect(excludeId) {
+  let html = `<option value="">…or it's a photo of:</option>`;
+  for (const c of S.categories) {
+    const ws = c.words.filter(w => w.id !== excludeId && Object.values(w.names).some(v => v));
+    if (!ws.length) continue;
+    html += `<optgroup label="${esc(c.name)}">` +
+      ws.map(w => `<option value="${esc(c.name + "/" + w.id)}">${esc(label(w))}</option>`).join("") + `</optgroup>`;
   }
-  try {
-    const r = await api("/api/word", { category: cat, names });
-    openNodes.add(cat); openNodes.add(cat + "/" + r.id);
-    toast("Added " + r.id + ": now add photos");
-    load();
-  } catch (e) { fail(e); }
+  return html;
 }
+
+function drawUnnamed() {
+  const list = unnamed();
+  const langs = [...S.languages].sort((a, b) => b.on - a.on);
+  $("#unnamed").innerHTML = !list.length ? "" : `<h3>Needs names (${list.length})</h3>
+    <p class="muted small">These don't show in the app until they have a name. Fill in what you know;
+    a language left empty just doesn't use the word.</p>` + list.map(({ cat, w }) => {
+    const pic = w.pictures[0];
+    return `<div class="namecard" data-id="${esc(w.id)}" data-cat="${esc(cat)}">
+      ${pic ? `<img src="/img?p=${encodeURIComponent(pic.path)}&w=320" alt="">` : '<div class="muted">no photo</div>'}
+      <div class="names">
+        ${langs.map(l => `<label for="nm-${esc(w.id)}-${l.code}">${esc(l.name)}</label>
+          <input id="nm-${esc(w.id)}-${l.code}" data-lang="${l.code}" autocomplete="off"
+            placeholder="${l.code === "sv" ? "e.g. tåg, ett lejon, Mormor" : l.code === "fi" ? "e.g. juna" : "e.g. train"}">`).join("")}
+        <div class="hint">${esc(cat)}${w.pictures.length > 1 ? ` · ${w.pictures.length} photos` : ""}.
+          Swedish: "ett" words start with "ett ". A capital letter makes a name (Mormor).</div>
+      </div>
+      <div class="actions" style="flex-basis:100%">
+        <button class="btn" data-savenames>Save</button>
+        ${pic ? `<select data-fileunder>${wordSelect(w.id)}</select>
+        <button class="btn small" data-removenew="${esc(pic.path)}">Remove</button>` : ""}
+      </div>
+    </div>`;
+  }).join("");
+}
+
+$("#unnamed").addEventListener("click", async e => {
+  const t = e.target, card = t.closest(".namecard");
+  if (!card) return;
+  if (t.tagName === "IMG") {
+    $("img", $("#big")).src = t.src.replace(/w=\d+/, "w=1280");
+    $("#big").classList.remove("hidden");
+  } else if ("savenames" in t.dataset) {
+    const names = {};
+    for (const i of card.querySelectorAll("input[data-lang]")) names[i.dataset.lang] = i.value.trim();
+    if (!Object.values(names).some(v => v)) return toast("Type a name in at least one language");
+    try {
+      const r = await api("/api/word", { id: card.dataset.id, names });
+      openNodes.add(card.dataset.cat);
+      toast("Saved: " + r.id);
+      load();
+    } catch (err) { fail(err); }
+  } else if (t.dataset.removenew) {
+    if (!confirm("Remove this photo?\n\nIt's moved to the archive, not deleted.")) return;
+    try { await api("/api/remove", { path: t.dataset.removenew }); toast("Removed"); load(); } catch (err) { fail(err); }
+  }
+});
+
+$("#unnamed").addEventListener("change", async e => {
+  const t = e.target;
+  if (!("fileunder" in t.dataset) || !t.value) return;
+  const card = t.closest(".namecard");
+  const w = allWords().find(x => x.w.id === card.dataset.id)?.w;
+  try {
+    for (const p of w.pictures) await api("/api/move", { path: p.path, word: t.value });
+    openNodes.add(t.value); openNodes.add(t.value.split("/")[0]);
+    toast("Filed under " + t.value);
+    load();
+  } catch (err) { fail(err); }
+});
+
+// Enter in a name box saves the card.
+$("#unnamed").addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.dataset.lang) $("[data-savenames]", e.target.closest(".namecard")).click();
+});
 
 $("#newcat").onclick = async () => {
   const name = prompt("Name of the new category (e.g. family, toys)");
@@ -327,8 +396,8 @@ function drawWords() {
   const only = $("#onlymissing").checked;
   let rows = allWords();
   if (only) rows = rows.filter(({ w }) => langs.some(l => !w.ok[l.code]));
-  $("#wordtable").innerHTML = `<tr><th>Word</th><th>Category</th>${langs.map(l => `<th>${esc(l.name)}</th>`).join("")}</tr>` +
-    rows.map(({ cat, w }) => `<tr><td>${esc(w.id)}</td><td class="muted">${esc(cat)}</td>${langs.map(l => `
+  $("#wordtable").innerHTML = `<tr><th></th><th>Word</th><th>Category</th>${langs.map(l => `<th>${esc(l.name)}</th>`).join("")}</tr>` +
+    rows.map(({ cat, w }) => `<tr><td class="thumb">${w.pictures[0] ? `<img loading="lazy" src="/img?p=${encodeURIComponent(w.pictures[0].path)}&w=120" alt="">` : ""}</td><td>${esc(w.id)}</td><td class="muted">${esc(cat)}</td>${langs.map(l => `
       <td><div class="cell"><input data-id="${esc(w.id)}" data-lang="${l.code}" value="${esc(w.names[l.code] || "")}"
         class="${w.ok[l.code] ? "" : "missing"}"><button title="Play" data-say="${l.code}" data-id="${esc(w.id)}">▶</button></div></td>`).join("")}</tr>`).join("");
 }
@@ -340,7 +409,8 @@ $("#wordtable").addEventListener("change", async e => {
   const names = {};
   for (const i of document.querySelectorAll(`#wordtable input[data-id="${CSS.escape(t.dataset.id)}"]`)) names[i.dataset.lang] = i.value;
   try {
-    await api("/api/word", { id: t.dataset.id, names });
+    const r = await api("/api/word", { id: t.dataset.id, names });
+    if (r.id !== t.dataset.id) { toast("Saved as " + r.id); return load(); }   // a new word got its real id
     S = await api("/api/state");
     const w = allWords().find(x => x.w.id === t.dataset.id)?.w;
     t.classList.toggle("missing", !(w && w.ok[t.dataset.lang]));
