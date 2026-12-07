@@ -393,7 +393,10 @@ function drawUnnamed() {
     return `<div class="namecard" data-id="${esc(w.id)}" data-cat="${esc(cat)}">
       ${pic ? `<img src="${imgUrl(pic.path, 320)}" alt="">` : '<div class="muted">no photo</div>'}
       <div class="names">
-        ${inputs(w, on)}
+        ${inputs(w, on.slice(0, 1))}
+        <span></span><span><button class="btn small" data-copyall
+          title="Copies the first name you've typed into every empty box, in all languages (names, brands)">Same in all languages ⇣</button></span>
+        ${inputs(w, on.slice(1))}
         ${off.length ? `<details class="more"><summary class="small muted">Languages switched off in the app (${off.map(l => esc(l.name)).join(", ")})</summary>
           <div class="names">${inputs(w, off)}</div></details>` : ""}
         <div class="hint">${esc(cat)}${w.pictures.length > 1 ? ` · ${w.pictures.length} photos` : ""}.
@@ -414,6 +417,13 @@ $("#unnamed").addEventListener("click", async e => {
   if (t.tagName === "IMG") {
     $("img", $("#big")).src = t.src.replace(/w=\d+/, "w=1280");
     $("#big").classList.remove("hidden");
+  } else if ("copyall" in t.dataset) {
+    const boxes = [...card.querySelectorAll("input[data-lang]")];
+    const from = boxes.find(i => i.value.trim());
+    if (!from) return toast("Type a name first");
+    let n = 0;
+    for (const i of boxes) if (!i.value.trim()) { i.value = from.value.trim(); n++; }
+    toast(n ? `Copied to ${n} more (check the words that need der/die/das, en/ett…)` : "All boxes already have a name");
   } else if ("savenames" in t.dataset) {
     const names = {};
     for (const i of card.querySelectorAll("input[data-lang]")) names[i.dataset.lang] = i.value.trim();
@@ -458,16 +468,19 @@ $("#newcat").onclick = async () => {
 
 // Which language columns the Words table shows (kept in this browser): with many languages, a
 // translator picks the one they're filling in, plus one to translate from.
+// The Words tab's columns: every language, minus the ones unticked in this browser (so a newly
+// added language shows up by itself).
 function wordLangs() {
-  let codes;
-  try { codes = JSON.parse(localStorage.getItem("arthurios-wordlangs")); } catch { codes = null; }
-  if (!Array.isArray(codes) || !codes.length) codes = S.languages.filter(l => l.on).map(l => l.code);
-  return S.languages.filter(l => codes.includes(l.code));
+  let hidden;
+  try { hidden = JSON.parse(localStorage.getItem("arthurios-wordlangs-hidden")); } catch { hidden = null; }
+  if (!Array.isArray(hidden)) hidden = [];
+  const shown = S.languages.filter(l => !hidden.includes(l.code));
+  return shown.length ? shown : S.languages;
 }
 
 function drawWordLangs() {
   const shown = wordLangs().map(l => l.code), all = allWords();
-  $("#wordlangs").innerHTML = "Columns: " + S.languages.map(l => {
+  $("#wordlangs").innerHTML = "<b>Show columns for:</b> " + S.languages.map(l => {
     const named = all.filter(({ w }) => w.ok[l.code]).length;
     return `<label class="check" title="${named} of ${all.length} words have a name in ${esc(l.name)}">
       <input type="checkbox" data-wordlang="${l.code}" ${shown.includes(l.code) ? "checked" : ""}>
@@ -476,8 +489,8 @@ function drawWordLangs() {
 }
 
 $("#wordlangs").addEventListener("change", () => {
-  const codes = [...document.querySelectorAll("#wordlangs input:checked")].map(i => i.dataset.wordlang);
-  localStorage.setItem("arthurios-wordlangs", JSON.stringify(codes));
+  const hidden = [...document.querySelectorAll("#wordlangs input:not(:checked)")].map(i => i.dataset.wordlang);
+  localStorage.setItem("arthurios-wordlangs-hidden", JSON.stringify(hidden));
   drawWords();
 });
 

@@ -341,7 +341,9 @@ BAR_COLORS = [(230, 60, 60), (245, 140, 40), (245, 210, 40), (110, 200, 70),
 class XylophoneGame(CameraMode):
     """Eight coloured bars hang along the top. Wave a hand at a bar and it plays."""
     key = "xylophone"
-    COOLDOWN = 0.35
+    COOLDOWN = 0.3
+    REACH = 0.5          # a hand this far (of the bar's height) below a bar still plays it
+    PART = 0.10          # ... when this much of any third of that area moves
 
     def __init__(self, shell):
         super().__init__(shell)
@@ -361,6 +363,8 @@ class XylophoneGame(CameraMode):
 
     def enter(self, now):
         super().enter(now)
+        if hasattr(getattr(self.shell, "camera", None), "take_motion"):
+            self.shell.camera.take_motion()         # forget motion from before
         self.hit_at = [-10.0] * len(NOTES)
         self.hits = [0] * len(NOTES)
         self.notes = []
@@ -395,13 +399,24 @@ class XylophoneGame(CameraMode):
                 self.gliss_step += 1
             if self.gliss_step >= len(NOTES):
                 self.gliss = None
-        if got is not None and got[1] is not None and now - self.entered > 1.0:
-            motion = got[1]
+        camera = getattr(self.shell, "camera", None)
+        if camera is not None and hasattr(camera, "take_motion"):
+            motion = camera.take_motion()
+        else:
+            motion = got[1] if got is not None else None
+        if motion is not None and now - self.entered > 1.0:
+            # Everything that moved since the last screen (not just the newest camera frame), and
+            # a bar plays when any third of it (or of the space just below it) moves enough:
+            # a hand only shows up as motion along its edges, so a whole-bar average missed most.
             mh, mw = motion.shape
             for i, r in enumerate(self.bars):
                 x0, x1 = int(r.left / W * mw), max(int(r.left / W * mw) + 1, int(r.right / W * mw))
-                y0, y1 = int(r.top / H * mh), max(int(r.top / H * mh) + 1, int(r.bottom / H * mh))
-                if motion[y0:y1, x0:x1].mean() > 0.18:
+                y0 = int(r.top / H * mh)
+                y1 = max(y0 + 3, int((r.bottom + r.h * self.REACH) / H * mh))
+                zone = motion[y0:y1, x0:x1]
+                n = len(zone) // 3
+                parts = (zone[:n], zone[n:2 * n], zone[2 * n:])
+                if max(float(z.mean()) for z in parts if z.size) > self.PART:
                     self.play(i, now)
         for i, r in enumerate(self.bars):
             t = now - self.hit_at[i]

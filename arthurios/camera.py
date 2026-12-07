@@ -28,6 +28,7 @@ class Camera:
         self.frame = None        # numpy RGB, mirrored
         self.faces = []          # per face: (points [(x, y) 0..1], how open the jaw is 0..1)
         self.motion = None       # numpy bool, 90x160: where something moves
+        self.motion_acc = None   # ... in any frame since take_motion() was last called
         self.frame_id = 0
         self.shapes = []         # per face: {"blink": 0..1 (both eyes closed/covered)}
         self.levels = None       # (lo, hi) per colour channel, smoothly updated
@@ -53,6 +54,14 @@ class Camera:
             self.frame = None
             self.faces = []
             self.motion = None
+            self.motion_acc = None
+
+    def take_motion(self):
+        """Where something moved in any camera frame since the last call (or None): no frame is
+        missed when the screen is drawn more slowly than the camera delivers."""
+        with self.lock:
+            m, self.motion_acc = self.motion_acc, None
+        return m
 
     def latest(self):
         with self.lock:
@@ -152,6 +161,8 @@ class Camera:
                         self.overlay = None
                 with self.lock:
                     self.frame, self.faces, self.motion, self.shapes = rgb, faces, motion, shapes
+                    if motion is not None:
+                        self.motion_acc = motion if self.motion_acc is None else self.motion_acc | motion
                     self.frame_id += 1
         except Exception as e:     # the camera must never crash the whole app
             print("Camera error:", e, file=sys.stderr)
