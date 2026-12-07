@@ -411,16 +411,28 @@ class XylophoneGame(CameraMode):
             # Each bar has a zone: its own width, from its top down to a common line below the
             # longest bar, so the short high notes are as easy to reach as the long low ones.
             # A few moving cells are enough: a hand only shows up as motion along its edges.
+            import numpy as np
             mh, mw = motion.shape
             bottom = int((max(r.bottom for r in self.bars) / H + self.REACH) * mh)
-            counts = []
+            counts, tops = [], []
             for i, r in enumerate(self.bars):
                 x0, x1 = int(r.left / W * mw), max(int(r.left / W * mw) + 1, int(r.right / W * mw))
                 y0 = int(r.top / H * mh)
-                n = int(motion[y0:bottom, x0:x1].sum())
-                counts.append(n)
-                if n >= self.CELLS:
-                    self.play(i, now)
+                zone = motion[y0:bottom, x0:x1]
+                counts.append(int(zone.sum()))
+                rows = np.flatnonzero(zone.any(axis=1))
+                tops.append(y0 + rows[0] if len(rows) else mh)
+            # Bars side by side moving at the same moment: only the one the movement reaches
+            # highest in plays (a pointing finger, not the palm below it next door).
+            hit = [i for i, n in enumerate(counts) if n >= self.CELLS]
+            runs = []
+            for i in hit:
+                if runs and runs[-1][-1] == i - 1:
+                    runs[-1].append(i)
+                else:
+                    runs.append([i])
+            for run in runs:
+                self.play(min(run, key=lambda i: (tops[i], -counts[i])), now)
             if (getattr(self.shell, "settings", None) or {}).get("show_motion"):
                 self.add_ripples(motion, now)
             self.peak = [max(a, b) for a, b in zip(getattr(self, "peak", counts), counts)]
