@@ -20,6 +20,7 @@ FOUND_AFTER = 0.15      # s visible again = found
 ASK_AFTER = 1.2         # s hidden before the voice asks "Where are you?"
 GIVE_UP = 25.0          # s hidden: probably walked off, quietly start over
 BLINK_HIDDEN = 0.55     # both eyes "closed" according to MediaPipe (hands over the eyes often give this)
+SAME_FACE = 0.2         # a face whose centre moved less than this (fraction of the width) is the same player
 
 # Eyes and cheeks in MediaPipe's face mesh.
 EYES = (33, 133, 159, 145, 362, 263, 386, 374)
@@ -111,7 +112,9 @@ class PeekabooGame(CameraMode):
         self.found_at = -10.0
         self.particles: list[Particle] = []
         self.dim = 0.0
-        self.base = {}                # face number -> normal eye darkness
+        self.base = None              # the player's normal eye darkness
+        self.player = None            # (x, y) centre of the face being played with
+        self.player_at = 0.0          # when that face was last seen
         self.last_log = 0.0
         self.last_faces = []
 
@@ -123,16 +126,44 @@ class PeekabooGame(CameraMode):
         if ev.type == pygame.KEYDOWN and ev.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_KP_ENTER):
             self.found(now, [], real=False)
 
+    def pick_player(self, faces, now):
+        """The face being played with: the same one as before if it is still there,
+        otherwise the biggest (the one closest to the laptop). Other faces are ignored,
+        so a grown-up walking past (or a face found for a moment) doesn't change the game."""
+        def centre(pts):
+            xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+            return (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, max(xs) - min(xs)
+        found = [(i, *centre(pts)) for i, (pts, _) in enumerate(faces)]
+        if not found:
+            return None
+        if self.player is not None:
+            px, py = self.player
+            near = min(found, key=lambda f: math.hypot(f[1] - px, f[2] - py))
+            if math.hypot(near[1] - px, near[2] - py) < SAME_FACE:
+                self.player = (near[1], near[2])
+                self.player_at = now
+                return near[0]
+            if self.state == "hidden" or now - self.player_at < 4.0:
+                return None          # someone else's face: keep waiting for the player
+        big = max(found, key=lambda f: f[3])
+        if self.player is not None:
+            self.base = None         # a new player: learn their eyes afresh
+        self.player = (big[1], big[2])
+        self.player_at = now
+        return big[0]
+
     def open_faces(self, faces, now):
-        """Count the faces that can be seen with open, uncovered eyes."""
+        """1 if the player's face can be seen with open, uncovered eyes, else 0."""
         shapes = self.shell.camera.latest_shapes()
         _, frame, _, _ = self.shell.camera.latest()
+        i = self.pick_player(faces, now)
         n = 0
-        info = []
-        for i, (pts, _) in enumerate(faces):
+        info = None
+        if i is not None:
+            pts = faces[i][0]
             blink = shapes[i]["blink"] if i < len(shapes) else 0.0
             dark = eye_darkness(frame, pts) if frame is not None else None
-            base = self.base.get(i)
+            base = self.base
             covered = False
             if dark is not None:
                 if base is None:
@@ -140,17 +171,17 @@ class PeekabooGame(CameraMode):
                 # threshold halfway between "normal" and "as light as the cheek"
                 covered = dark > base + max(0.12, 0.5 * (0.95 - base))
                 if not covered and blink < 0.3:
-                    self.base[i] = base * 0.97 + dark * 0.03
-                else:
-                    self.base.setdefault(i, base)
+                    self.base = base * 0.97 + dark * 0.03
+                elif self.base is None:
+                    self.base = base
             hidden = blink > BLINK_HIDDEN or covered
-            info.append((round(blink, 2), None if dark is None else round(dark, 2),
-                         None if base is None else round(base, 2), hidden))
-            if not hidden:
-                n += 1
+            info = (round(blink, 2), None if dark is None else round(dark, 2),
+                    None if base is None else round(base, 2), hidden)
+            n = 0 if hidden else 1
         if now - self.last_log > 3.0:      # for tuning the thresholds (app.log)
             self.last_log = now
-            print("Peekaboo:", self.state, "faces", info, file=sys.stderr, flush=True)
+            print("Peekaboo:", self.state, "player", info, "of", len(faces), "faces",
+                  file=sys.stderr, flush=True)
         return n
 
     def found(self, now, faces, real=True):
@@ -210,6 +241,7 @@ class PeekabooGame(CameraMode):
                 if now - self.hidden_at > GIVE_UP:
                     self.state = "seen"
                     self.hist.clear()
+                    self.player = None
 
     def draw(self, screen, now):
         dt = self.step_bubbles(now)

@@ -703,7 +703,14 @@ class App:
         bar = pygame.Rect(0, 0, panel.w - panel.h * 1.6, panel.h * 0.3)
         bar.midleft = (panel.x + panel.h * 1.3, panel.centery)
         pygame.draw.rect(self.screen, (225, 225, 225), bar, border_radius=bar.h // 2)
-        frac = 0 if muted else clamp01(level / max(config.VOLUME_MAX, 0.01))
+        top = clamp01(config.VOLUME_MAX)
+        if top < 0.99:               # the part above the grown-ups' limit, which can't be reached
+            locked = bar.copy()
+            locked.x = bar.x + int(bar.w * top)
+            locked.w = bar.right - locked.x
+            pygame.draw.rect(self.screen, (220, 60, 60), locked,
+                             border_top_right_radius=bar.h // 2, border_bottom_right_radius=bar.h // 2)
+        frac = 0 if muted else clamp01(min(level, top))
         if frac > 0:
             fill = bar.copy()
             fill.w = max(bar.h, int(bar.w * frac))
