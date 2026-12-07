@@ -166,7 +166,7 @@ class LetterGame(Mode):
     def show_item(self, item, pos):
         self.image_surf = self.load_image(item.picture.image, self.image_box()) if item else None
         self.word_surf = self.render_word(item) if item else None
-        self.label_surf = self.render_label(item, pos) if item else None
+        self.label_surf = self.render_label(item, pos) if item and getattr(self.shell, "show_labels", True) else None
 
     def image_box(self):
         return (self.W * 0.62, self.H * IMAGE_BOX)     # (width, height) the picture must fit in

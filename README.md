@@ -34,18 +34,30 @@ colour as a big blob of paint ("Red!"), then something that colour ("A red fire 
 "Ett rött äpple!"). It goes round red, yellow, blue and green. The pictures for each colour
 are chosen on the grown-ups' page (see [The grown-ups' page](#the-grown-ups-page)).
 
-**Masks and camera games** (in the row of icons at the bottom; they need a webcam):
+<p>
+<img src="docs/games/letters.jpg" width="32%" alt="Letters: B b, and a bus">
+<img src="docs/games/numbers.jpg" width="32%" alt="Numbers: 3, and three ducks">
+<img src="docs/games/colours.jpg" width="32%" alt="Colours: red, and a red fire engine">
+</p>
 
-| Game | What happens |
-|---|---|
-| Dog, cat, lion, firefighter, police, builder, crown | A mask or hat follows the child's face. Opening the mouth makes the lion roar and the fire engine and police car sound their sirens. |
-| Bubbles | Bubbles float over the camera picture; a hand moving over one pops it. Counts the pops. |
-| Snow | Frost slowly covers the picture; waving wipes it away. Counts how much was wiped. |
-| Leaves | Leaves fall and can be kept in the air by waving. Counts the seconds they fly. |
-| Peekaboo | "Where are you?" when the child hides (or covers their eyes), "Peekaboo!" when they come back. Counts the finds. |
-| Painting | Anything that moves leaves colour behind on the screen. |
-| Xylophone | Coloured bars over the camera picture; a hand moving over one plays its note. Counts the hits per bar. |
-| Moles | Moles dig holes all over the camera picture (never over a face), peek out, look around for the child and pop up; a wave over one bonks it, and the voice counts. At the goal (set on the Games tab, 3–20; how many come up at once, 1–6) there's a party and it starts again. |
+**Masks and camera games** (in the row of icons at the bottom; they need a webcam). In these
+pictures a photo stands in for the webcam: [“Laughing woman making both hands
+gesture”](https://commons.wikimedia.org/wiki/File:Laughing_woman_making_both_hands_gesture.jpg)
+by Basile Morin, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), cropped. The
+pictures are made by `tools/readme_shots.py` and, like the photo, are CC BY-SA 4.0.
+
+<img src="docs/games/masks.jpg" width="100%" alt="The seven masks: dog, cat, lion, firefighter, police, builder, crown">
+
+| Game | What happens | |
+|---|---|---|
+| Dog, cat, lion, firefighter, police, builder, crown | A mask or hat follows the child's face. Opening the mouth makes the lion roar and the fire engine and police car sound their sirens. | (above) |
+| Bubbles | Bubbles float over the camera picture; a hand moving over one pops it. Counts the pops. | <img src="docs/games/bubbles.jpg" width="240" alt="Bubbles"> |
+| Snow | Frost slowly covers the picture; waving wipes it away. Counts how much was wiped. | <img src="docs/games/snow.jpg" width="240" alt="Snow"> |
+| Leaves | Leaves fall and can be kept in the air by waving. Counts the seconds they fly. | <img src="docs/games/leaves.jpg" width="240" alt="Leaves"> |
+| Peekaboo | "Where are you?" when the child hides (or covers their eyes), "Peekaboo!" when they come back. Counts the finds. | <img src="docs/games/peekaboo.jpg" width="240" alt="Peekaboo"> |
+| Painting | Anything that moves leaves colour behind on the screen. | <img src="docs/games/painting.jpg" width="240" alt="Painting"> |
+| Xylophone | Coloured bars over the camera picture; a hand moving over one plays its note. Counts the hits per bar. | <img src="docs/games/xylophone.jpg" width="240" alt="Xylophone"> |
+| Moles | Moles dig holes all over the camera picture (never over a face), peek out, look around for the child and pop up; a wave over one bonks it, and the voice counts. At the goal (set on the Games tab, 3–20; how many come up at once, 1–6) there's a party and it starts again. | <img src="docs/games/moles.jpg" width="240" alt="Moles"> |
 
 **Grown-up controls**
 
