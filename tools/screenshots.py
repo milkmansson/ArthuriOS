@@ -1,7 +1,8 @@
 """Render the app's screens to png files without a real screen or camera (to check the layout).
 
 Usage: SDL_VIDEODRIVER=offscreen python tools/screenshots.py <out-dir> [sv:B fi:P en:C sv:3 mask:dog colours:2 ...]
-(colours:N = the colours game after N presses of space; mask:<key> = any other game)
+(colours:N = the colours game after N presses of space; mask:<key> = any other game;
+ picture:<lang>:<path> = that picture, e.g. picture:de:vehicles/digger/1.jpg, as the child finds it)
 """
 import math
 import sys
@@ -103,6 +104,19 @@ for arg in sys.argv[2:] or ["sv:B"]:
                 if n == int(key) - 1 and k == 10:
                     pygame.image.save(screen, out / f"colours-{app.lang}-{n + 1}-blob.png")
             pygame.image.save(screen, out / f"colours-{app.lang}-{n + 1}.png")
+        t += 30
+        continue
+    if code == "picture":
+        lang, _, rel = key.partition(":")
+        from arthurios.lang import LANGS
+        app.select(0, t)
+        app.switch_lang(lang, t)
+        pic = next(p for p in app.pictures if p.image == app.pictures_root / rel and lang in p.words)
+        app.mode.show_picture(pic, t)
+        for k in range(60):
+            app.mode.update(t + k * 0.25)
+        app.draw(t + 20)
+        pygame.image.save(screen, out / f"picture-{lang}-{rel.replace('/', '-')}.png")
         t += 30
         continue
     if code == "mask":

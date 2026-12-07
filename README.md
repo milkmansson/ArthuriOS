@@ -7,8 +7,16 @@ Finnish at home, on a 2015 Lenovo laptop that was too slow for anything else. Wh
 child logs in, the app is all there is: no desktop, no browser, no way out except a door
 button that has to be held for three seconds. The parents' account keeps the normal desktop.
 
-It speaks **Swedish**, **Finnish** and **British English**. Adding another language is
-mostly a list of letter names and a voice (see [Adding a language](#adding-a-language)).
+It speaks **Swedish**, **Finnish**, **British English** and **German**. Adding another
+language is one data file and a voice (see [Adding a language](#adding-a-language)).
+
+![The same picture in the four languages: G for grävmaskin, K for kaivinkone, D for digger, B for Bagger](docs/languages-digger.png)
+
+*One picture, four languages: the letter it comes under depends on the word. Photo:
+"Caterpillar 330 excavator on a pile of dirt" by Matthew T Rader,
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), via
+[Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Caterpillar_330_excavator_on_a_pile_of_dirt.jpg);
+the screenshots are under the same license.*
 
 ## What the child can do
 
