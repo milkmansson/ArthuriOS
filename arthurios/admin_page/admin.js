@@ -65,6 +65,7 @@ async function load() {
   drawTree();
   drawWords();
   drawSettings();
+  drawGames();
   drawShots();
 }
 
@@ -294,19 +295,7 @@ $("#tree").addEventListener("click", async e => {
     try { await api("/api/remove", { path, v: S.v[path] }); toast("Removed"); load(); } catch (err) { fail(err); }
   }
   if (t.dataset.record) {
-    // The microphone needs HTTPS: a one-time link to the same page over HTTPS, logged in.
-    try {
-      const then = `/record.html?word=${encodeURIComponent(t.dataset.record)}&back=${encodeURIComponent(location.href)}`;
-      const r = await api(`/api/handoff?then=${encodeURIComponent(then)}`);
-      if (!localStorage.getItem("arthurios-https-explained")) {
-        alert("The recording page is on a secure (https) address, with a certificate the laptop made " +
-              "itself. The browser will warn that it's not trusted: that's expected here. Choose " +
-              "\"Advanced\" / \"Show details\", then \"Proceed\" / \"Visit this website\". " +
-              "You only need to do this once per phone or computer.");
-        localStorage.setItem("arthurios-https-explained", "1");
-      }
-      location.href = r.url;
-    } catch (err) { fail(err); }
+    goRecord(`word=${encodeURIComponent(t.dataset.record)}`);
     return;
   }
   if (t.dataset.unalso) {
@@ -538,6 +527,119 @@ $("#csvfile").onchange = async e => {
   e.target.value = "";
 };
 
+// The microphone needs HTTPS: a one-time link to the recording page over HTTPS, logged in.
+async function goRecord(query) {
+  try {
+    const then = `/record.html?${query}&back=${encodeURIComponent(location.href)}`;
+    const r = await api(`/api/handoff?then=${encodeURIComponent(then)}`);
+    if (!localStorage.getItem("arthurios-https-explained")) {
+      alert("The recording page is on a secure (https) address, with a certificate the laptop made " +
+            "itself. The browser will warn that it's not trusted: that's expected here. Choose " +
+            "\"Advanced\" / \"Show details\", then \"Proceed\" / \"Visit this website\". " +
+            "You only need to do this once per phone or computer.");
+      localStorage.setItem("arthurios-https-explained", "1");
+    }
+    location.href = r.url;
+  } catch (err) { fail(err); }
+}
+
+// ---------- games: what they say ----------
+
+const GAME_NAMES = { peekaboo: "Peekaboo" };
+const openGameLangs = new Set();
+
+function drawGames() {
+  const G = S.game_lines || {};
+  const langs = [...S.languages].sort((a, b) => b.on - a.on);
+  $("#gamelines").innerHTML = Object.entries(G).map(([game, g]) => `
+    <fieldset><legend>${esc(GAME_NAMES[game] || game)}</legend>
+    ${langs.map(l => {
+      const key = game + "/" + l.code;
+      const open = l.on || openGameLangs.has(key);
+      const body = Object.entries(g.lines).map(([line, what]) => {
+        const d = g.langs[l.code][line];
+        const q = `data-game="${game}" data-lang="${l.code}" data-line="${line}"`;
+        const chips = d.texts.map((t, i) => `<span class="chip ${d.own ? "" : "muted"}">
+            <button class="link" data-gplay="${esc(t)}" ${q}>▶</button> ${esc(t)}
+            ${d.own ? `<button class="link" data-gdel="${i}" ${q} title="Remove">×</button>` : `<span class="small">(standard)</span>`}
+          </span>`).join(" ");
+        const recs = d.recordings.map(n => `<span class="chip">
+            <button class="link" data-grecplay="${esc(n)}" ${q}>▶</button> 🎙 ${esc(n)}
+            <button class="link" data-grecdel="${esc(n)}" ${q} title="Remove">×</button></span>`).join(" ");
+        return `<div class="gline" ${q}>
+          <div><b>${esc(what)}</b></div>
+          <div>${chips} ${recs}</div>
+          <div class="actions">
+            <input data-gnew placeholder="Another version…" maxlength="100">
+            <button class="btn small" data-gadd ${q}>Add</button>
+            <button class="btn small" data-grec ${q}>🎙 Record</button>
+            <label class="btn small">Upload sound <input type="file" data-gupload ${q} accept=".wav,.mp3,.ogg,audio/*" hidden></label>
+          </div></div>`;
+      }).join("");
+      return `<details data-gkey="${esc(key)}" ${open ? "open" : ""}>
+        <summary><b>${esc(l.name)}</b> ${l.on ? "" : '<span class="muted small">(language off)</span>'}</summary>${body}</details>`;
+    }).join("")}
+    </fieldset>`).join("");
+}
+
+$("#gamelines").addEventListener("toggle", e => {
+  const k = e.target.dataset?.gkey;
+  if (k) e.target.open ? openGameLangs.add(k) : openGameLangs.delete(k);
+}, true);
+
+async function setGameTexts(game, lang, line, texts) {
+  S.game_lines = await api("/api/game-lines", { game, lang, line, texts });
+  drawGames();
+}
+
+async function addGameText(row) {
+  const input = $("[data-gnew]", row), text = input.value.trim();
+  if (!text) return;
+  const { game, lang, line } = row.dataset, d = S.game_lines[game].langs[lang][line];
+  try {
+    await setGameTexts(game, lang, line, [...(d.own ? d.texts : []), text]);
+    toast("Added: the laptop makes the speech in a moment");
+  } catch (e) { fail(e); }
+}
+
+$("#gamelines").addEventListener("keydown", e => {
+  if (e.key === "Enter" && "gnew" in e.target.dataset) addGameText(e.target.closest(".gline"));
+});
+
+$("#gamelines").addEventListener("click", async e => {
+  const t = e.target, { game, lang, line } = t.dataset;
+  try {
+    if (t.dataset.gplay !== undefined) play(lang, t.dataset.gplay);
+    else if ("gadd" in t.dataset) addGameText(t.closest(".gline"));
+    else if (t.dataset.gdel !== undefined) {
+      const d = S.game_lines[game].langs[lang][line];
+      await setGameTexts(game, lang, line, d.texts.filter((_, i) => i !== +t.dataset.gdel));
+      toast("Removed");
+    } else if (t.dataset.grecplay) {
+      const name = t.dataset.grecplay;
+      if (playWhere() === "laptop") { await api("/api/game-recording/play", { game, lang, line, name }); toast("Playing on the laptop"); }
+      else await new Audio(`/gamerec?game=${game}&lang=${lang}&line=${line}&name=${encodeURIComponent(name)}`).play();
+    } else if (t.dataset.grecdel) {
+      if (!confirm("Remove this recording? It's moved to the archive, not deleted.")) return;
+      await api("/api/game-recording/remove", { game, lang, line, name: t.dataset.grecdel });
+      toast("Removed"); load();
+    } else if ("grec" in t.dataset) {
+      goRecord(`game=${game}&lang=${lang}&line=${line}`);
+    }
+  } catch (err) { fail(err); }
+});
+
+$("#gamelines").addEventListener("change", async e => {
+  const t = e.target;
+  if (!("gupload" in t.dataset) || !t.files.length) return;
+  const f = t.files[0], { game, lang, line } = t.dataset;
+  const ext = (f.name.split(".").pop() || "wav").toLowerCase();
+  try {
+    await api(`/api/game-recording?game=${game}&lang=${lang}&line=${line}&ext=${encodeURIComponent(ext)}`, f, true);
+    toast("Uploaded"); load();
+  } catch (err) { fail(err); }
+});
+
 // ---------- settings ----------
 
 function drawSettings() {
@@ -674,7 +776,7 @@ $("#reloadshots").onclick = load;
 
 function showTab(name) {
   for (const b of document.querySelectorAll("nav button")) b.classList.toggle("on", b.dataset.tab === name);
-  for (const s of ["pictures", "words", "settings", "shots"]) $("#" + s).classList.toggle("hidden", s !== name);
+  for (const s of ["pictures", "words", "games", "settings", "shots"]) $("#" + s).classList.toggle("hidden", s !== name);
 }
 for (const b of document.querySelectorAll("nav button")) b.onclick = () => showTab(b.dataset.tab);
 
@@ -684,7 +786,7 @@ $("#done").onclick = async () => {
     document.body.innerHTML = `<div id="login"><h2>Done</h2><p>${r.changed
       ? "Your changes are already showing on the laptop."
       : "Nothing was changed."} The page is switched off; press Ctrl+Shift+Insert on the laptop to open it
-      again. This phone stays logged in for 12 hours, so you won't need the code again until then.</p></div>`;
+      again. This phone stays logged in: you only need the code again after a day without using the page.</p></div>`;
   } catch (e) { fail(e); }
 };
 

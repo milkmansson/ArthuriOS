@@ -135,6 +135,24 @@ as trusted (Settings → certificates; fiddly, and different on every phone), or
 a real domain name and a Let's Encrypt certificate (needs a domain and some setup). Uploading a
 sound file works without HTTPS.
 
+### What the games say
+
+The **Games** tab on the page sets what the games say, per language. For now that's peekaboo:
+the line when the child comes back ("Peekaboo!") and the line while they're hiding ("Where are
+you?"). Each line can have several versions, and the game picks one at random each time, never
+the same one twice in a row:
+
+- **texts**, said by the computer voice: type one and press **Add**. Without any of your own,
+  the language's standard text (in grey) is used;
+- **recordings**: **🎙 Record** opens the recording page for that line ("Where is Arthuri?!" in
+  your own voice), or upload a sound file. Each one saved is added as another version.
+
+The texts are kept in `settings.json` (`game_lines`), and the recordings in
+`/srv/arthurios/sounds/<game>/<language>/` as `found-1.wav`, `hidden-2.wav` and so on. The
+recordings are personal (a name, a family voice), so they live outside the pictures and are
+never copied to the repository. When a recording is played for "Peekaboo!", the screen shows
+the first text.
+
 ## Screenshots
 
 **Print Screen** on the laptop, or **Take a screenshot now** on the grown-ups' page, saves

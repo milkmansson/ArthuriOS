@@ -23,6 +23,9 @@ ADMIN_TLS_PORT = int(os.environ.get("ARTHURIOS_ADMIN_TLS_PORT", "8443"))
 ADMIN_DIR = _path("ARTHURIOS_ADMIN_DIR", "/var/cache/arthurios/admin")
 ADMIN_IDLE_MINUTES = 60
 
+# Own recordings for the games (Games tab on the grown-ups' page): <game>/<lang>/<line>-<n>.wav
+GAME_SOUNDS = _path("ARTHURIOS_GAME_SOUNDS", "/srv/arthurios/sounds")
+
 # Where removed pictures go (Ctrl+Shift+Delete in the app), so nothing is lost by mistake.
 ARCHIVE = _path("ARTHURIOS_ARCHIVE", "/srv/arthurios/archive")
 

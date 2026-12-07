@@ -160,8 +160,10 @@ class PeekabooGame(CameraMode):
         self.found_at = now
         self.hist.clear()
         self.change_since = None
-        L = self.shell.L
-        self.shell.sounds.speak(self.shell.lang, L.say("peekaboo_found"))
+        say_line = getattr(self.shell, "say_line", None)      # versions set on the page
+        self.found_text = say_line("peekaboo", "found") if say_line else self.shell.L.say("peekaboo_found")
+        if not say_line:
+            self.shell.sounds.speak(self.shell.lang, self.found_text)
         self.shell.sounds.synth("tada", sfx.tada)
         W, H = self.shell.W, self.shell.H
         centers = []
@@ -201,7 +203,10 @@ class PeekabooGame(CameraMode):
                 self.change_since = None
                 if not self.asked and now - self.hidden_at > ASK_AFTER:
                     self.asked = True
-                    self.shell.sounds.speak(self.shell.lang, self.shell.L.say("peekaboo_hidden"))
+                    if hasattr(self.shell, "say_line"):
+                        self.shell.say_line("peekaboo", "hidden")
+                    else:
+                        self.shell.sounds.speak(self.shell.lang, self.shell.L.say("peekaboo_hidden"))
                 if now - self.hidden_at > GIVE_UP:
                     self.state = "seen"
                     self.hist.clear()
@@ -226,8 +231,9 @@ class PeekabooGame(CameraMode):
         self.particles = [p for p in self.particles if now - p.born < 2.5 and p.pos.y < H + 50]
         t = now - self.found_at
         if t < 1.8:
-            text = self.big.render(self.shell.L.say("peekaboo_found"), True, (255, 255, 255))
-            shadow = self.big.render(self.shell.L.say("peekaboo_found"), True, (230, 80, 120))
+            shown = getattr(self, "found_text", "") or self.shell.L.say("peekaboo_found")
+            text = self.big.render(shown, True, (255, 255, 255))
+            shadow = self.big.render(shown, True, (230, 80, 120))
             sc = ease_out_back(clamp01(t / 0.4)) * (1 + 0.04 * math.sin(t * 12))
             alpha = int(255 * clamp01((1.8 - t) / 0.4))
             for surf, off in ((shadow, H * 0.008), (text, 0)):

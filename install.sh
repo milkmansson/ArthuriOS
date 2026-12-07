@@ -59,6 +59,8 @@ install -d -o "$CHILD" -g "$CHILD" -m 2770 /var/cache/arthurios/admin
 # Screenshots (Print Screen, or the page). They may show the camera picture of the child, so
 # only the child's account and its group (the parent) can read them. See the README.
 install -d -o "$CHILD" -g "$CHILD" -m 2770 /srv/arthurios/screenshots
+# Own recordings for the games (Games tab on the page), made by the app as the child's account.
+install -d -o "$OWNER" -g "$CHILD" -m 2775 /srv/arthurios/sounds
 (cd /opt/arthurios/app && sudo -u "$CHILD" /opt/arthurios/venv/bin/python -W ignore -m arthurios.tts)
 
 # Firewall: nothing may connect in, except SSH, and the grown-ups' page from the home network

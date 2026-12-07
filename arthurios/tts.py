@@ -65,7 +65,8 @@ def main():
     apply_voices(settings.load().get("voices"))      # the voices chosen on the grown-ups' page
     pictures = content.load(config.PICTURES)
     colours = content.load_colours(config.PICTURES, pictures)
-    n = synthesize(content.all_phrases(pictures, colours))
+    from . import game_lines
+    n = synthesize(content.all_phrases(pictures, colours) + game_lines.all_texts(settings.load()))
     print(f"{n} new speech files made in {config.TTS_CACHE}")
 
 

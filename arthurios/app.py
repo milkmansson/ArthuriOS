@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pygame
 
-from . import admin, brightness, config, content, flags, screenshots, settings, tts, volume
+from . import admin, brightness, config, content, flags, game_lines, screenshots, settings, tts, volume
 from .camera import Camera
 from .camera_games import BubbleGame, FallingGame, MaskGame
 from .more_games import PaintGame, PeekabooGame, XylophoneGame
@@ -145,7 +145,8 @@ class App:
         self.pictures_root = config.PICTURES
         self.hidden = content.hidden_pictures(config.PICTURES)   # switched off: not shown
         self.colours = content.load_colours(config.PICTURES, self.pictures)
-        self.tts_proc = tts.start_background(content.all_phrases(self.pictures, self.colours))
+        self.tts_proc = tts.start_background(content.all_phrases(self.pictures, self.colours)
+                                               + game_lines.all_texts(self.settings))
         self.applied = 0                 # the page's change count already loaded (see reload)
         self.lang = lang or load_lang()
         if self.lang not in self.langs and lang is None:
@@ -436,7 +437,8 @@ class App:
         self.hidden = content.hidden_pictures(self.pictures_root)
         self.colours = content.load_colours(self.pictures_root, self.pictures)
         if self.tts_proc is None or self.tts_proc.poll() is not None:     # speech for new words
-            self.tts_proc = tts.start_background(content.all_phrases(self.pictures, self.colours))
+            self.tts_proc = tts.start_background(content.all_phrases(self.pictures, self.colours)
+                                               + game_lines.all_texts(self.settings))
         if self.lang not in self.langs:
             self.switch_lang(self.langs[0], now)
         for md in self.everything:
@@ -478,6 +480,20 @@ class App:
         self.select(index, now)
         if not self.mode.show_picture(picture, now):
             self.notice = (self.L.admin["no_name"], now)
+
+    def say_line(self, game, line) -> str:
+        """Says one of a game line's versions (texts or own recordings, set on the page).
+        Returns a text to show with it."""
+        texts = game_lines.texts(self.settings, game, self.lang, line)
+        pick = game_lines.choose(self.settings, game, self.lang, line)
+        if pick is None:
+            return ""
+        kind, what = pick
+        if kind == "file":
+            self.sounds.play(what)
+            return texts[0] if texts else ""
+        self.sounds.speak(self.lang, what)
+        return what
 
     def admin_tick(self, now):
         """Called every frame: requests from tools/admin-on.sh, Done on the page, idle timeout."""

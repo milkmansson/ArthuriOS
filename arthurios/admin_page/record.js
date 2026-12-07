@@ -6,6 +6,8 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const params = new URLSearchParams(location.search);
 const WORD = params.get("word") || "";          // "category/word-id"
+const GAME = params.get("game") || "";          // or a game line: game, lang, line
+const GQ = `game=${encodeURIComponent(GAME)}&lang=${encodeURIComponent(params.get("lang") || "")}&line=${encodeURIComponent(params.get("line") || "")}`;
 let S = null, W = null;
 
 function toast(msg) {
@@ -32,6 +34,7 @@ $("#back").href = /^https?:\/\//.test(back) ? back : `http://${location.hostname
 
 async function load() {
   try { S = await api("/api/state"); } catch (e) { $("#title").textContent = e.message; return; }
+  if (GAME) return loadGame();
   const [cat, id] = WORD.split("/");
   W = S.categories.find(c => c.name === cat)?.words.find(w => w.id === id);
   if (!W) { $("#title").textContent = "No such word: " + WORD; return; }
@@ -59,6 +62,32 @@ async function load() {
       </div>
     </div>`;
   }).join("");
+}
+
+// A game line (Games tab): several recordings, the game picks one at random.
+function loadGame() {
+  const lang = params.get("lang"), line = params.get("line");
+  const g = S.game_lines?.[GAME], d = g?.langs?.[lang]?.[line];
+  if (!d) { $("#title").textContent = "No such game line"; return; }
+  const L = S.languages.find(l => l.code === lang);
+  $("#pic").hidden = true;
+  $("#title").textContent = `${GAME[0].toUpperCase() + GAME.slice(1)}: ${L ? L.name : lang}`;
+  $("#intro").textContent = "Record as many versions as you like (\"Where is Arthuri?\", \"Where did you go?\"…): " +
+    "each one you save is added, and the game picks one at random. Silence at both ends is cut off.";
+  $("#langs").innerHTML = `<div class="lang" data-lang="${esc(lang)}">
+      <h3>${esc(g.lines[line])}</h3>
+      <div class="say muted">The voice's versions: ${d.texts.map(esc).join(" · ") || "none"}</div>
+      <div class="row">
+        <button class="btn rec" data-rec>● Record</button>
+        <audio data-preview controls hidden></audio>
+        <button class="btn" data-save hidden>Save</button>
+        <label class="btn">Upload a file <input type="file" accept="audio/*,.mp3,.ogg,.wav" data-upload hidden></label>
+      </div>
+      ${d.recordings.map(n => `<div class="row" style="margin-top:.4rem"><span class="muted">${esc(n)}</span>
+        <audio controls preload="none" src="/gamerec?${GQ}&name=${encodeURIComponent(n)}"></audio>
+        <button class="btn" data-gdel="${esc(n)}">Delete</button></div>`).join("")
+        || '<p class="muted">No recordings yet.</p>'}
+    </div>`;
 }
 
 // ---------- recording ----------
@@ -116,6 +145,11 @@ function stop() {
 
 async function save(row, blob, ext) {
   toast("Saving…");
+  if (GAME) {
+    await api(`/api/game-recording?${GQ}&ext=${encodeURIComponent(ext)}`, blob, true);
+    toast("Saved: one more version for the game");
+    return load();
+  }
   await api(`/api/recording?word=${encodeURIComponent(WORD)}&lang=${row.dataset.lang}&ext=${ext}`, blob, true);
   toast("Saved: the laptop plays it from now on");
   load();
@@ -131,6 +165,11 @@ $("#langs").addEventListener("click", async e => {
       await start(row);
     } else if ("save" in t.dataset && row.blob) {
       await save(row, row.blob, "wav");
+    } else if (t.dataset.gdel) {
+      if (!confirm("Delete this recording? (It's kept in the archive.)")) return;
+      await api("/api/game-recording/remove", { game: GAME, lang: params.get("lang"), line: params.get("line"), name: t.dataset.gdel });
+      toast("Deleted");
+      load();
     } else if ("del" in t.dataset) {
       if (!confirm("Delete this recording? (It's kept in the archive.)")) return;
       await api("/api/recording/remove", { word: WORD, lang: row.dataset.lang });

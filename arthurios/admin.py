@@ -29,7 +29,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
 
-from . import config, content, remove, screenshots, settings, tts, voices
+from . import config, content, game_lines, remove, screenshots, settings, tts, voices
 from .lang import COLOURS, LANGS
 
 PAGE_DIR = Path(__file__).resolve().parent / "admin_page"
@@ -411,6 +411,7 @@ class Admin:
                       for g in settings.GAMES],
             "max_volume": st["max_volume"],
             "voices": self.voice_state(),
+            "game_lines": self.game_lines_state(),
             "lang_info": {c: {"help": L.word_help, "example": L.example} for c, L in LANGS.items()},
         }
 
@@ -479,6 +480,73 @@ class Admin:
         with self.lock:
             f = self.recording(word, lang)
             archive = config.ARCHIVE / "removed" / f.parent.relative_to(self.root)
+            archive.mkdir(parents=True, exist_ok=True)
+            shutil.move(f, archive / f"{f.stem}-{time.strftime('%Y%m%d-%H%M%S')}{f.suffix}")
+            self.touch()
+
+    # ---------- what the games say (Games tab) ----------
+
+    def game_lines_state(self) -> dict:
+        st = settings.load()
+        out = {}
+        for game, lines in game_lines.LINES.items():
+            out[game] = {"lines": {line: what for line, (what, _) in lines.items()}, "langs": {}}
+            for code in LANGS:
+                out[game]["langs"][code] = {
+                    line: {"texts": game_lines.texts(st, game, code, line),
+                           "own": bool(((st["game_lines"].get(game) or {}).get(code) or {}).get(line)),
+                           "default": game_lines.default_text(game, code, line),
+                           "recordings": [f.name for f in game_lines.recordings(game, code, line)]}
+                    for line in lines}
+        return out
+
+    @staticmethod
+    def _game_line(game: str, lang: str, line: str):
+        if game not in game_lines.LINES or lang not in LANGS or line not in game_lines.LINES[game]:
+            raise ValueError("no such game line")
+
+    def set_game_texts(self, game: str, lang: str, line: str, texts: list) -> dict:
+        """The texts for one line; an empty list goes back to the language file's."""
+        self._game_line(game, lang, line)
+        with self.lock:
+            st = settings.load()
+            gl = st["game_lines"]
+            gl.setdefault(game, {}).setdefault(lang, {})[line] = [str(t) for t in texts]
+            st = settings.save(st)
+            self.touch()
+        return self.game_lines_state()
+
+    def game_recording(self, game: str, lang: str, line: str, name: str) -> Path:
+        self._game_line(game, lang, line)
+        for f in game_lines.recordings(game, lang, line):
+            if f.name == name:
+                return f
+        raise ValueError("no recording")
+
+    def save_game_recording(self, game: str, lang: str, line: str, ext: str, data: bytes) -> dict:
+        self._game_line(game, lang, line)
+        ext = "." + ext.lower().lstrip(".")
+        if ext not in RECORDING_TYPES:
+            raise ValueError("use a .wav, .mp3 or .ogg file")
+        if not data or len(data) > MAX_UPLOAD:
+            raise ValueError("empty or too big")
+        if ext == ".wav":
+            data = tidy_wav(data)
+        with self.lock:
+            folder = game_lines.folder(game, lang)
+            folder.mkdir(parents=True, exist_ok=True)
+            have = [int(f.stem.split("-")[1]) for f in game_lines.recordings(game, lang, line)]
+            dest = folder / f"{line}-{max(have, default=0) + 1}{ext}"
+            tmp = folder / f".{dest.name}.tmp"
+            tmp.write_bytes(data)
+            tmp.replace(dest)
+            self.touch()
+        return {"ok": True, "file": dest.name}
+
+    def remove_game_recording(self, game: str, lang: str, line: str, name: str):
+        with self.lock:
+            f = self.game_recording(game, lang, line, name)
+            archive = config.ARCHIVE / "removed" / "sounds" / game / lang
             archive.mkdir(parents=True, exist_ok=True)
             shutil.move(f, archive / f"{f.stem}-{time.strftime('%Y%m%d-%H%M%S')}{f.suffix}")
             self.touch()
@@ -874,6 +942,10 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/rec":
                 f = self.admin.recording(q.get("word", ""), q.get("lang", ""))
                 return self.send(200, f.read_bytes(), RECORDING_TYPES[f.suffix])
+            if path == "/gamerec":
+                f = self.admin.game_recording(q.get("game", ""), q.get("lang", ""), q.get("line", ""),
+                                              q.get("name", ""))
+                return self.send(200, f.read_bytes(), RECORDING_TYPES[f.suffix])
             if path == "/api/voice-sample":
                 f = self.admin.voice_sample(q.get("lang", ""), q.get("voice", ""), q.get("speed", 1))
                 return self.send(200, f.read_bytes(), "audio/wav")
@@ -912,6 +984,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/recording":
                 return self.send(200, a.save_recording(q.get("word", ""), q.get("lang", ""),
                                                        q.get("ext", "wav"), self.body()))
+            if path == "/api/game-recording":
+                return self.send(200, a.save_game_recording(q.get("game", ""), q.get("lang", ""),
+                                                            q.get("line", ""), q.get("ext", "wav"), self.body()))
             if path == "/api/words.csv":
                 a.replace_words_csv(self.body())
                 return self.send(200, {"ok": True})
@@ -930,6 +1005,20 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, {"path": a.move(d["path"], d["word"])})
             if path == "/api/recording/remove":
                 a.remove_recording(str(d.get("word", "")), str(d.get("lang", "")))
+                return self.send(200, {"ok": True})
+            if path == "/api/game-lines":
+                texts = d.get("texts")
+                if not isinstance(texts, list):
+                    raise ValueError("texts must be a list")
+                return self.send(200, a.set_game_texts(str(d.get("game", "")), str(d.get("lang", "")),
+                                                       str(d.get("line", "")), texts))
+            if path == "/api/game-recording/remove":
+                a.remove_game_recording(str(d.get("game", "")), str(d.get("lang", "")),
+                                        str(d.get("line", "")), str(d.get("name", "")))
+                return self.send(200, {"ok": True})
+            if path == "/api/game-recording/play":           # on the laptop
+                a.to_play.put(a.game_recording(str(d.get("game", "")), str(d.get("lang", "")),
+                                               str(d.get("line", "")), str(d.get("name", ""))))
                 return self.send(200, {"ok": True})
             if path == "/api/voice-sample":
                 f = a.voice_sample(str(d.get("lang", "")), str(d.get("voice", "")), d.get("speed", 1))
