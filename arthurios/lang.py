@@ -103,7 +103,9 @@ SV = Language(
            "peekaboo": "Tittut!", "paint": "Måla!", "xylophone": "Xylofon!", "colours": "Färger!"},
     says={"peekaboo_hidden": "Var är du?", "peekaboo_found": "Tittut!"},
     admin={"remove_ask": "Ta bort bilden?  Enter = ja,  Esc = nej",
-           "removed": "Borttagen (sparad i arkivet)", "remove_failed": "Kunde inte ta bort bilden"},
+           "removed": "Borttagen (sparad i arkivet)", "remove_failed": "Kunde inte ta bort bilden",
+           "page_scan": "Vuxensidan: skanna med mobilen", "page_code": "Kod", "page_on": "Vuxensidan är på",
+           "page_close": "Ctrl+Shift+Insert stänger"},
     colours={"red": ("röd", "rött"), "yellow": ("gul", "gult"), "blue": ("blå", "blått"),
              "green": ("grön", "grönt")},
 )
@@ -126,7 +128,9 @@ FI = Language(
            "peekaboo": "Kukkuu!", "paint": "Maalaa!", "xylophone": "Ksylofoni!", "colours": "Värit!"},
     says={"peekaboo_hidden": "Missä sinä olet?", "peekaboo_found": "Kukkuu!"},
     admin={"remove_ask": "Poistetaanko kuva?  Enter = kyllä,  Esc = ei",
-           "removed": "Poistettu (tallessa arkistossa)", "remove_failed": "Kuvaa ei voitu poistaa"},
+           "removed": "Poistettu (tallessa arkistossa)", "remove_failed": "Kuvaa ei voitu poistaa",
+           "page_scan": "Aikuisten sivu: skannaa puhelimella", "page_code": "Koodi", "page_on": "Aikuisten sivu on auki",
+           "page_close": "Ctrl+Shift+Insert sulkee"},
     colours={"red": "punainen", "yellow": "keltainen", "blue": "sininen", "green": "vihreä"},
 )
 
@@ -149,7 +153,9 @@ EN = Language(
            "peekaboo": "Peekaboo!", "paint": "Painting!", "xylophone": "Xylophone!", "colours": "Colours!"},
     says={"peekaboo_hidden": "Where are you?", "peekaboo_found": "Peekaboo!"},
     admin={"remove_ask": "Remove this picture?  Enter = yes,  Esc = no",
-           "removed": "Removed (kept in the archive)", "remove_failed": "Could not remove the picture"},
+           "removed": "Removed (kept in the archive)", "remove_failed": "Could not remove the picture",
+           "page_scan": "Grown-ups' page: scan with your phone", "page_code": "Code", "page_on": "Grown-ups' page is on",
+           "page_close": "Ctrl+Shift+Insert closes it"},
     colours={"red": "red", "yellow": "yellow", "blue": "blue", "green": "green"},
 )
 

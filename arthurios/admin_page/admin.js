@@ -1,0 +1,332 @@
+// The grown-ups' page. Talks to arthurios/admin.py.
+"use strict";
+
+const $ = (sel, el = document) => el.querySelector(sel);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const SWATCH = { red: "#de2929", yellow: "#fac814", blue: "#2460dc", green: "#28a53c" };
+let S = null;                    // the state from /api/state
+const openNodes = new Set();     // which tree nodes are open, kept across redraws
+
+async function api(path, body, raw) {
+  const opts = body === undefined ? {} : {
+    method: "POST",
+    body: raw ? body : JSON.stringify(body),
+    headers: raw ? {} : { "Content-Type": "application/json" },
+  };
+  const r = await fetch(path, opts);
+  if (r.status === 401) { showLogin(); throw new Error("login"); }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+function fail(e) { if (e.message !== "login") toast("Error: " + e.message); }
+
+// ---------- logging in ----------
+
+function showLogin() {
+  $("#app").classList.add("hidden");
+  $("#login").classList.remove("hidden");
+  $("#code").focus();
+}
+
+async function login() {
+  try {
+    await api("/api/login", { code: $("#code").value.trim() });
+    $("#login").classList.add("hidden");
+    load();
+  } catch (e) {
+    $("#loginmsg").textContent = e.message === "wrong code" ? "Wrong code." : e.message;
+  }
+}
+$("#go").onclick = login;
+$("#code").addEventListener("keydown", e => { if (e.key === "Enter") login(); });
+
+// ---------- loading ----------
+
+async function load() {
+  try {
+    S = await api("/api/state");
+  } catch (e) { return fail(e); }
+  $("#app").classList.remove("hidden");
+  drawTree();
+  drawWords();
+  drawSettings();
+}
+
+const langOn = code => S.languages.find(l => l.code === code)?.on;
+const wordShows = w => S.languages.some(l => l.on && w.ok[l.code]);
+const label = w => w.names.en || w.names.sv || w.names.fi || w.id;
+
+function allWords() {
+  const out = [];
+  for (const c of S.categories) for (const w of c.words) out.push({ cat: c.name, w });
+  return out;
+}
+
+// ---------- pictures tree ----------
+
+function badges(w) {
+  return S.languages.map(l =>
+    `<span class="badge ${w.ok[l.code] ? "" : "no"} ${l.on ? "" : "offlang"}" title="${esc(l.name)}">${l.code}</span>`
+  ).join("");
+}
+
+function play(lang, text) {
+  if (!text) return;
+  new Audio(`/api/say?lang=${encodeURIComponent(lang)}&text=${encodeURIComponent(text)}`).play().catch(() => toast("Could not play"));
+}
+
+function moveOptions(current) {
+  let html = `<option value="">Move to…</option>`;
+  for (const c of S.categories) {
+    html += `<optgroup label="${esc(c.name)}">`;
+    for (const w of c.words) {
+      const key = c.name + "/" + w.id;
+      if (key !== current) html += `<option value="${esc(key)}">${esc(label(w))}</option>`;
+    }
+    html += `</optgroup>`;
+  }
+  return html;
+}
+
+function picCard(p, wordKey) {
+  const colours = [`<option value="">no colour</option>`]
+    .concat(S.colours.map(c => `<option value="${c}" ${p.colour === c ? "selected" : ""}>${c}</option>`)).join("");
+  const name = p.path.split("/").pop();
+  return `<div class="pic" data-path="${esc(p.path)}">
+    <img loading="lazy" src="/img?p=${encodeURIComponent(p.path)}&w=320" alt="${esc(name)}">
+    <div class="row"><b>${esc(name)}</b>${p.source ? "" : ' <span class="muted" title="No source details: stays out of the public repository">own</span>'}
+      ${p.colour ? `<span class="swatch" style="background:${SWATCH[p.colour]}"></span>` : ""}</div>
+    <div class="row"><select data-act="colour">${colours}</select></div>
+    <div class="row"><select data-act="move">${moveOptions(wordKey)}</select>
+      <button class="btn small" data-act="remove" title="Moved to the archive, not deleted">Remove</button></div>
+  </div>`;
+}
+
+function drawTree() {
+  const tree = $("#tree");
+  tree.innerHTML = S.categories.map(c => {
+    const nPics = c.words.reduce((n, w) => n + w.pictures.length, 0);
+    const words = c.words.map(w => {
+      const key = c.name + "/" + w.id;
+      const says = S.languages.filter(l => w.says[l.code]).map(l =>
+        `<span><button title="Play" data-say="${l.code}" data-text="${esc(w.says[l.code])}">▶</button>${esc(w.says[l.code])}</span>`).join("");
+      return `<details data-node="${esc(key)}" ${openNodes.has(key) ? "open" : ""}>
+        <summary><span class="dot ${wordShows(w) ? "ok" : ""}"></span>
+          <span class="wordname">${esc(label(w))}</span><span class="badges">${badges(w)}</span>
+          <span class="count">${w.pictures.length} pictures</span>
+          ${w.in_list ? "" : '<span class="badge no">not in words list</span>'}
+          ${w.recordings.length ? `<span class="count">own recording: ${w.recordings.join(", ")}</span>` : ""}</summary>
+        <div class="says">${says || '<span>No name in any language yet: add one under Words.</span>'}</div>
+        <div class="grid">${openNodes.has(key) ? w.pictures.map(p => picCard(p, key)).join("") : ""}</div>
+        <div class="actions">
+          <label class="btn small">+ Add photos <input type="file" accept="image/*" multiple hidden data-upload="${esc(key)}"></label>
+          <button class="btn small" data-editword="${esc(w.id)}">Edit names</button>
+        </div>
+      </details>`;
+    }).join("");
+    return `<details data-node="${esc(c.name)}" ${openNodes.has(c.name) ? "open" : ""}>
+      <summary><b>${esc(c.name)}</b> <span class="count">${c.words.length} words, ${nPics} pictures</span>
+        ${c.private ? '<span class="count">(private: never copied to the public repository)</span>' : ""}</summary>
+      ${words}
+      <div class="actions"><button class="btn small" data-newword="${esc(c.name)}">+ New word in ${esc(c.name)}</button></div>
+    </details>`;
+  }).join("");
+  const loose = S.loose_pictures.length + S.unfiled_words.length;
+  $("#loose").innerHTML = !loose ? "" : `<div class="help">
+    ${S.loose_pictures.length ? `<p>Pictures not in a word folder (they don't show): ${S.loose_pictures.map(esc).join(", ")}</p>` : ""}
+    ${S.unfiled_words.length ? `<p>Words in the list without a folder: ${S.unfiled_words.map(esc).join(", ")}</p>` : ""}</div>`;
+}
+
+$("#tree").addEventListener("toggle", e => {
+  const d = e.target;
+  if (!d.dataset || !d.dataset.node) return;
+  if (d.open) {
+    openNodes.add(d.dataset.node);
+    const grid = $(".grid", d);
+    if (grid && !grid.children.length) {          // draw a word's pictures when it's opened
+      const [cat, id] = d.dataset.node.split("/");
+      const w = S.categories.find(c => c.name === cat)?.words.find(x => x.id === id);
+      if (w) grid.innerHTML = w.pictures.map(p => picCard(p, d.dataset.node)).join("");
+    }
+  } else openNodes.delete(d.dataset.node);
+}, true);
+
+$("#tree").addEventListener("click", async e => {
+  const t = e.target;
+  if (t.dataset.say) { e.preventDefault(); return play(t.dataset.say, t.dataset.text); }
+  if (t.tagName === "IMG") {
+    const big = $("#big");
+    $("img", big).src = t.src.replace(/w=\d+/, "w=1280");
+    big.classList.remove("hidden");
+    return;
+  }
+  if (t.dataset.act === "remove") {
+    const path = t.closest(".pic").dataset.path;
+    if (!confirm(`Remove ${path}?\n\nIt's moved to the archive, not deleted.`)) return;
+    try { await api("/api/remove", { path }); toast("Removed"); load(); } catch (err) { fail(err); }
+  }
+  if (t.dataset.newword) newWord(t.dataset.newword);
+  if (t.dataset.editword) { showTab("words"); const i = $(`#wordtable input[data-id="${CSS.escape(t.dataset.editword)}"]`); if (i) { i.scrollIntoView({ block: "center" }); i.focus(); } }
+});
+$("#big").onclick = () => $("#big").classList.add("hidden");
+
+$("#tree").addEventListener("change", async e => {
+  const t = e.target;
+  try {
+    if (t.dataset.act === "colour") {
+      await api("/api/colour", { path: t.closest(".pic").dataset.path, colour: t.value });
+      toast(t.value ? "Colour: " + t.value : "No colour");
+      load();
+    } else if (t.dataset.act === "move" && t.value) {
+      const path = t.closest(".pic").dataset.path;
+      await api("/api/move", { path, word: t.value });
+      openNodes.add(t.value); openNodes.add(t.value.split("/")[0]);
+      toast("Moved to " + t.value);
+      load();
+    } else if (t.dataset.upload) {
+      await uploadFiles(t.dataset.upload, t.files);
+    }
+  } catch (err) { fail(err); }
+});
+
+// Photos are made smaller on the phone before sending (quicker, and turns HEIC into JPEG).
+async function shrink(file) {
+  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const f = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * f); c.height = Math.round(bmp.height * f);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise(res => c.toBlob(res, "image/jpeg", 0.9));
+}
+
+async function uploadFiles(wordKey, files) {
+  let n = 0;
+  for (const file of files) {
+    toast(`Sending ${++n} of ${files.length}…`);
+    let blob;
+    try { blob = await shrink(file); } catch { blob = file; }
+    await api(`/api/upload?word=${encodeURIComponent(wordKey)}`, blob, true);
+  }
+  openNodes.add(wordKey);
+  toast(`Added ${n} picture${n === 1 ? "" : "s"}`);
+  load();
+}
+
+async function newWord(cat) {
+  const names = {};
+  for (const l of S.languages) {
+    const v = prompt(`New word in ${cat}: the name in ${l.name} (empty = none)`
+      + (l.code === "sv" ? '\nStart "ett" words with "ett ", e.g. "ett lejon".' : ""));
+    if (v === null) return;
+    names[l.code] = v.trim();
+  }
+  try {
+    const r = await api("/api/word", { category: cat, names });
+    openNodes.add(cat); openNodes.add(cat + "/" + r.id);
+    toast("Added " + r.id + ": now add photos");
+    load();
+  } catch (e) { fail(e); }
+}
+
+$("#newcat").onclick = async () => {
+  const name = prompt("Name of the new category (e.g. family, toys)");
+  if (!name) return;
+  try { await api("/api/category", { name }); toast("Added"); load(); } catch (e) { fail(e); }
+};
+
+// ---------- words table ----------
+
+function drawWords() {
+  const langs = S.languages;
+  const only = $("#onlymissing").checked;
+  let rows = allWords();
+  if (only) rows = rows.filter(({ w }) => langs.some(l => !w.ok[l.code]));
+  $("#wordtable").innerHTML = `<tr><th>Word</th><th>Category</th>${langs.map(l => `<th>${esc(l.name)}</th>`).join("")}</tr>` +
+    rows.map(({ cat, w }) => `<tr><td>${esc(w.id)}</td><td class="muted">${esc(cat)}</td>${langs.map(l => `
+      <td><div class="cell"><input data-id="${esc(w.id)}" data-lang="${l.code}" value="${esc(w.names[l.code] || "")}"
+        class="${w.ok[l.code] ? "" : "missing"}"><button title="Play" data-say="${l.code}" data-id="${esc(w.id)}">▶</button></div></td>`).join("")}</tr>`).join("");
+}
+$("#onlymissing").onchange = drawWords;
+
+$("#wordtable").addEventListener("change", async e => {
+  const t = e.target;
+  if (!t.dataset.id) return;
+  const names = {};
+  for (const i of document.querySelectorAll(`#wordtable input[data-id="${CSS.escape(t.dataset.id)}"]`)) names[i.dataset.lang] = i.value;
+  try {
+    await api("/api/word", { id: t.dataset.id, names });
+    S = await api("/api/state");
+    const w = allWords().find(x => x.w.id === t.dataset.id)?.w;
+    t.classList.toggle("missing", !(w && w.ok[t.dataset.lang]));
+    t.classList.add("saved");
+    setTimeout(() => t.classList.remove("saved"), 1200);
+    drawTree();
+  } catch (err) { fail(err); }
+});
+
+$("#wordtable").addEventListener("click", e => {
+  const b = e.target;
+  if (!b.dataset.say) return;
+  const w = allWords().find(x => x.w.id === b.dataset.id)?.w;
+  if (w && w.says[b.dataset.say]) play(b.dataset.say, w.says[b.dataset.say]);
+  else toast("No name to say yet");
+});
+
+$("#csvfile").onchange = async e => {
+  const f = e.target.files[0];
+  if (!f || !confirm("Replace the words list with " + f.name + "?\n(The old one is kept as .words.csv.before-upload.)")) return;
+  try { await api("/api/words.csv", await f.arrayBuffer(), true); toast("Words list replaced"); load(); } catch (err) { fail(err); }
+  e.target.value = "";
+};
+
+// ---------- settings ----------
+
+function drawSettings() {
+  $("#setlangs").innerHTML = S.languages.map(l =>
+    `<label class="check"><input type="checkbox" data-lang="${l.code}" ${l.on ? "checked" : ""}> ${esc(l.name)}</label>`).join("");
+  $("#setgames").innerHTML = S.games.map(g =>
+    `<label class="check"><input type="checkbox" data-game="${g.key}" ${g.on ? "checked" : ""} ${g.key === "abc" ? "disabled" : ""}> ${esc(g.name)}</label>`).join("");
+  $("#maxvol").value = S.max_volume;
+  $("#maxvoltxt").textContent = Math.round(S.max_volume * 100) + " %";
+}
+$("#maxvol").oninput = e => { $("#maxvoltxt").textContent = Math.round(e.target.value * 100) + " %"; };
+
+$("#savesettings").onclick = async () => {
+  const languages = [...document.querySelectorAll("#setlangs input:checked")].map(i => i.dataset.lang);
+  if (!languages.length) return toast("Keep at least one language");
+  const games = [...document.querySelectorAll("#setgames input:checked")].map(i => i.dataset.game);
+  try {
+    await api("/api/settings", { languages, games, max_volume: parseFloat($("#maxvol").value) });
+    toast("Saved: shows after Done");
+    load();
+  } catch (e) { fail(e); }
+};
+
+// ---------- tabs, done ----------
+
+function showTab(name) {
+  for (const b of document.querySelectorAll("nav button")) b.classList.toggle("on", b.dataset.tab === name);
+  for (const s of ["pictures", "words", "settings"]) $("#" + s).classList.toggle("hidden", s !== name);
+}
+for (const b of document.querySelectorAll("nav button")) b.onclick = () => showTab(b.dataset.tab);
+
+$("#done").onclick = async () => {
+  try {
+    const r = await api("/api/done", {});
+    document.body.innerHTML = `<div id="login"><h2>Done</h2><p>${r.restart
+      ? "ArthuriOS restarts now, so the changes show (a few seconds)."
+      : "Nothing was changed."} The page is switched off; press Ctrl+Shift+Insert on the laptop to open it again.</p></div>`;
+  } catch (e) { fail(e); }
+};
+
+load();

@@ -1,7 +1,7 @@
-"""Contact sheets for candidate photos in a category folder, one word per row.
+"""Contact sheets of the pictures in a category folder, one word (sub-folder) per row.
 
 Usage: python tools/review.py <category-folder> <out-prefix> [words per sheet] [file of words already reviewed]
-Writes <out-prefix>-1.png, -2.png ... Each row: "sv = fi", the photos numbered 1..n.
+Writes <out-prefix>-1.png, -2.png ... Each row: the word, its pictures numbered by file name.
 """
 import re
 import sys
@@ -14,9 +14,9 @@ src = Path(sys.argv[1])
 prefix = sys.argv[2]
 per_sheet = int(sys.argv[3]) if len(sys.argv) > 3 else 8
 words = defaultdict(list)
-for f in src.glob("*.jpg"):
-    m = re.match(r"(.*) (\d+)$", f.stem)
-    words[m.group(1)].append((int(m.group(2)), f))
+for f in src.glob("*/*.jpg"):
+    if f.stem.isdigit():
+        words[f.parent.name].append((int(f.stem), f))
 done = set()
 if len(sys.argv) > 4 and Path(sys.argv[4]).exists():
     done = set(Path(sys.argv[4]).read_text(encoding="utf-8").splitlines())

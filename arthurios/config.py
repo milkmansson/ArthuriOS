@@ -11,6 +11,15 @@ def _path(var: str, default: str) -> Path:
 # The pictures (base pictures + the family's own). Readable by the child, writable by the parent.
 PICTURES = _path("ARTHURIOS_PICTURES", "/srv/arthurios/pictures")
 
+# Settings the grown-ups' page can change (languages, games, maximum volume): see settings.py.
+SETTINGS = _path("ARTHURIOS_SETTINGS", "/srv/arthurios/settings.json")
+
+# The grown-ups' page (Ctrl+Shift+Insert): its port, and a folder the app watches for a
+# request to switch it on from elsewhere (tools/admin-on.sh), where it also writes the address.
+ADMIN_PORT = int(os.environ.get("ARTHURIOS_ADMIN_PORT", "8080"))
+ADMIN_DIR = _path("ARTHURIOS_ADMIN_DIR", "/var/cache/arthurios/admin")
+ADMIN_IDLE_MINUTES = 60
+
 # Where removed pictures go (Ctrl+Shift+Delete in the app), so nothing is lost by mistake.
 ARCHIVE = _path("ARTHURIOS_ARCHIVE", "/srv/arthurios/archive")
 

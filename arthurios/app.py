@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pygame
 
-from . import brightness, config, content, flags, remove, tts, volume
+from . import admin, brightness, config, content, flags, remove, settings, tts, volume
 from .camera import Camera
 from .camera_games import BubbleGame, FallingGame, MaskGame
 from .more_games import PaintGame, PeekabooGame, XylophoneGame
@@ -132,6 +132,9 @@ class App:
         self.W, self.H = screen.get_size()
         self.bar_h = int(self.H * BAR)
         self.area_h = self.H - self.bar_h
+        self.settings = settings.load()
+        config.VOLUME_MAX = self.settings["max_volume"]
+        self.langs = self.settings["languages"]          # the languages the globe offers
         self.sounds = sounds if sounds is not None else Sounds()
         self.camera = camera if camera is not None else Camera()
         self._cam_id = -1
@@ -141,11 +144,15 @@ class App:
         self.colours = content.load_colours(config.PICTURES, self.pictures)
         self.tts_proc = tts.start_background(content.all_phrases(self.pictures, self.colours))
         self.lang = lang or load_lang()
+        if self.lang not in self.langs and lang is None:
+            self.lang = self.langs[0]
         self.L = LANGS[self.lang]
 
-        self.modes = ([LetterGame(self), ColourGame(self)] + [MaskGame(self, m) for m in MASKS]
+        everything = ([LetterGame(self), ColourGame(self)] + [MaskGame(self, m) for m in MASKS]
                       + [PeekabooGame(self), BubbleGame(self), PaintGame(self), XylophoneGame(self),
                          FallingGame(self, "snow"), FallingGame(self, "leaves")])
+        by_key = {md.key: md for md in everything}
+        self.modes = [by_key[k] for k in self.settings["games"] if k in by_key]   # chosen on the page
         self.current = 0
         self.mode = self.modes[0]
         self.mode.enter(0.0)
@@ -160,6 +167,9 @@ class App:
         self.globe_hold_start = None
         self.picker_open_at = None       # the language picker has been open since this time
         self.remove_ask = None           # (picture, time) while asking "Remove this picture?"
+        self.admin = admin.Admin(self.pictures_root)   # the grown-ups' page (Ctrl+Shift+Insert)
+        self.admin_checked = 0.0
+        self.qr_surf = None
         self.notice = None               # (text, time): a short message for grown-ups
         self.font_notice = pygame.font.Font(FONT, max(14, int(self.H * 0.03)))
         self.font_notice_small = pygame.font.Font(FONT, max(11, int(self.H * 0.018)))
@@ -231,6 +241,7 @@ class App:
         self.draw_volume(now)
         self.draw_picker(now)
         self.draw_remove(now)
+        self.draw_admin(now)
 
     @staticmethod
     def shadow_of(icon):
@@ -280,7 +291,7 @@ class App:
     # ---------- the language picker ----------
 
     def picker_rects(self):
-        codes = list(LANGS)
+        codes = self.langs
         H, W = self.H, self.W
         fw, fh = int(H * 0.22), int(H * 0.14)
         gap = int(H * 0.06)
@@ -290,7 +301,7 @@ class App:
 
     def open_picker(self, now):
         self.picker_open_at = now
-        self.picker_sel = list(LANGS).index(self.lang)
+        self.picker_sel = self.langs.index(self.lang) if self.lang in self.langs else 0
 
     def close_picker(self):
         self.picker_open_at = None
@@ -315,7 +326,7 @@ class App:
 
     def picker_handle(self, ev, now):
         """Events while the language picker is open (everything else is paused)."""
-        codes = list(LANGS)
+        codes = self.langs
         if ev.type == pygame.KEYDOWN:
             if ev.key in (pygame.K_LEFT, pygame.K_UP):
                 self.picker_sel = (self.picker_sel - 1) % len(codes)
@@ -382,6 +393,74 @@ class App:
         pygame.draw.rect(self.screen, color, box, width=3, border_radius=pad)
         y = box.top + pad
         for s in surfs:
+            self.screen.blit(s, s.get_rect(midtop=(box.centerx, y)))
+            y += s.get_height()
+
+    # ---------- the grown-ups' page (Ctrl+Shift+Insert) ----------
+
+    def admin_on(self):
+        if self.admin.start():
+            import segno
+            m = segno.make(self.admin.qr_url, error="m").matrix
+            n, quiet = len(m), 4
+            surf = pygame.Surface((n + 2 * quiet, n + 2 * quiet))
+            surf.fill(WHITE)
+            for y, row in enumerate(m):
+                for x, v in enumerate(row):
+                    if v:
+                        surf.set_at((x + quiet, y + quiet), (0, 0, 0))
+            size = int(self.H * 0.34)
+            self.qr_surf = pygame.transform.scale(surf, (size, size))
+        else:
+            self.notice = ("Could not start the page (see app.log)", time.monotonic())
+
+    def admin_off(self):
+        changed = self.admin.changed
+        self.admin.stop()
+        self.qr_surf = None
+        if changed:                      # restart, so the new pictures, words and settings load
+            print("Restarting after changes on the grown-ups' page", file=sys.stderr)
+            raise SystemExit(3)
+
+    def admin_tick(self, now):
+        """Called every frame: requests from tools/admin-on.sh, Done on the page, idle timeout."""
+        if now - self.admin_checked < 1.0:
+            return
+        self.admin_checked = now
+        if not self.admin.running and self.admin.requested():
+            self.admin_on()
+        elif self.admin.running and (self.admin.done or self.admin.idle()):
+            self.admin_off()
+
+    def draw_admin(self, now):
+        if not self.admin.running:
+            return
+        A = self.L.admin
+        pad = int(self.H * 0.02)
+        if self.admin.logged_in:         # a small badge while someone uses the page
+            s = self.font_notice_small.render(f"{A['page_on']}   ({A['page_close']})", True, INK)
+            box = s.get_rect().inflate(2 * pad, pad)
+            box.midbottom = (self.W // 2, self.area_h - pad)
+            pygame.draw.rect(self.screen, (255, 244, 214), box, border_radius=pad)
+            self.screen.blit(s, s.get_rect(center=box.center))
+            return
+        lines = [self.font_notice_small.render(A["page_scan"], True, INK),
+                 self.font_notice.render(f"{A['page_code']}: {self.admin.code[:3]} {self.admin.code[3:]}", True, INK),
+                 self.font_notice_small.render(self.admin.url, True, INK),
+                 self.font_notice_small.render(A["page_close"], True, (120, 115, 135))]
+        qr = self.qr_surf
+        w = max([qr.get_width()] + [s.get_width() for s in lines]) + 2 * pad
+        h = qr.get_height() + sum(s.get_height() for s in lines) + 3 * pad
+        box = pygame.Rect(0, 0, w, h)
+        box.topright = (self.W - int(self.H * 0.03), int(self.H * 0.12))
+        pygame.draw.rect(self.screen, WHITE, box, border_radius=pad)
+        pygame.draw.rect(self.screen, (235, 150, 20), box, width=4, border_radius=pad)
+        y = box.top + pad
+        self.screen.blit(lines[0], lines[0].get_rect(midtop=(box.centerx, y)))
+        y += lines[0].get_height() + pad // 2
+        self.screen.blit(qr, qr.get_rect(midtop=(box.centerx, y)))
+        y += qr.get_height() + pad // 2
+        for s in lines[1:]:
             self.screen.blit(s, s.get_rect(midtop=(box.centerx, y)))
             y += s.get_height()
 
@@ -479,6 +558,12 @@ class App:
             if ev.key == pygame.K_DELETE and mods & pygame.KMOD_CTRL and mods & pygame.KMOD_SHIFT:
                 self.ask_remove(now)
                 return False
+            if ev.key == pygame.K_INSERT and mods & pygame.KMOD_CTRL and mods & pygame.KMOD_SHIFT:
+                if self.admin.running:
+                    self.admin_off()
+                else:
+                    self.admin_on()
+                return False
             if ev.scancode >= 200:       # helps find the codes of new special keys (app.log)
                 print("Unknown special key, scancode", ev.scancode, file=sys.stderr)
             if ev.key == pygame.K_RIGHT:
@@ -541,6 +626,7 @@ def main():
                     return 0
             if app.door_done(now):
                 return 0
+            app.admin_tick(now)
             app.mode.update(now)
             app.draw(now)
             pygame.display.flip()
@@ -548,6 +634,7 @@ def main():
             clock.tick(30 if app.animating(now) else 8)
     finally:
         app.camera.stop()
+        app.admin.stop()
 
 
 if __name__ == "__main__":

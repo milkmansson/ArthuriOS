@@ -9,6 +9,7 @@ on the computer right now, and write the picture credits to content/CREDITS-PICT
 - A drawing (.png) is only included if it is already in the repository (OpenMoji).
 - Photos are scaled down to at most 1280 px (enough for the screen, and keeps the repo small).
 - Pictures deleted on the computer are deleted from the repository too.
+- words.csv and pictures.csv are copied with only the rows for the pictures copied.
 """
 
 import json
@@ -18,6 +19,9 @@ import sys
 from pathlib import Path
 
 import cv2
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from arthurios import content  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 DEST = REPO / "content" / "pictures"
@@ -53,54 +57,52 @@ def shrink(src, dst):
 def main():
     live = Path(sys.argv[1] if len(sys.argv) > 1 else "/srv/arthurios/pictures")
     keep = set()          # relative paths in DEST to keep
-    credits = []          # (category, file name, source details)
+    credits = []          # (category, picture path, source details)
     skipped = []
-    for src in sorted(live.rglob("*")):
-        rel = src.relative_to(live)
-        if not src.is_file() or any(p.startswith(".") for p in rel.parts):
+    for cat, wid, folder in content.word_folders(live):
+        if cat.lower() in PRIVATE:
             continue
-        if rel.parts[0].lower() in PRIVATE or len(rel.parts) != 2:
-            continue
-        ext = src.suffix.lower()
-        if ext in PHOTO:
-            meta = src.parent / ".sources" / (src.stem + ".json")
-            if not meta.exists():
-                skipped.append(str(rel))
-                continue
-            out = DEST / rel.with_suffix(".jpg")
-            if not out.exists() or out.stat().st_mtime < src.stat().st_mtime:
-                shrink(src, out)
-            mdst = DEST / rel.parts[0] / ".sources" / meta.name
-            mdst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(meta, mdst)
-            keep |= {out.relative_to(DEST), mdst.relative_to(DEST)}
-            credits.append((rel.parts[0], out.name, json.loads(meta.read_text())))
-        elif ext == ".png":
-            if (DEST / rel).exists():
-                keep.add(rel)
-            else:
-                skipped.append(str(rel))
+        for src in content.images_in(folder):
+            rel = src.relative_to(live)
+            ext = src.suffix.lower()
+            if ext in PHOTO:
+                meta = folder / ".sources" / (src.stem + ".json")
+                if not meta.exists():
+                    skipped.append(str(rel))
+                    continue
+                out = DEST / rel.with_suffix(".jpg")
+                if not out.exists() or out.stat().st_mtime < src.stat().st_mtime:
+                    shrink(src, out)
+                mdst = out.parent / ".sources" / meta.name
+                mdst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(meta, mdst)
+                keep |= {out.relative_to(DEST), mdst.relative_to(DEST)}
+                credits.append((cat, str(out.relative_to(DEST)), json.loads(meta.read_text())))
+            elif ext == ".png":
+                if (DEST / rel).exists():
+                    keep.add(rel)
+                else:
+                    skipped.append(str(rel))
     removed = 0
-    for f in sorted(DEST.rglob("*")):
+    for f in sorted(DEST.rglob("*"), reverse=True):
         rel = f.relative_to(DEST)
-        if f.is_file() and rel not in keep and f.name != ".gitkeep" and rel.parts[0].lower() not in PRIVATE:
+        if rel.parts[0].lower() in PRIVATE or f.name == ".gitkeep" or len(rel.parts) == 1:
+            continue
+        if f.is_file() and rel not in keep:
             f.unlink()
             removed += 1
+        elif f.is_dir() and not any(f.iterdir()):
+            f.rmdir()
 
-    # The colours game's list, without the pictures that didn't come along
-    colours = live / "colours.tsv"
-    if colours.exists():
-        rows = []
-        for line in colours.read_text(encoding="utf-8").splitlines():
-            parts = line.split("\t")
-            if len(parts) == 2 and not line.startswith("#"):
-                rel = Path(parts[1].strip())
-                rel = rel.with_suffix(".jpg") if rel.suffix.lower() in PHOTO else rel
-                if rel not in keep:
-                    continue
-                line = f"{parts[0]}\t{rel}"
-            rows.append(line)
-        (DEST / "colours.tsv").write_text("\n".join(rows) + "\n", encoding="utf-8")
+    # words.csv: only the words that have pictures in the repository, so the names in
+    # private folders (family members, say) never end up in it.
+    langs, words = content.read_words(live)
+    used = {Path(k).parts[1] for k in map(str, keep)}
+    content.write_words(DEST, langs, {w: v for w, v in words.items() if w in used})
+    settings = content.read_picture_settings(live)
+    kept = {str(k) for k in keep}
+    content.write_picture_settings(DEST, {k: v for k, v in settings.items()
+                                          if str(Path(k).with_suffix(".jpg")) in kept or k in kept})
 
     lines = ["# Picture credits", "",
              "The photos are from Wikimedia Commons, scaled down (max 1280 px) and renamed, otherwise",

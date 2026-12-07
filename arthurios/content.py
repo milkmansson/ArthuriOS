@@ -1,18 +1,30 @@
 """Loads the pictures and works out the word, the letter and what the voice should say.
 
-The file name holds the word in Swedish, Finnish and English, separated by " = ":
-  brandbil = paloauto = fire engine.jpg  -> sv: "Be som en brandbil"  fi: "Pee niin kuin paloauto"
-                                            en: "Eff is for fire engine!"
-  ett lejon = leijona = lion.png         -> sv: "Ell som ett lejon"   (Swedish "ett" words start with "ett ")
-  Mormor = Mummi = Granny.jpg            -> capital letter = a name, no article
-  brandbil = paloauto 2.jpg              -> another picture (the trailing number is dropped); no English
-  brandbil.jpg                           -> Swedish only
-  = paloauto.jpg                         -> Finnish only
-  = = fire engine.jpg                    -> English only
-Own recordings: the same name + .sv.mp3, .fi.mp3 or .en.mp3 (or .ogg/.wav).
+The picture folder looks like this:
+
+  pictures/
+    words.csv                 the words in each language, one row per word
+    pictures.csv              settings for single pictures (for now: their colour)
+    vehicles/                 a category (any name)
+      fire-engine/            a word: the folder name is the word's id in words.csv
+        1.jpg  2.jpg ...      its pictures (any file names)
+        sv.mp3                own recordings, optional: <language>.mp3 (or .ogg/.wav/.flac)
+        .sources/1.json       where a photo comes from (author, license), optional
+
+words.csv (UTF-8, opens in any spreadsheet program; one column per language):
+
+  word,sv,fi,en
+  fire-engine,brandbil,paloauto,fire engine
+  lion,ett lejon,leijona,lion          Swedish "ett" words start with "ett "
+  granny,Mormor,Mummi,Granny            a capital letter = a name, said without "en"/"ett"
+
+An empty cell means the word isn't used in that language. Pictures in a category called
+family, familj or perhe aren't used for counting.
 """
 
+import csv
 import re
+import sys
 import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,6 +34,8 @@ from .lang import ALPHABET, COLOURS, LANGS, NUMBERS
 
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"}
 SOUND_EXT = (".ogg", ".mp3", ".wav", ".flac")
+WORDS_FILE = "words.csv"
+PICTURES_FILE = "pictures.csv"
 
 
 @dataclass(frozen=True)
@@ -38,7 +52,8 @@ class Word:
 class Picture:
     image: Path
     category: str
-    words: dict          # language code -> Word
+    word_id: str
+    words: dict          # language code -> Word (only languages where the word can be shown)
     sounds: dict         # language code -> own recording (Path)
 
 
@@ -91,66 +106,141 @@ class ColourItem:
         return LANGS[self.lang].colour_phrase(self.colour, w.word, w.article)
 
 
+def nfc(text: str) -> str:
+    return unicodedata.normalize("NFC", text)
+
+
 def _clean(text: str) -> str:
-    return re.sub(r"\s+", " ", text).strip()
+    return re.sub(r"\s+", " ", nfc(text or "")).strip()
 
 
-def _parse_sv(text: str):
+def parse_word(lang: str, text: str):
+    """The text in a words.csv cell -> Word, or None if it can't be shown."""
     text = _clean(text)
     if not text:
         return None
-    lower = text.lower()
-    for art in ("en", "ett"):
-        if lower.startswith(art + " ") and len(text) > len(art) + 1:
-            return Word(text[len(art) + 1:].strip(), art)
-    return Word(text, "" if text[0].isupper() else "en")
+    word = Word(text, "")
+    if lang == "sv":
+        lower = text.lower()
+        word = Word(text, "" if text[0].isupper() else "en")
+        for art in ("en", "ett"):
+            if lower.startswith(art + " ") and len(text) > len(art) + 1:
+                word = Word(text[len(art) + 1:].strip(), art)
+    return word if word.letter in ALPHABET else None
 
 
-def _parse_fi(text: str):
-    text = _clean(text)
-    return Word(text, "") if text else None
+def make_id(text: str) -> str:
+    """A word's id (its folder name) from its name: "ett lejon" -> "lejon", "fire engine" -> "fire-engine"."""
+    text = _clean(text).lower()
+    text = re.sub(r"^(en|ett) ", "", text)
+    text = re.sub(r"[/\\\0]", "", text)
+    return re.sub(r"\s+", "-", text).strip(".-")
 
 
-def parse_name(stem: str) -> dict:
-    """File name (without extension) -> {language code: Word}."""
-    name = unicodedata.normalize("NFC", stem)
-    name = re.sub(r"[\s_-]*\d+$", "", name.strip())       # "brandbil 2" -> "brandbil"
-    parts = name.split("=") + ["", ""]
-    words = {"sv": _parse_sv(parts[0]), "fi": _parse_fi(parts[1]), "en": _parse_fi(parts[2])}
-    return {k: w for k, w in words.items() if w and w.letter in ALPHABET}
+# ---------- words.csv and pictures.csv ----------
+
+def read_words(root: Path) -> tuple[list[str], dict[str, dict[str, str]]]:
+    """-> (the language columns, {word id: {language: text}})."""
+    f = root / WORDS_FILE
+    if not f.is_file():
+        return list(LANGS), {}
+    with open(f, newline="", encoding="utf-8-sig") as fh:
+        rows = list(csv.reader(fh))
+    if not rows:
+        return list(LANGS), {}
+    header = [nfc(h.strip()) for h in rows[0]]
+    langs = header[1:]
+    words = {}
+    for row in rows[1:]:
+        if not row or not row[0].strip() or row[0].startswith("#"):
+            continue
+        cells = row + [""] * len(header)
+        words[nfc(row[0].strip())] = {lang: _clean(cells[i + 1]) for i, lang in enumerate(langs)}
+    return langs, words
 
 
-def _sounds(image: Path) -> dict:
+def write_words(root: Path, langs: list[str], words: dict[str, dict[str, str]]):
+    tmp = root / (WORDS_FILE + ".tmp")
+    with open(tmp, "w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(["word"] + langs)
+        for wid in sorted(words):
+            w.writerow([wid] + [words[wid].get(lang, "") for lang in langs])
+    tmp.replace(root / WORDS_FILE)
+
+
+def read_picture_settings(root: Path) -> dict[str, dict[str, str]]:
+    """-> {picture path relative to root: {"colour": ...}}."""
+    f = root / PICTURES_FILE
+    out = {}
+    if f.is_file():
+        with open(f, newline="", encoding="utf-8-sig") as fh:
+            for row in csv.DictReader(fh):
+                rel = nfc((row.get("picture") or "").strip())
+                if rel:
+                    out[rel] = {k: (v or "").strip() for k, v in row.items() if k != "picture"}
+    return out
+
+
+def write_picture_settings(root: Path, settings: dict[str, dict[str, str]]):
+    tmp = root / (PICTURES_FILE + ".tmp")
+    with open(tmp, "w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(["picture", "colour"])
+        for rel in sorted(settings):
+            if settings[rel].get("colour"):
+                w.writerow([rel, settings[rel]["colour"]])
+    tmp.replace(root / PICTURES_FILE)
+
+
+# ---------- loading ----------
+
+def _sounds(folder: Path) -> dict:
     found = {}
     for code in LANGS:
         for ext in SOUND_EXT:
-            p = image.with_name(f"{image.stem}.{code}{ext}")
+            p = folder / f"{code}{ext}"
             if p.is_file():
                 found[code] = p
-                break
-    if "sv" not in found:                      # older naming: brandbil.mp3 = Swedish
-        for ext in SOUND_EXT:
-            p = image.with_suffix(ext)
-            if p.is_file():
-                found["sv"] = p
                 break
     return found
 
 
-def load(root: Path) -> list[Picture]:
-    pictures = []
+def word_folders(root: Path):
+    """-> [(category, word id, folder)] for every word folder."""
+    out = []
     if not root.is_dir():
-        return pictures
-    for path in sorted(root.rglob("*")):
-        if path.suffix.lower() not in IMAGE_EXT or not path.is_file():
+        return out
+    for cat in sorted(root.iterdir()):
+        if not cat.is_dir() or cat.name.startswith("."):
             continue
-        if any(part.startswith(".") for part in path.relative_to(root).parts):
+        for folder in sorted(cat.iterdir()):
+            if folder.is_dir() and not folder.name.startswith("."):
+                out.append((nfc(cat.name), nfc(folder.name), folder))
+    return out
+
+
+def images_in(folder: Path) -> list[Path]:
+    def key(p):
+        return (0, int(p.stem), "") if p.stem.isdigit() else (1, 0, p.stem)
+    return sorted((p for p in folder.iterdir()
+                   if p.is_file() and not p.name.startswith(".") and p.suffix.lower() in IMAGE_EXT), key=key)
+
+
+def load(root: Path) -> list[Picture]:
+    _, words = read_words(root)
+    pictures = []
+    for cat, wid, folder in word_folders(root):
+        cells = words.get(wid)
+        if cells is None:
             continue
-        words = parse_name(path.stem)
-        if not words:
+        parsed = {lang: parse_word(lang, text) for lang, text in cells.items() if lang in LANGS}
+        parsed = {lang: w for lang, w in parsed.items() if w}
+        if not parsed:
             continue
-        category = path.parent.name if path.parent != root else ""
-        pictures.append(Picture(path, category, words, _sounds(path)))
+        sounds = _sounds(folder)
+        for image in images_in(folder):
+            pictures.append(Picture(image, cat, wid, parsed, sounds))
     return pictures
 
 
@@ -164,20 +254,19 @@ def by_letter(pictures, lang: str) -> dict[str, list[Item]]:
 
 
 def load_colours(root: Path, pictures) -> dict[str, list[Picture]]:
-    """Reads colours.tsv in the picture folder: "red<TAB>vehicles/brandbil = paloauto = fire engine 1.jpg"."""
+    """The colours game's pictures, from the colour column in pictures.csv."""
     out = {c: [] for c in COLOURS}
-    f = root / "colours.tsv"
-    if not f.is_file():
-        return out
-    by_path = {unicodedata.normalize("NFC", str(p.image.relative_to(root))): p for p in pictures}
-    for line in f.read_text(encoding="utf-8").splitlines():
-        parts = line.split("\t")
-        if line.startswith("#") or len(parts) != 2:
+    settings = read_picture_settings(root)
+    for p in pictures:
+        try:
+            rel = nfc(str(p.image.relative_to(root)))
+        except ValueError:
             continue
-        colour, rel = parts[0].strip(), unicodedata.normalize("NFC", parts[1].strip())
-        p = by_path.get(rel)
-        if colour in out and p is not None and p not in out[colour]:
+        colour = settings.get(rel, {}).get("colour")
+        if colour in out:
             out[colour].append(p)
+        elif colour:
+            print("pictures.csv: unknown colour", colour, "for", rel, file=sys.stderr)
     return out
 
 

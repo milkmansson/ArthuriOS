@@ -3,7 +3,7 @@
 
 Keys:  space/enter/click = the next colour (red, yellow, blue, green, red ...),
        up/down arrows = step through all the colour pictures in order (for checking them).
-The pictures for each colour are listed in colours.tsv in the picture folder.
+The pictures for each colour are set in pictures.csv in the picture folder (the colour column).
 """
 
 import math

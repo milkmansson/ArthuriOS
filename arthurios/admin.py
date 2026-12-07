@@ -1,0 +1,468 @@
+"""The grown-ups' page: a small web page for the pictures, the words and the settings.
+
+It is off until a grown-up at the laptop presses Ctrl+Shift+Insert (or runs tools/admin-on.sh
+over SSH). The screen then shows the address as a QR code with a 6-digit code; scanning the QR
+code logs in straight away. The page switches off again when "Done" is pressed, at the same keys,
+or after ADMIN_IDLE_MINUTES without use. When anything was changed, the app restarts on close,
+so the changes show.
+
+It runs inside the app (a thread with Python's own web server), as the child's account.
+"""
+
+import csv
+import io
+import json
+import secrets
+import shutil
+import socket
+import sys
+import threading
+import time
+import urllib.parse
+from http.cookies import SimpleCookie
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from types import SimpleNamespace
+
+from . import config, content, remove, settings, tts
+from .lang import COLOURS, LANGS
+
+PAGE_DIR = Path(__file__).resolve().parent / "admin_page"
+MAX_UPLOAD = 25 * 1024 * 1024
+MAX_SIDE = 1280
+PRIVATE = {"family", "familj", "familjen", "perhe", "commercial"}
+
+
+def local_ip() -> str:
+    """The laptop's address on the home network (no packets are sent)."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("192.0.2.1", 9))
+        return s.getsockname()[0]
+    except OSError:
+        return "127.0.0.1"
+    finally:
+        s.close()
+
+
+class Admin:
+    """The page's state, owned by the app. start() / stop() switch it on and off."""
+
+    def __init__(self, root: Path = None):
+        self.root = root or config.PICTURES
+        self.server = None
+        self.lock = threading.RLock()       # one change to the files at a time
+        self.tts_lock = threading.Lock()
+        self.thumbs = {}
+        self.reset()
+
+    def reset(self):
+        self.code = ""
+        self.tokens = set()
+        self.failed = 0
+        self.locked_until = 0.0
+        self.last_used = time.monotonic()
+        self.logged_in = False
+        self.changed = False
+        self.done = False
+
+    @property
+    def running(self) -> bool:
+        return self.server is not None
+
+    @property
+    def url(self) -> str:
+        return f"http://{local_ip()}:{config.ADMIN_PORT}/"
+
+    @property
+    def qr_url(self) -> str:
+        return f"{self.url}?code={self.code}"
+
+    def start(self):
+        if self.running:
+            return True
+        self.reset()
+        self.code = f"{secrets.randbelow(10**6):06d}"
+        handler = type("Handler", (Handler,), {"admin": self})
+        try:
+            self.server = ThreadingHTTPServer(("0.0.0.0", config.ADMIN_PORT), handler)
+        except OSError as e:
+            print("Grown-ups' page: could not start:", e, file=sys.stderr)
+            self.server = None
+            return False
+        self.server.daemon_threads = True
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        print("Grown-ups' page on at", self.url, file=sys.stderr)
+        self.write_address()
+        return True
+
+    def stop(self):
+        if self.server is not None:
+            self.server.shutdown()
+            self.server.server_close()
+            self.server = None
+            print("Grown-ups' page off", file=sys.stderr)
+        self.thumbs.clear()
+        try:
+            (config.ADMIN_DIR / "address").unlink(missing_ok=True)
+        except OSError:
+            pass
+
+    def idle(self) -> bool:
+        return self.running and time.monotonic() - self.last_used > config.ADMIN_IDLE_MINUTES * 60
+
+    # ---------- switching on from elsewhere (tools/admin-on.sh) ----------
+
+    def requested(self) -> bool:
+        f = config.ADMIN_DIR / "on"
+        try:
+            if f.exists():
+                f.unlink()
+                return True
+        except OSError:
+            pass
+        return False
+
+    def write_address(self):
+        try:
+            config.ADMIN_DIR.mkdir(parents=True, exist_ok=True)
+            f = config.ADMIN_DIR / "address"
+            f.write_text(f"{self.qr_url}\ncode {self.code}\n")
+            f.chmod(0o640)
+        except OSError:
+            pass
+
+    # ---------- logging in ----------
+
+    def login(self, code: str) -> str | None:
+        now = time.monotonic()
+        if now < self.locked_until:
+            return None
+        if code and secrets.compare_digest(code, self.code):
+            token = secrets.token_urlsafe(24)
+            self.tokens.add(token)
+            self.logged_in = True
+            self.failed = 0
+            return token
+        self.failed += 1
+        if self.failed >= 5:                 # guessing: wait a minute
+            self.locked_until = now + 60
+            self.failed = 0
+        return None
+
+    # ---------- reading ----------
+
+    def picture_path(self, rel: str) -> Path:
+        """A path from the page -> a file inside the picture folder (or ValueError)."""
+        p = (self.root / content.nfc(rel)).resolve()
+        if self.root.resolve() not in p.parents:
+            raise ValueError("outside the picture folder")
+        return p
+
+    def state(self) -> dict:
+        langs_csv, words = content.read_words(self.root)
+        st = settings.load()
+        pic_settings = content.read_picture_settings(self.root)
+        cats, filed = {}, set()
+        for cat, wid, folder in content.word_folders(self.root):
+            filed.add(wid)
+            cells = words.get(wid, {})
+            info = {"id": wid, "in_list": wid in words, "names": cells, "ok": {}, "says": {},
+                    "recordings": [], "pictures": []}
+            for code in LANGS:
+                w = content.parse_word(code, cells.get(code, ""))
+                info["ok"][code] = w is not None
+                if w:
+                    info["says"][code] = LANGS[code].phrase(w.letter, w.word, w.article)
+            info["recordings"] = sorted(content._sounds(folder))
+            for img in content.images_in(folder):
+                rel = content.nfc(str(img.relative_to(self.root)))
+                info["pictures"].append({
+                    "path": rel, "colour": pic_settings.get(rel, {}).get("colour", ""),
+                    "source": (folder / ".sources" / (img.stem + ".json")).exists()})
+            cats.setdefault(cat, []).append(info)
+        loose = []
+        for cat in sorted(p for p in self.root.iterdir() if p.is_dir() and not p.name.startswith(".")):
+            cats.setdefault(content.nfc(cat.name), [])
+            loose += [content.nfc(str(f.relative_to(self.root))) for f in content.images_in(cat)]
+        return {
+            "languages": [{"code": c, "name": LANGS[c].name.rstrip("!"), "on": c in st["languages"]}
+                          for c in LANGS],
+            "columns": langs_csv,
+            "categories": [{"name": c, "private": c.lower() in PRIVATE, "words": ws}
+                           for c, ws in sorted(cats.items())],
+            "unfiled_words": sorted(set(words) - filed),
+            "loose_pictures": loose,
+            "colours": COLOURS,
+            "games": [{"key": g, "name": LANGS["en"].tiles.get(g, g).rstrip("!"), "on": g in st["games"]}
+                      for g in settings.GAMES],
+            "max_volume": st["max_volume"],
+        }
+
+    def thumbnail(self, rel: str, width: int) -> bytes:
+        key = (rel, width)
+        if key in self.thumbs:
+            return self.thumbs[key]
+        import cv2
+        img = cv2.imread(str(self.picture_path(rel)), cv2.IMREAD_COLOR)
+        if img is None:
+            raise ValueError("not a picture")
+        h, w = img.shape[:2]
+        f = width / max(h, w)
+        if f < 1:
+            img = cv2.resize(img, (int(w * f), int(h * f)), interpolation=cv2.INTER_AREA)
+        data = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 80])[1].tobytes()
+        if len(self.thumbs) > 2000:
+            self.thumbs.clear()
+        self.thumbs[key] = data
+        return data
+
+    def speech(self, lang: str, text: str) -> bytes:
+        if lang not in LANGS or not text or len(text) > 200:
+            raise ValueError("bad text")
+        f = tts.cache_file(lang, text)
+        if not f.exists():
+            with self.tts_lock:              # one voice in memory at a time
+                tts.synthesize([(lang, text)])
+        return f.read_bytes()
+
+    # ---------- changing ----------
+
+    def _folder(self, word: str) -> Path:
+        """ "category/word" -> its folder (must exist)."""
+        p = self.picture_path(word)
+        if not p.is_dir() or p.parent.parent != self.root.resolve():
+            raise ValueError("no such word folder")
+        return p
+
+    def save_word(self, data: dict) -> dict:
+        names = {c: content._clean(str(data.get("names", {}).get(c, ""))) for c in LANGS}
+        with self.lock:
+            langs, words = content.read_words(self.root)
+            for c in LANGS:
+                if c not in langs:
+                    langs.append(c)
+            wid = data.get("id")
+            if wid:                                   # an existing word: new names
+                if wid not in words and not any(w == wid for _, w, _ in content.word_folders(self.root)):
+                    raise ValueError("no such word")
+                words.setdefault(wid, {}).update(names)
+            else:                                     # a new word in a category
+                cat = content.make_id(str(data.get("category", ""))) or "things"
+                base = next((content.make_id(names[c]) for c in ("en", "sv", "fi") if names.get(c)), "")
+                if not base:
+                    raise ValueError("the word needs a name in at least one language")
+                wid, n = base, 2
+                while wid in words or any(w == wid for _, w, _ in content.word_folders(self.root)):
+                    wid, n = f"{base}-{n}", n + 1
+                (self.root / cat / wid).mkdir(parents=True, exist_ok=True)
+                words[wid] = names
+            content.write_words(self.root, langs, words)
+            self.changed = True
+        return {"id": wid}
+
+    def save_category(self, name: str):
+        cat = content.make_id(name)
+        if not cat:
+            raise ValueError("no name")
+        with self.lock:
+            (self.root / cat).mkdir(exist_ok=True)
+            self.changed = True
+
+    def next_name(self, folder: Path) -> Path:
+        n = 1
+        taken = {p.stem for p in folder.iterdir()}
+        while str(n) in taken:
+            n += 1
+        return folder / f"{n}.jpg"
+
+    def upload(self, word: str, data: bytes) -> str:
+        import cv2
+        import numpy as np
+        img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+        if img is None:
+            raise ValueError("not a picture the laptop can read (try JPEG)")
+        h, w = img.shape[:2]
+        f = MAX_SIDE / max(h, w)
+        if f < 1:
+            img = cv2.resize(img, (int(w * f), int(h * f)), interpolation=cv2.INTER_AREA)
+        with self.lock:
+            dest = self.next_name(self._folder(word))
+            cv2.imwrite(str(dest), img, [cv2.IMWRITE_JPEG_QUALITY, 88])
+            self.changed = True
+        return content.nfc(str(dest.relative_to(self.root)))
+
+    def remove(self, rel: str):
+        with self.lock:
+            img = self.picture_path(rel)
+            if not img.is_file():
+                raise ValueError("no such picture")
+            if remove.remove_picture(SimpleNamespace(image=img), self.root) is None:
+                raise ValueError("could not remove it")
+            self.set_colour(rel, "")
+            self.changed = True
+
+    def move(self, rel: str, word: str) -> str:
+        with self.lock:
+            img = self.picture_path(rel)
+            dest = self.next_name(self._folder(word)).with_suffix(img.suffix.lower())
+            meta = img.parent / ".sources" / (img.stem + ".json")
+            shutil.move(img, dest)
+            if meta.exists():
+                (dest.parent / ".sources").mkdir(exist_ok=True)
+                shutil.move(meta, dest.parent / ".sources" / (dest.stem + ".json"))
+            new = content.nfc(str(dest.relative_to(self.root)))
+            pics = content.read_picture_settings(self.root)
+            if rel in pics:
+                pics[new] = pics.pop(rel)
+                content.write_picture_settings(self.root, pics)
+            self.changed = True
+        return new
+
+    def set_colour(self, rel: str, colour: str):
+        if colour and colour not in COLOURS:
+            raise ValueError("unknown colour")
+        with self.lock:
+            self.picture_path(rel)
+            pics = content.read_picture_settings(self.root)
+            pics.setdefault(rel, {})["colour"] = colour
+            content.write_picture_settings(self.root, pics)
+            self.changed = True
+
+    def save_settings(self, data: dict) -> dict:
+        with self.lock:
+            out = settings.save(data)
+            self.changed = True
+        return out
+
+    def words_csv(self) -> bytes:
+        return (self.root / content.WORDS_FILE).read_bytes() if (self.root / content.WORDS_FILE).exists() else b"word\n"
+
+    def replace_words_csv(self, data: bytes):
+        text = data.decode("utf-8-sig")
+        rows = list(csv.reader(io.StringIO(text)))
+        if not rows or rows[0][0].strip().lower() != "word":
+            raise ValueError('the first column must be called "word"')
+        with self.lock:
+            old = self.root / content.WORDS_FILE
+            if old.exists():
+                shutil.copy2(old, self.root / ".words.csv.before-upload")
+            (self.root / (content.WORDS_FILE + ".tmp")).write_text(text, encoding="utf-8")
+            (self.root / (content.WORDS_FILE + ".tmp")).replace(old)
+            self.changed = True
+
+
+class Handler(BaseHTTPRequestHandler):
+    admin: Admin = None
+    server_version = "ArthuriOS"
+
+    def log_message(self, fmt, *args):          # keep app.log quiet
+        pass
+
+    # ---------- helpers ----------
+
+    def send(self, code=200, body=b"", ctype="application/json", headers=None):
+        if isinstance(body, (dict, list)):
+            body = json.dumps(body, ensure_ascii=False).encode()
+        elif isinstance(body, str):
+            body = body.encode()
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store" if ctype == "application/json" else "private, max-age=300")
+        for k, v in (headers or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def authed(self) -> bool:
+        c = SimpleCookie(self.headers.get("Cookie", ""))
+        tok = c.get("arthurios_admin")
+        return tok is not None and tok.value in self.admin.tokens
+
+    def body(self) -> bytes:
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > MAX_UPLOAD:
+            raise ValueError("too big")
+        return self.rfile.read(n)
+
+    def json_body(self) -> dict:
+        return json.loads(self.body() or b"{}")
+
+    def login_cookie(self, token):
+        return {"Set-Cookie": f"arthurios_admin={token}; HttpOnly; SameSite=Strict; Path=/"}
+
+    # ---------- requests ----------
+
+    def do_GET(self):
+        self.admin.last_used = time.monotonic()
+        url = urllib.parse.urlsplit(self.path)
+        q = dict(urllib.parse.parse_qsl(url.query))
+        path = url.path
+        try:
+            if path == "/" and "code" in q:                    # from the QR code
+                token = self.admin.login(q["code"])
+                headers = {"Location": "/"}
+                if token:
+                    headers.update(self.login_cookie(token))
+                return self.send(303, b"", "text/plain", headers)
+            if path in ("/", "/index.html"):
+                return self.send(200, (PAGE_DIR / "index.html").read_bytes(), "text/html; charset=utf-8")
+            if path == "/admin.js":
+                return self.send(200, (PAGE_DIR / "admin.js").read_bytes(), "text/javascript; charset=utf-8")
+            if not self.authed():
+                return self.send(401, {"error": "login"})
+            if path == "/api/state":
+                return self.send(200, self.admin.state())
+            if path == "/img":
+                return self.send(200, self.admin.thumbnail(q["p"], min(1280, int(q.get("w", 240)))), "image/jpeg")
+            if path == "/api/say":
+                return self.send(200, self.admin.speech(q.get("lang", ""), q.get("text", "")), "audio/wav")
+            if path == "/words.csv":
+                return self.send(200, self.admin.words_csv(), "text/csv; charset=utf-8",
+                                 {"Content-Disposition": 'attachment; filename="words.csv"'})
+            return self.send(404, {"error": "not found"})
+        except (ValueError, KeyError, OSError) as e:
+            return self.send(400, {"error": str(e)})
+
+    def do_POST(self):
+        self.admin.last_used = time.monotonic()
+        url = urllib.parse.urlsplit(self.path)
+        q = dict(urllib.parse.parse_qsl(url.query))
+        path = url.path
+        a = self.admin
+        try:
+            if path == "/api/login":
+                token = a.login(str(self.json_body().get("code", "")).strip())
+                if not token:
+                    return self.send(403, {"error": "wrong code"})
+                return self.send(200, {"ok": True}, headers=self.login_cookie(token))
+            if not self.authed():
+                return self.send(401, {"error": "login"})
+            if path == "/api/upload":
+                return self.send(200, {"path": a.upload(q["word"], self.body())})
+            if path == "/api/words.csv":
+                a.replace_words_csv(self.body())
+                return self.send(200, {"ok": True})
+            d = self.json_body()
+            if path == "/api/word":
+                return self.send(200, a.save_word(d))
+            if path == "/api/category":
+                a.save_category(d.get("name", ""))
+                return self.send(200, {"ok": True})
+            if path == "/api/remove":
+                a.remove(d["path"])
+                return self.send(200, {"ok": True})
+            if path == "/api/move":
+                return self.send(200, {"path": a.move(d["path"], d["word"])})
+            if path == "/api/colour":
+                a.set_colour(d["path"], d.get("colour", ""))
+                return self.send(200, {"ok": True})
+            if path == "/api/settings":
+                return self.send(200, a.save_settings(d))
+            if path == "/api/done":
+                a.done = True
+                return self.send(200, {"ok": True, "restart": a.changed})
+            return self.send(404, {"error": "not found"})
+        except (ValueError, KeyError, OSError, json.JSONDecodeError) as e:
+            return self.send(400, {"error": str(e)})

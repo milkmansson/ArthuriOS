@@ -42,12 +42,17 @@ install -d -o "$OWNER" -g "$CHILD" -m 2775 /srv/arthurios/archive /srv/arthurios
 chgrp -R "$CHILD" /srv/arthurios/pictures /srv/arthurios/archive/removed
 chmod -R g+w /srv/arthurios/pictures /srv/arthurios/archive/removed
 find /srv/arthurios/pictures /srv/arthurios/archive/removed -type d -exec chmod g+s {} +
-# The colours game's picture list (added in a later version, so copied if it's missing)
-[ -f /srv/arthurios/pictures/colours.tsv ] || sudo -u "$OWNER" cp "$REPO/content/pictures/colours.tsv" /srv/arthurios/pictures/
 cp "$REPO/content/CREDITS.md" /srv/arthurios/pictures/.CREDITS.md 2>/dev/null || true
 
-# Speech cache (written by the child's account while the app runs, and below)
+# Settings the grown-ups' page changes (the child's account runs the page, so it may write them)
+[ -f /srv/arthurios/settings.json ] || echo '{}' > /srv/arthurios/settings.json
+chown "$OWNER:$CHILD" /srv/arthurios/settings.json
+chmod 664 /srv/arthurios/settings.json
+
+# Speech cache (written by the child's account while the app runs, and below), and the folder
+# tools/admin-on.sh uses to switch the grown-ups' page on (the owner is in the child's group)
 install -d -o "$CHILD" -g "$CHILD" /var/cache/arthurios /var/cache/arthurios/speech
+install -d -o "$CHILD" -g "$CHILD" -m 2770 /var/cache/arthurios/admin
 (cd /opt/arthurios/app && sudo -u "$CHILD" /opt/arthurios/venv/bin/python -W ignore -m arthurios.tts)
 
 # Login session

@@ -24,7 +24,7 @@ while the voice counts.
 **Colours** (the four paint blobs in the icon row). Space, Enter or a click shows the next
 colour as a big blob of paint ("Red!"), then something that colour ("A red fire engine!",
 "Ett rött äpple!"). It goes round red, yellow, blue and green. The pictures for each colour
-are listed in `colours.tsv` in the picture folder (see [Pictures](#pictures)).
+are chosen on the grown-ups' page (see [The grown-ups' page](#the-grown-ups-page)).
 
 **Masks and camera games** (in the row of icons at the bottom; they need a webcam):
 
@@ -43,11 +43,43 @@ are listed in `colours.tsv` in the picture folder (see [Pictures](#pictures)).
 - **Globe** (top right): hold for 3 seconds to choose the language. The choice is remembered.
 - **Door** (bottom right): hold for 3 seconds to log out.
 - **Volume and brightness keys** work and show a bar.
-- **Up / Down arrows** in the letter game step through every picture in order. Handy for
-  checking which photos make sense to a small child. Any picture shown also has its file name
-  in small print at the top.
+- **Up / Down arrows** in the letter and colours games step through every picture in order,
+  starting from the one on screen. Handy for checking which photos make sense to a small child.
+  Any picture shown has its folder and file name in small print at the top.
 - **Ctrl + Shift + Delete** while a picture is on screen asks "Remove this picture?".
   **Enter** removes it, **Esc** (or any other key) keeps it. See [Removing a picture](#removing-a-picture).
+- **Ctrl + Shift + Insert** opens the grown-ups' page: see below.
+
+## The grown-ups' page
+
+A web page for the pictures, the words and the settings, used from a phone or a computer on the
+same home network. No Linux needed.
+
+1. On the laptop, press **Ctrl + Shift + Insert**. A QR code with a 6-digit code appears.
+2. Scan the QR code with your phone's camera (or type the address and the code shown).
+3. When you're finished, press **Done** on the page. If anything was changed, ArthuriOS
+   restarts by itself (a few seconds) so the changes show.
+
+The page is off the rest of the time: it switches off at Done, at Ctrl + Shift + Insert, or after
+an hour without use, and every time it is switched on it gets a new code. Over SSH,
+`tools/admin-on.sh` switches it on and prints the address and the code (the child must be
+logged in, and you must be in the child's group).
+
+On the page:
+
+- **Pictures:** a tree of categories, words and pictures. A green dot means the word shows in
+  the app; the language badges (**sv fi en**) show which languages have a name for it (red and
+  crossed out: missing). Add photos straight from the phone's camera or gallery (they are made
+  smaller and turned the right way up), move a picture to another word, give it a colour for the
+  colours game, or remove it (moved to the archive, not deleted). New categories and words too.
+- **Words:** every word in every language, as a table. ▶ plays what the voice will say.
+  The whole list can be downloaded as `words.csv`, filled in with any spreadsheet program
+  (a translator adding a language, say), and uploaded again.
+- **Settings:** which languages the globe offers, which games are in the icon row, and the
+  highest volume.
+
+The page has no password of its own: the code on the laptop's screen is the key, so only
+someone next to the laptop can open it. It uses plain HTTP, so use it on your home network only.
 
 ## Requirements
 
@@ -88,28 +120,34 @@ deleted; `sudo ./install.sh --pictures` brings back any base pictures that are m
 
 ## Pictures
 
-The pictures live in `/srv/arthurios/pictures/`, one sub-folder per category (any name).
-The file name holds the word in each language, separated by ` = `, in the order
-Swedish = Finnish = English. The first letter of each word decides the letter, so the
-same picture can appear under different letters in different languages.
+The pictures live in `/srv/arthurios/pictures/`. The grown-ups' page is the easy way to change
+them; this is how they are kept:
 
-| File name | Swedish | Finnish | English |
-|---|---|---|---|
-| `brandbil = paloauto = fire engine.jpg` | Be som en brandbil! | Pee niin kuin paloauto! | F is for fire engine! |
-| `ett lejon = leijona = lion.png` | Ell som ett lejon! | Äl niin kuin leijona! | L is for lion! |
-| `Mormor = Mummi = Granny.jpg` | Emm som Mormor! | Äm niin kuin Mummi! | G is for Granny! |
-| `brandbil = paloauto = fire engine 2.jpg` | another picture of the same thing | | |
-| `= = fire engine.jpg` | – | – | English only |
+    pictures/
+      words.csv                the words in each language: one row per word
+      pictures.csv             settings for single pictures (for now, their colour)
+      vehicles/                a category (any name)
+        fire-engine/           a word: the folder name is the word's id in words.csv
+          1.jpg  2.jpg ...     its pictures (any file names)
+          sv.mp3               own recordings, if you like: <language>.mp3 (.ogg, .wav)
+          .sources/1.json      where a photo comes from (author and license)
 
+`words.csv` has one column per language:
+
+| word | sv | fi | en | What the app says |
+|---|---|---|---|---|
+| fire-engine | brandbil | paloauto | fire engine | Be som en brandbil! / Pee niin kuin paloauto! / F is for fire engine! |
+| lion | ett lejon | leijona | lion | Ell som ett lejon! / Äl niin kuin leijona! / L is for lion! |
+| granny | Mormor | Mummi | Granny | Emm som Mormor! / Äm niin kuin Mummi! / G is for Granny! |
+
+- The first letter of the word decides the letter, so the same picture can come under
+  different letters in different languages.
 - Swedish words that take "ett" are written with `ett ` in front. A capital first letter
   marks a name, said without "en"/"ett".
-- **Own recordings:** the same name as the picture plus `.sv.mp3`, `.fi.mp3` or `.en.mp3`
-  (`.ogg` and `.wav` work too). Lovely for family members saying their own names.
-- Pictures in a folder called `family`, `familj` or `perhe` are not used for counting.
-- **Colours:** `colours.tsv` in the picture folder lists the pictures for the colours game, one
-  per line: the colour, a tab, and the picture's path, e.g.
-  `red<TAB>vehicles/brandbil = paloauto = fire engine 4.jpg`. Choose pictures where the thing is
-  clearly that colour. Up/Down in the colours game steps through them with their file names.
+- An empty cell means the word isn't used in that language.
+- **Own recordings** (`sv.mp3`, `fi.mp3`, `en.mp3` in the word's folder) are played instead of
+  the voice. Lovely for family members saying their own names.
+- Pictures in a category called `family`, `familj` or `perhe` are not used for counting.
 - New pictures show up the next time the app starts. Their speech is made in the
   background, or straight away with:
 
@@ -117,23 +155,19 @@ same picture can appear under different letters in different languages.
 
 ### Removing a picture
 
-The easy way, with no computer needed: while a picture you don't want is on screen (in the letter,
-number or colours game), press **Ctrl + Shift + Delete**, then **Enter**. It disappears straight
-away. Nothing is really deleted: the picture, its source details and any own recordings are
-moved to `/srv/arthurios/archive/removed/` (same folder layout), and `removed.log` there lists
-what was removed and when. To bring one back, move it back to `/srv/arthurios/pictures/`.
+The easy way: while a picture you don't want is on screen (in the letter, number or colours
+game), press **Ctrl + Shift + Delete**, then **Enter**. Or use **Remove** on the grown-ups' page.
+Nothing is really deleted: the picture and its source details are moved to
+`/srv/arthurios/archive/removed/` (same folder layout), and `removed.log` there lists what was
+removed and when. To bring one back, move it back into its word folder.
 
-To remove pictures from a terminal instead: every picture on screen has its file name in small, faint print at the top, with its folder,
-for example `vehicles/bil = auto = car 6.jpg`. Up / Down in the letter game step through all
-the pictures, and also show the number, e.g. `(312/844)`. Write down the names of pictures you
-don't want, then delete those files from `/srv/arthurios/pictures/`:
+From a terminal: every picture on screen has its path in small print at the top, for example
+`vehicles/car/6.jpg`. Up / Down step through all the pictures and also show the number, e.g.
+`(312/844)`. Delete the file, and it's gone after the app restarts:
 
-    rm "/srv/arthurios/pictures/vehicles/bil = auto = car 6.jpg"
+    rm /srv/arthurios/pictures/vehicles/car/6.jpg
 
-The names have spaces, so keep the quotes. If the picture is in `colours.tsv`, its line there is
-simply ignored from then on. The change shows after the app restarts (log out and in, or see
-[How it works](#how-it-works)). `sudo ./install.sh` won't bring deleted pictures back, unless
-you run it with `--pictures`.
+`sudo ./install.sh` won't bring deleted pictures back, unless you run it with `--pictures`.
 
 ### Keeping personal pictures private
 
@@ -150,10 +184,11 @@ them down to 1280 px, never takes the private folders, and rewrites
 ### Finding more photos
 
 `tools/commons.py` searches Wikimedia Commons for freely licensed photos and saves their
-author and license next to them. `tools/review.py` and `tools/contact_sheet.py` make
-contact sheets to choose from, and `tools/remove.sh` deletes the ones you don't want.
-`tools/add_words.py` adds a word in a new language to existing file names from a word list
-(`tools/words_en.tsv` is the Swedish → English one).
+author and license with them, either as candidates to choose from or straight into a word folder:
+
+    python tools/commons.py --into /srv/arthurios/pictures/animals/spider 5 "spider"
+
+`tools/review.py` and `tools/contact_sheet.py` make contact sheets of photos to choose from.
 
 ## Languages
 
@@ -167,21 +202,21 @@ are things like *lorry*, *digger* and *courgette*. To make it American:
    files to the voice list in `install.sh` and set `voice=` in the `EN` block of
    `arthurios/lang.py`.
 2. **Letters.** In the same block, change `"Z": "Zed"` to `"Z": "Zee"`.
-3. **Words.** Change the third part of the file names that differ. In the base pictures these are:
-   aeroplane → airplane, bin lorry → garbage truck, cockerel → rooster, courgette → zucchini,
-   digger → excavator, dumper truck → dump truck, elk → moose, lorry → truck, motorbike → motorcycle,
-   teddy → teddy bear. Swedish and Finnish don't change.
+3. **Words.** Change the English column on the grown-ups' page (Words) or in `words.csv`.
+   In the base pictures these differ: aeroplane → airplane, bin lorry → garbage truck,
+   cockerel → rooster, courgette → zucchini, digger → excavator, dumper truck → dump truck,
+   elk → moose, lorry → truck, motorbike → motorcycle, teddy → teddy bear.
 4. Run `sudo ./install.sh` so the new speech is made, and restart the app.
 
 ### Adding a language
 
-1. Add a `Language` block to `arthurios/lang.py` (copy `EN`): the letter names, the numbers,
-   the phrase ("{L} is for {word}!"), the names of the games and the peekaboo lines.
-   Add it to `LANGS`.
-2. Pick a Piper voice and add it to `install.sh`.
-3. Add a flag to `arthurios/flags.py` so it shows in the language picker.
-4. Add the word as a fourth part of the file names (`content.py` reads the parts in order),
-   for example with a word list and `tools/add_words.py`.
+1. **The words:** add a column to `words.csv` with the language code as its heading (e.g. `de`),
+   and fill it in, in a spreadsheet program or on the grown-ups' page.
+2. **The language itself:** add a `Language` block to `arthurios/lang.py` (copy `EN`) with the
+   letter names, the numbers, the phrase ("{L} is for {word}!"), the colours, the names of the
+   games and the peekaboo lines, and add it to `LANGS`.
+3. Pick a Piper voice and add it to `install.sh`, and add a flag to `arthurios/flags.py` so it
+   shows in the language picker.
 
 ## How it works
 
@@ -194,8 +229,10 @@ are things like *lorry*, *digger* and *courgette*. To make it American:
   `/var/cache/arthurios/speech/`.
 - Camera games: [MediaPipe](https://ai.google.dev/edge/mediapipe) face landmarks. The camera image
   is levelled per colour channel, as cheap webcams look washed out in room light.
-- Settings are in `arthurios/config.py`; each can be overridden with an environment variable
-  (`ARTHURIOS_PICTURES`, `ARTHURIOS_SPEED`, `ARTHURIOS_MAX_VOLUME` and so on).
+- The grown-ups' page (`arthurios/admin.py`, `arthurios/admin_page/`) runs inside the app, as the
+  child's account, using Python's own web server; its settings go to `/srv/arthurios/settings.json`.
+- Other settings are in `arthurios/config.py`; each can be overridden with an environment variable
+  (`ARTHURIOS_PICTURES`, `ARTHURIOS_SPEED`, `ARTHURIOS_ADMIN_PORT` and so on).
 - Log: `~/.cache/arthurios/app.log` in the child's home folder.
 - To restart the app: `sudo pkill -u arthuri -f "python -W ignore -m arthurios$"`.
 

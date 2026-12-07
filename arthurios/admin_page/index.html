@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArthuriOS – grown-ups</title>
+<style>
+  :root { --ink:#2e2a3a; --soft:#6d6880; --line:#e3e0ea; --bg:#faf8f3; --ok:#2e9a4a; --off:#b8b4c4;
+          --accent:#e8891c; --bad:#c43c3c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 16px/1.4 system-ui, sans-serif; color:var(--ink); background:var(--bg); }
+  header { position:sticky; top:0; z-index:5; background:#fff; border-bottom:1px solid var(--line);
+           display:flex; align-items:center; gap:.5rem; padding:.5rem .75rem; flex-wrap:wrap; }
+  header h1 { font-size:1.1rem; margin:0 .3rem 0 0; }
+  @media (max-width: 480px) { header h1 { display:none; } nav button { padding:.4rem .5rem; } }
+  nav button { border:0; background:none; padding:.45rem .7rem; border-radius:.5rem; font:inherit; color:var(--soft); }
+  nav button.on { background:#f1eee6; color:var(--ink); font-weight:600; }
+  #done { margin-left:auto; background:var(--accent); color:#fff; border:0; border-radius:.5rem;
+          padding:.5rem 1rem; font:inherit; font-weight:600; }
+  main { padding:.75rem; max-width:1100px; margin:0 auto; }
+  button.small, .small { font-size:.85rem; }
+  button { cursor:pointer; }
+  .btn { border:1px solid var(--line); background:#fff; border-radius:.45rem; padding:.3rem .6rem; font:inherit; }
+  .btn:hover { border-color:var(--soft); }
+  .muted { color:var(--soft); }
+  .hidden { display:none !important; }
+  /* tree */
+  details { background:#fff; border:1px solid var(--line); border-radius:.6rem; margin:.4rem 0; }
+  details > summary { padding:.55rem .75rem; cursor:pointer; list-style:none; display:flex; gap:.5rem;
+                      align-items:center; flex-wrap:wrap; }
+  details > summary::-webkit-details-marker { display:none; }
+  details > summary::before { content:"▸"; color:var(--soft); width:1em; }
+  details[open] > summary::before { content:"▾"; }
+  details details { margin:.3rem .6rem; border-color:#efedf3; }
+  .count { color:var(--soft); font-size:.85rem; }
+  .dot { width:.7rem; height:.7rem; border-radius:50%; display:inline-block; background:var(--off); flex:none; }
+  .dot.ok { background:var(--ok); }
+  .badges { display:inline-flex; gap:.2rem; }
+  .badge { font-size:.72rem; font-weight:700; text-transform:uppercase; padding:.05rem .3rem; border-radius:.3rem;
+           background:#e5f4e8; color:var(--ok); }
+  .badge.no { background:#f6e3e3; color:var(--bad); text-decoration:line-through; }
+  .badge.offlang { opacity:.45; }
+  .wordname { font-weight:600; }
+  .says { font-size:.85rem; color:var(--soft); display:flex; flex-wrap:wrap; gap:.25rem .8rem; padding:0 .8rem .4rem; }
+  .says button { border:0; background:none; padding:0 .2rem; font-size:1rem; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:.6rem; padding:.2rem .8rem .8rem; }
+  .pic { border:1px solid var(--line); border-radius:.5rem; overflow:hidden; background:#fbfbfb; }
+  .pic img { width:100%; aspect-ratio:4/3; object-fit:contain; background:#f3f2f6; display:block; cursor:zoom-in; }
+  .pic .row { display:flex; align-items:center; gap:.3rem; padding:.3rem .4rem; flex-wrap:wrap; font-size:.8rem; }
+  .pic select { font-size:.8rem; max-width:100%; }
+  .swatch { width:.9rem; height:.9rem; border-radius:.2rem; display:inline-block; border:1px solid #0002; }
+  .actions { display:flex; gap:.4rem; padding:0 .8rem .6rem; flex-wrap:wrap; }
+  /* words table */
+  table { border-collapse:collapse; width:100%; background:#fff; }
+  th, td { border-bottom:1px solid var(--line); padding:.3rem .4rem; text-align:left; vertical-align:middle; }
+  th { background:#fff; }
+  td input { width:100%; min-width:7rem; font:inherit; padding:.25rem .35rem; border:1px solid var(--line); border-radius:.3rem; }
+  td input.missing { background:#fff1f1; border-color:#efc4c4; }
+  td input.saved { background:#effaf1; }
+  .cell { display:flex; gap:.2rem; align-items:center; }
+  .cell button { border:0; background:none; font-size:1rem; padding:0 .15rem; }
+  /* settings */
+  fieldset { border:1px solid var(--line); border-radius:.6rem; background:#fff; margin:0 0 .8rem; }
+  label.check { display:inline-flex; gap:.35rem; align-items:center; margin:.25rem .9rem .25rem 0; }
+  /* login, toast, big picture */
+  #login { max-width:22rem; margin:4rem auto; background:#fff; border:1px solid var(--line); border-radius:.8rem; padding:1.5rem; }
+  #login input { font-size:1.6rem; letter-spacing:.3em; width:100%; text-align:center; padding:.4rem; }
+  #toast { position:fixed; bottom:1rem; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff;
+           padding:.6rem 1rem; border-radius:.6rem; opacity:0; transition:opacity .3s; pointer-events:none; z-index:20; }
+  #toast.show { opacity:.95; }
+  #big { position:fixed; inset:0; background:#000c; display:flex; align-items:center; justify-content:center; z-index:30; }
+  #big img { max-width:96vw; max-height:90vh; }
+  .help { background:#fff8e8; border:1px solid #f1dfb6; border-radius:.6rem; padding:.6rem .8rem; margin:.4rem 0 .8rem; font-size:.9rem; }
+</style>
+</head>
+<body>
+<div id="login" class="hidden">
+  <h2>ArthuriOS</h2>
+  <p>Type the 6-digit code shown on the laptop's screen (or scan its QR code).</p>
+  <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+  <p><button class="btn" id="go">Log in</button> <span id="loginmsg" class="muted"></span></p>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <h1>ArthuriOS</h1>
+    <nav>
+      <button data-tab="pictures" class="on">Pictures</button>
+      <button data-tab="words">Words</button>
+      <button data-tab="settings">Settings</button>
+    </nav>
+    <button id="done">Done</button>
+  </header>
+  <main>
+    <section id="pictures">
+      <div class="help">
+        <span class="dot ok"></span> the word shows in the app, <span class="dot"></span> it doesn't.
+        The language badges say which languages have a name for the word
+        (<span class="badge">sv</span> has one, <span class="badge no">sv</span> missing;
+        faded = language switched off). Tap a picture to see it big.
+      </div>
+      <div id="tree"></div>
+      <div class="actions" style="padding:.6rem 0">
+        <button class="btn" id="newcat">+ New category</button>
+      </div>
+      <div id="loose"></div>
+    </section>
+
+    <section id="words" class="hidden">
+      <div class="help">
+        One row per word, one column per language. Changes are saved when you leave a box.
+        Swedish "ett" words start with <b>ett</b> (ett lejon); a capital letter makes a name
+        (Mormor). Empty = not used in that language. For a translator: download the list,
+        fill in a column in any spreadsheet program, and upload it again (saved as CSV, UTF-8).
+      </div>
+      <p>
+        <a class="btn" href="/words.csv" download>Download words.csv</a>
+        <label class="btn">Upload words.csv <input type="file" id="csvfile" accept=".csv,text/csv" hidden></label>
+        <label class="check"><input type="checkbox" id="onlymissing"> Only words with missing names</label>
+      </p>
+      <div style="overflow-x:auto"><table id="wordtable"></table></div>
+    </section>
+
+    <section id="settings" class="hidden">
+      <fieldset><legend>Languages (the globe offers these)</legend><div id="setlangs"></div></fieldset>
+      <fieldset><legend>Games in the icon row</legend><div id="setgames"></div></fieldset>
+      <fieldset><legend>Highest volume</legend>
+        <input type="range" id="maxvol" min="0.2" max="1" step="0.05" style="width:16rem">
+        <span id="maxvoltxt"></span>
+      </fieldset>
+      <button class="btn" id="savesettings">Save settings</button>
+      <p class="muted small">Settings, new pictures and words show in the app when you press <b>Done</b>
+        (the app restarts, which takes a few seconds).</p>
+    </section>
+  </main>
+</div>
+<div id="toast"></div>
+<div id="big" class="hidden"><img alt=""></div>
+<script src="/admin.js"></script>
+</body>
+</html>

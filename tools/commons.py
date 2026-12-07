@@ -1,11 +1,11 @@
 """Fetch candidate photos from Wikimedia Commons (freely licensed only).
 
 Usage:
-  python tools/commons.py <out-dir> <count> "search words" ...   -> <out-dir>/<search words>/<n>.jpg
-  python tools/commons.py --list <words.tsv> <out-dir> <count>
-      -> <out-dir>/<category>/<sv = fi n>.jpg, source/license in <category>/.sources/<same>.json
-The word list has the columns: category, Swedish, Finnish, search words (see photo_words.tsv).
-Words already fetched are skipped. Add the English word afterwards with tools/add_words.py.
+  python tools/commons.py <out-dir> <count> "search words" ...
+      candidates to choose from: <out-dir>/<search words>/<n>.jpg (+ <n>.json with the source)
+  python tools/commons.py --into <pictures>/<category>/<word> <count> "search words"
+      straight into a word folder: the next free numbers, source/license in .sources/<n>.json
+      (add the word to words.csv if it's new).
 """
 import json
 import re
@@ -62,47 +62,26 @@ def search(query, limit, quality=True):
     return out
 
 
-def from_list(tsv, out, n):
-    seen = set()
-    for line in Path(tsv).read_text(encoding="utf-8").splitlines():
-        if not line.strip() or line.startswith("#"):
-            continue
-        kat, sv, fi, query = line.split("\t")
-        d = out / kat
-        meta = d / ".sources"
-        meta.mkdir(parents=True, exist_ok=True)
-        name = f"{sv} = {fi}"
-        if list(d.glob(f"{name} *.jpg")):
-            print("already there:", name)
-            continue
-        try:
-            results = search(query, n)
-            if len(results) < n:
-                titles = {r["title"] for r in results}
-                results += [r for r in search(query, n, quality=False) if r["title"] not in titles]
-        except Exception as e:  # network error: go on with the next word
-            print("ERROR", name, e)
-            continue
-        k = 0
-        for r in results:
-            if r["title"] in seen or k >= n:
-                continue
-            seen.add(r["title"])
+def into_word(folder, n, query):
+    folder = Path(folder)
+    meta = folder / ".sources"
+    meta.mkdir(parents=True, exist_ok=True)
+    taken = {p.stem for p in folder.iterdir()}
+    k = 0
+    for r in search(query, n) or search(query, n, quality=False):
+        k += 1
+        while str(k) in taken:
             k += 1
-            try:
-                (d / f"{name} {k}.jpg").write_bytes(get(r["thumb"]))
-            except Exception as e:
-                print("ERROR", name, k, e)
-                k -= 1
-                continue
-            (meta / f"{name} {k}.json").write_text(json.dumps(r, ensure_ascii=False, indent=1))
-            time.sleep(0.2)
-        print(kat, name, k, flush=True)
+        (folder / f"{k}.jpg").write_bytes(get(r["thumb"]))
+        (meta / f"{k}.json").write_text(json.dumps(r, ensure_ascii=False, indent=1))
+        taken.add(str(k))
+        print(folder / f"{k}.jpg", flush=True)
+        time.sleep(0.3)
 
 
 def main():
-    if sys.argv[1] in ("--list", "--lista"):
-        return from_list(sys.argv[2], Path(sys.argv[3]), int(sys.argv[4]))
+    if sys.argv[1] == "--into":
+        return into_word(sys.argv[2], int(sys.argv[3]), " ".join(sys.argv[4:]))
     out = Path(sys.argv[1])
     n = int(sys.argv[2])
     for query in sys.argv[3:]:

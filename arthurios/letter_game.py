@@ -143,6 +143,14 @@ class LetterGame(Mode):
         """Up/down: next/previous picture in order, straight away without the letter step."""
         if not self.browse_list or (self.state != "idle" and now - self.t_letter < BROWSE_LOCK):
             return
+        # Carry on from the picture on screen (e.g. after pressing B), not from where the
+        # last round of stepping ended.
+        shown = self.current_picture()
+        if shown is not None and (self.browse_pos < 0 or self.browse_list[self.browse_pos].picture is not shown):
+            for i, it in enumerate(self.browse_list):
+                if it.picture is shown:
+                    self.browse_pos = i
+                    break
         self.browse_pos = (self.browse_pos + step) % len(self.browse_list)
         item = self.browse_list[self.browse_pos]
         self.item = item
