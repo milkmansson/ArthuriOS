@@ -719,7 +719,7 @@ function drawGames() {
     const lines = L[g.key];
     const perLang = !lines ? "" : langs.map(l => {
       const key = g.key + "/" + l.code;
-      const open = l.on || openGameLangs.has(key);
+      const open = openGameLangs.has(key);          // closed until opened (kept open across redraws)
       const body = Object.entries(lines.lines).map(([line, what]) => {
         const d = lines.langs[l.code][line];
         const q = `data-game="${g.key}" data-lang="${l.code}" data-line="${line}"`;
