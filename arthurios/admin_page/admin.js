@@ -61,6 +61,7 @@ async function load() {
     S = await api("/api/state");
   } catch (e) { return fail(e); }
   $("#app").classList.remove("hidden");
+  drawInbox();
   drawUnnamed();
   drawTree();
   drawWords();
@@ -379,6 +380,144 @@ function wordSelect(excludeId) {
   }
   return html;
 }
+
+// ---------- importing many photos: the "To sort" list ----------
+
+const inboxDrafts = {};          // photo path -> what's typed in its card, kept across redraws
+let lastCategory = localStorage.getItem("arthurios-lastcat") || "";
+
+function saveInboxDrafts() {
+  for (const card of document.querySelectorAll("#inbox .namecard")) {
+    const d = {};
+    for (const el of card.querySelectorAll("input[data-lang], select[data-icat]")) d[el.dataset.lang || "cat"] = el.value;
+    inboxDrafts[card.dataset.path] = d;
+  }
+}
+
+function drawInbox() {
+  saveInboxDrafts();
+  const list = S.inbox || [];
+  const on = S.languages.filter(l => l.on), off = S.languages.filter(l => !l.on);
+  const cats = S.categories.map(c => c.name);
+  const inputs = (i, ls, d) => ls.map(l => `<label for="in-${i}-${l.code}">${esc(l.name)}</label>
+      <input id="in-${i}-${l.code}" data-lang="${l.code}" autocomplete="off" value="${esc(d[l.code] || "")}"
+        placeholder="${esc(EXAMPLE[l.code] || "")}">`).join("");
+  $("#inbox").innerHTML = !list.length ? "" : `<h3>To sort (${list.length})</h3>
+    <p class="muted small">For each photo: choose its category and type its name (Enter saves and goes to the
+    next one), or pick the word it's another photo of. ${wordHelp()}</p>` + list.map((path, i) => {
+    const d = inboxDrafts[path] || {};
+    const cat = d.cat ?? (cats.includes(lastCategory) ? lastCategory : "");
+    return `<div class="namecard" data-path="${esc(path)}">
+      <img src="${imgUrl(path, 320)}" alt="">
+      <div class="names">
+        <label>Category</label>
+        <select data-icat><option value="">choose…</option>
+          ${cats.map(c => `<option ${c === cat ? "selected" : ""}>${esc(c)}</option>`).join("")}
+          ${d.cat && !cats.includes(d.cat) ? `<option selected>${esc(d.cat)}</option>` : ""}
+          <option value="+new">+ New category…</option></select>
+        ${inputs(i, on.slice(0, 1), d)}
+        <span></span><span><button class="btn small" data-icopy
+          title="Copies the first name into every empty box (names, brands)">Same in all languages ⇣</button></span>
+        ${inputs(i, on.slice(1), d)}
+        ${off.length ? `<details class="more"><summary class="small muted">Languages switched off in the app</summary>
+          <div class="names">${inputs(i, off, d)}</div></details>` : ""}
+      </div>
+      <div class="actions" style="flex-basis:100%">
+        <button class="btn" data-isave>Save</button>
+        <select data-iword>${wordSelect("")}</select>
+        <button class="btn small" data-iremove>Remove</button>
+      </div>
+    </div>`;
+  }).join("");
+  for (const p of Object.keys(inboxDrafts)) if (!list.includes(p)) delete inboxDrafts[p];
+}
+
+async function fileInbox(card, body) {
+  const path = card.dataset.path;
+  const next = card.nextElementSibling?.dataset.path;
+  await api("/api/inbox/file", { path, ...body });
+  delete inboxDrafts[path];
+  card.remove();
+  saveInboxDrafts();
+  S = await api("/api/state");
+  drawInbox(); drawUnnamed(); drawTree(); drawWords();
+  const nextCard = next && $(`#inbox .namecard[data-path="${CSS.escape(next)}"]`);
+  const box = nextCard ? $("input[data-lang]", nextCard) : null;
+  if (box) { box.focus(); nextCard.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+}
+
+async function saveInboxCard(card) {
+  const names = {};
+  for (const i of card.querySelectorAll("input[data-lang]")) if (i.value.trim()) names[i.dataset.lang] = i.value.trim();
+  const category = $("[data-icat]", card).value;
+  if (!category || category === "+new") return toast("Choose a category first");
+  if (!Object.keys(names).length) return toast("Type a name (or pick the word it's a photo of)");
+  try {
+    await fileInbox(card, { category, names });
+    lastCategory = category; localStorage.setItem("arthurios-lastcat", category);
+    toast("Saved: " + Object.values(names)[0]);
+  } catch (e) { fail(e); }
+}
+
+$("#importfiles").onchange = async e => {
+  const files = [...e.target.files];
+  e.target.value = "";
+  let n = 0;
+  for (const f of files) {
+    toast(`Importing ${n + 1} of ${files.length}…`);
+    try {
+      let blob;
+      try { blob = await shrink(f); } catch { blob = f; }   // smaller before sending, as elsewhere
+      await api("/api/upload?inbox=1", blob, true);
+      n++;
+    } catch (err) { toast(`${f.name}: ${err.message}`); }
+  }
+  toast(`Imported ${n} photo${n === 1 ? "" : "s"}: sort them under "To sort"`);
+  await load();
+  $("#inbox").scrollIntoView({ behavior: "smooth" });
+  $("#inbox input[data-lang]")?.focus({ preventScroll: true });
+};
+
+$("#inbox").addEventListener("click", async e => {
+  const t = e.target, card = t.closest(".namecard");
+  if (!card) return;
+  if (t.tagName === "IMG") {
+    $("img", $("#big")).src = t.src.replace(/w=\d+/, "w=1280");
+    $("#big").classList.remove("hidden");
+  } else if ("isave" in t.dataset) {
+    saveInboxCard(card);
+  } else if ("icopy" in t.dataset) {
+    const boxes = [...card.querySelectorAll("input[data-lang]")];
+    const from = boxes.find(i => i.value.trim());
+    if (!from) return toast("Type a name first");
+    for (const i of boxes) if (!i.value.trim()) i.value = from.value.trim();
+    toast("Copied (check the words that need der/die/das, en/ett…)");
+  } else if ("iremove" in t.dataset) {
+    if (!confirm("Remove this photo?\n\nIt's moved to the archive, not deleted.")) return;
+    try {
+      const path = card.dataset.path;
+      await api("/api/remove", { path, v: S.v[path] });
+      card.remove(); saveInboxDrafts(); toast("Removed"); load();
+    } catch (err) { fail(err); }
+  }
+});
+
+$("#inbox").addEventListener("change", async e => {
+  const t = e.target, card = t.closest(".namecard");
+  if (!card) return;
+  if ("icat" in t.dataset && t.value === "+new") {
+    const name = (prompt("Name of the new category (e.g. vehicles, animals, food):") || "").trim().toLowerCase();
+    if (!name) { t.value = ""; return; }
+    t.insertAdjacentHTML("afterbegin", `<option>${esc(name)}</option>`);
+    t.value = name;
+  } else if ("iword" in t.dataset && t.value) {
+    try { await fileInbox(card, { word: t.value }); toast("Added to " + t.value.split("/")[1]); } catch (err) { fail(err); }
+  }
+});
+
+$("#inbox").addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.dataset.lang) { e.preventDefault(); saveInboxCard(e.target.closest(".namecard")); }
+});
 
 function drawUnnamed() {
   const list = unnamed();

@@ -247,12 +247,16 @@ deleted; `sudo ./install.sh --pictures` brings back any base pictures that are m
 ## Pictures
 
 The pictures live in `/srv/arthurios/pictures/`. The grown-ups' page is the easy way to change
-them; this is how they are kept:
+them. To add a batch, use **📥 Import photos** at the top of the Pictures tab and select as many
+as you like: they wait under **To sort**, one card each. Choose a category (it remembers the last
+one), type the name and press Enter, and the next card is ready; or pick the word a photo is
+another picture of. Photos waiting there don't show in the app. This is how the pictures are kept:
 
     pictures/
       words.csv                the words in each language: one row per word
       pictures.csv             settings for single pictures: their colour, and "also" (below)
       family/                  private: the family's own photos (see below)
+      .inbox/                  imported photos waiting on the page's "To sort" list (not shown)
       vehicles/                a category (any name)
         fire-engine/           a word: the folder name is the word's id in words.csv
           1.jpg  2.jpg ...     its pictures (any file names)

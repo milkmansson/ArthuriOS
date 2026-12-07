@@ -62,17 +62,17 @@
   .switch .x { color:#c62828; font-weight:800; font-size:1rem; }
   .pic img { cursor:pointer; }
   /* new photos waiting for names */
-  #unnamed .namecard { display:flex; gap:.6rem; align-items:flex-start; background:#fff; border:2px solid #f0c36d;
+  #inbox .namecard, #unnamed .namecard { display:flex; gap:.6rem; align-items:flex-start; background:#fff; border:2px solid #f0c36d;
     border-radius:.6rem; padding:.5rem; margin:.5rem 0; flex-wrap:wrap; }
-  #unnamed .namecard img { width:9rem; aspect-ratio:4/3; object-fit:contain; background:#f3f2f6; border-radius:.4rem; cursor:zoom-in; }
-  #unnamed .names { display:grid; grid-template-columns:auto 1fr; gap:.3rem .5rem; align-items:center; flex:1; min-width:14rem; }
-  #unnamed .names input { width:100%; font-size:1rem; padding:.3rem; }
-  #unnamed .names .hint { grid-column:1/-1; font-size:.75rem; color:#777; }
-  #unnamed details.more { grid-column:1/-1; }
+  #inbox .namecard img, #unnamed .namecard img { width:9rem; aspect-ratio:4/3; object-fit:contain; background:#f3f2f6; border-radius:.4rem; cursor:zoom-in; }
+  #inbox .names, #unnamed .names { display:grid; grid-template-columns:auto 1fr; gap:.3rem .5rem; align-items:center; flex:1; min-width:14rem; }
+  #inbox .names input, #inbox .names select, #unnamed .names input { width:100%; font-size:1rem; padding:.3rem; }
+  #inbox .names .hint, #unnamed .names .hint { grid-column:1/-1; font-size:.75rem; color:#777; }
+  #inbox details.more, #unnamed details.more { grid-column:1/-1; }
   .voicerow { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; padding:.45rem 0; border-bottom:1px solid var(--line); }
   .voicerow b { min-width:5.5rem; }
   .voicerow input[type=range] { width:9rem; }
-  #unnamed details.more .names { margin-top:.3rem; }
+  #inbox details.more .names, #unnamed details.more .names { margin-top:.3rem; }
   td.thumb img { width:3.5rem; height:2.6rem; object-fit:cover; border-radius:.25rem; display:block; }
   .swatch { width:.9rem; height:.9rem; border-radius:.2rem; display:inline-block; border:1px solid #0002; }
   .actions { display:flex; gap:.4rem; padding:0 .8rem .6rem; flex-wrap:wrap; }
@@ -133,6 +133,9 @@
         (<span class="badge">sv</span> has one, <span class="badge no">sv</span> missing;
         faded = language switched off). Tap a picture to see it big.
       </div>
+      <p><label class="btn">📥 Import photos… <input type="file" id="importfiles" accept="image/*" multiple hidden></label>
+        <span class="muted small">Pick as many as you like; they wait under "To sort" for a category and a name.</span></p>
+      <div id="inbox"></div>
       <p><label class="check"><input type="checkbox" id="onlyoff"> Only switched-off pictures (<b style="color:#c62828">✕</b>)</label></p>
       <div id="unnamed"></div>
       <div id="tree"></div>

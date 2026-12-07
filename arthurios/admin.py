@@ -391,6 +391,9 @@ class Admin:
         for ws in cats.values():              # pictures filed elsewhere that also show this word
             for info in ws:
                 info["also_from"] = also_from.get(info["id"], [])
+        inbox = self.inbox()
+        for rel in inbox:
+            versions[rel] = self.version(self.root / rel)
         loose = []
         for cat in sorted(p for p in self.root.iterdir() if p.is_dir() and not p.name.startswith(".")):
             cats.setdefault(content.nfc(cat.name), [])
@@ -402,6 +405,7 @@ class Admin:
             "categories": [{"name": c, "private": c.lower() in PRIVATE, "words": ws}
                            for c, ws in sorted(cats.items())],
             "unfiled_words": sorted(set(words) - filed),
+            "inbox": inbox,
             "all_words": sorted(words),
             "v": versions,           # picture path -> version, so thumbnails are never stale
             "screenshots": screenshots.listing(),
@@ -752,7 +756,39 @@ class Admin:
             raise ValueError("that file has changed since the page loaded: the page reloads, try again")
         return img
 
+    INBOX = ".inbox"          # imported photos waiting to be sorted (the app doesn't look in dot folders)
+
+    def upload_inbox(self, data: bytes) -> str:
+        """An imported photo, waiting on the page's "To sort" list for a category and a name."""
+        return self._save_image(self.root / self.INBOX, data)
+
+    def inbox(self) -> list:
+        folder = self.root / self.INBOX
+        return [content.nfc(str(f.relative_to(self.root))) for f in content.images_in(folder)] \
+            if folder.is_dir() else []
+
+    def file_inbox(self, rel: str, category: str = "", names: dict = None, word: str = "") -> dict:
+        """Sorts an imported photo: into an existing word ("category/word id"), or as a new word
+        with these names in a category (made if it's new)."""
+        img = self.picture_path(rel)
+        if img.parent != (self.root / self.INBOX).resolve() or not img.is_file():
+            raise ValueError("that photo has been sorted already: the page reloads")
+        if word:
+            return {"path": self.move(rel, word)}
+        names = {c: str(v) for c, v in (names or {}).items() if str(v).strip()}
+        if not names:
+            raise ValueError("type a name in at least one language (or pick a word it's a photo of)")
+        if not content.make_id(category):
+            raise ValueError("choose a category")
+        with self.lock:
+            wid = self.save_word({"category": category, "names": names})["id"]
+            path = self.move(rel, f"{content.make_id(category)}/{wid}")
+        return {"path": path, "id": wid}
+
     def upload(self, word: str, data: bytes) -> str:
+        return self._save_image(self._folder(word), data)
+
+    def _save_image(self, folder: Path, data: bytes) -> str:
         import cv2
         import numpy as np
         img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_UNCHANGED)
@@ -764,7 +800,8 @@ class Admin:
         if f < 1:
             img = cv2.resize(img, (int(w * f), int(h * f)), interpolation=cv2.INTER_AREA)
         with self.lock:
-            dest = self.next_name(self._folder(word))
+            folder.mkdir(exist_ok=True)
+            dest = self.next_name(folder)
             cv2.imwrite(str(dest), img, [cv2.IMWRITE_JPEG_QUALITY, 88])
             self.touch()
         return content.nfc(str(dest.relative_to(self.root)))
@@ -1006,6 +1043,8 @@ class Handler(BaseHTTPRequestHandler):
             if not self.authed():
                 return self.send(401, {"error": "login"})
             if path == "/api/upload":
+                if q.get("inbox"):
+                    return self.send(200, {"path": a.upload_inbox(self.body())})
                 if "category" in q:
                     return self.send(200, {"path": a.upload_new(q["category"], self.body())})
                 return self.send(200, {"path": a.upload(q["word"], self.body())})
@@ -1021,6 +1060,9 @@ class Handler(BaseHTTPRequestHandler):
             d = self.json_body()
             if path == "/api/word":
                 return self.send(200, a.save_word(d))
+            if path == "/api/inbox/file":
+                return self.send(200, a.file_inbox(str(d.get("path", "")), str(d.get("category", "")),
+                                                   d.get("names") or {}, str(d.get("word", ""))))
             if path == "/api/category":
                 a.save_category(d.get("name", ""))
                 return self.send(200, {"ok": True})
