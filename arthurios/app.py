@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pygame
 
-from . import admin, brightness, config, content, flags, remove, screenshots, settings, tts, volume
+from . import admin, brightness, config, content, flags, screenshots, settings, tts, volume
 from .camera import Camera
 from .camera_games import BubbleGame, FallingGame, MaskGame
 from .more_games import PaintGame, PeekabooGame, XylophoneGame
@@ -142,6 +142,7 @@ class App:
         self._cam_surf = None
         self.pictures = content.load(config.PICTURES)
         self.pictures_root = config.PICTURES
+        self.hidden = content.hidden_pictures(config.PICTURES)   # switched off: not shown
         self.colours = content.load_colours(config.PICTURES, self.pictures)
         self.tts_proc = tts.start_background(content.all_phrases(self.pictures, self.colours))
         self.lang = lang or load_lang()
@@ -167,7 +168,6 @@ class App:
         self.globe_icon = flags.globe(s)
         self.globe_hold_start = None
         self.picker_open_at = None       # the language picker has been open since this time
-        self.remove_ask = None           # (picture, time) while asking "Remove this picture?"
         self.admin = admin.Admin(self.pictures_root)   # the grown-ups' page (Ctrl+Shift+Insert)
         self.admin_checked = 0.0
         self.qr_surf = None
@@ -242,7 +242,7 @@ class App:
         self.draw_door(now)
         self.draw_volume(now)
         self.draw_picker(now)
-        self.draw_remove(now)
+        self.draw_notices(now)
         self.draw_admin(now)
 
     @staticmethod
@@ -347,40 +347,38 @@ class App:
                     return
             self.close_picker()                         # click outside: close
 
-    # ---------- removing a picture (Ctrl+Shift+Delete, then Enter) ----------
+    # ---------- hiding a picture (Ctrl+Shift+Delete) ----------
 
-    def ask_remove(self, now):
+    def toggle_hidden(self, now):
+        """Switches the picture on screen off (or on again). It stays on screen, so a second
+        press undoes it; it just doesn't come up again. Removing for good is on the page."""
         get = getattr(self.mode, "current_picture", None)
         picture = get() if get else None
-        if picture is not None:
-            self.remove_ask = (picture, now)
-            self.notice = None
-
-    def confirm_remove(self, now):
-        picture, _ = self.remove_ask
-        self.remove_ask = None
-        if remove.remove_picture(picture, self.pictures_root) is None:
-            self.notice = (self.L.admin["remove_failed"], now)
+        if picture is None:
             return
-        # Every entry for this file goes: a photo can also show under other words.
-        self.pictures = [p for p in self.pictures if p.image != picture.image]
-        for colour, pics in self.colours.items():
-            self.colours[colour] = [p for p in pics if p.image != picture.image]
-        for md in self.modes:
-            if hasattr(md, "forget"):
-                md.forget()
-        self.notice = (self.L.admin["removed"] + ":  " + picture.image.name, now)
+        hide = picture.image not in self.hidden
+        try:
+            content.set_hidden(self.pictures_root, str(picture.image.relative_to(self.pictures_root)), hide)
+        except (OSError, ValueError) as e:
+            print("Could not hide", picture.image, e, file=sys.stderr)
+            self.notice = (self.L.admin["hide_failed"], now)
+            return
+        if hide:
+            self.hidden.add(picture.image)
+        else:
+            self.hidden.discard(picture.image)
+        print("Hidden:" if hide else "Shown again:", picture.image, file=sys.stderr)
 
-    def draw_remove(self, now):
-        if self.remove_ask and now - self.remove_ask[1] > 15:      # nobody answered
-            self.remove_ask = None
+    def draw_notices(self, now):
+        get = getattr(self.mode, "current_picture", None)
+        shown = get() if get else None
+        if shown is not None and shown.image in self.hidden:
+            # Small red text under the file name, like the page's note: the picture stays visible.
+            t = self.font_tiny.render(self.L.admin["hidden"], True, (200, 40, 40))
+            self.screen.blit(t, t.get_rect(midtop=(self.W // 2, int(self.H * 0.056))))
         if self.notice and now - self.notice[1] > 4:
             self.notice = None
-        if self.remove_ask:
-            lines = [(self.font_notice, self.L.admin["remove_ask"]),
-                     (self.font_notice_small, self.remove_ask[0].image.name)]
-            color = (190, 40, 40)
-        elif self.notice:
+        if self.notice:
             lines = [(self.font_notice, self.notice[0])]
             color = INK
         else:
@@ -532,7 +530,7 @@ class App:
     def animating(self, now):
         return (self.mode.animating(now) or self.door_hold_start is not None
                 or self.globe_hold_start is not None or self.picker_open_at is not None
-                or self.remove_ask is not None or self.notice is not None
+                or self.notice is not None
                 or now - self.vol_shown_at < 2.0 or now - self.switched_at < 0.5)
 
     # ---------- events ----------
@@ -559,19 +557,12 @@ class App:
             if self.picker_open_at is not None:
                 self.picker_handle(ev, now)
                 return False
-            if self.remove_ask is not None:
-                # Enter removes the picture; any other key (Esc, or a child's key press) cancels.
-                if ev.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
-                    self.confirm_remove(now)
-                else:
-                    self.remove_ask = None
-                return False
             mods = ev.mod
             if ev.key in (pygame.K_PRINTSCREEN, pygame.K_SYSREQ):
                 self.shot_wanted = True       # taken after the next frame is drawn
                 return False
             if ev.key == pygame.K_DELETE and mods & pygame.KMOD_CTRL and mods & pygame.KMOD_SHIFT:
-                self.ask_remove(now)
+                self.toggle_hidden(now)
                 return False
             if ev.key == pygame.K_INSERT and mods & pygame.KMOD_CTRL and mods & pygame.KMOD_SHIFT:
                 if self.admin.running:
@@ -587,10 +578,6 @@ class App:
             if ev.key == pygame.K_LEFT:
                 self.select(self.current - 1, now)
                 return False
-        if self.remove_ask is not None and ev.type in (pygame.MOUSEBUTTONDOWN, pygame.TEXTINPUT):
-            if ev.type == pygame.MOUSEBUTTONDOWN:
-                self.remove_ask = None
-            return False
         if self.picker_open_at is not None and ev.type in (pygame.MOUSEBUTTONDOWN, pygame.TEXTINPUT):
             if ev.type == pygame.MOUSEBUTTONDOWN:
                 self.picker_handle(ev, now)

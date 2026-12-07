@@ -96,10 +96,12 @@ class LetterGame(Mode):
     # ---------- choosing a letter and a thing ----------
 
     def next_item(self, letter):
-        lst = self.items.get(letter) or []
+        hidden = getattr(self.shell, "hidden", set())        # switched off (Ctrl+Shift+Delete)
+        lst = [it for it in self.items.get(letter) or [] if it.picture.image not in hidden]
         if not lst:
             return None
-        q = self.queues.get(letter)
+        q = [it for it in self.queues.get(letter) or [] if it.picture.image not in hidden]
+        self.queues[letter] = q
         if not q:
             q = lst[:]
             random.shuffle(q)
@@ -183,7 +185,9 @@ class LetterGame(Mode):
         self.state = "number"
         self.t_letter = now
         self.item = None
-        choices = [p for p in self.number_pictures if p is not self.count_picture]
+        hidden = getattr(self.shell, "hidden", set())
+        choices = [p for p in self.number_pictures
+                   if p is not self.count_picture and p.image not in hidden]
         self.count_picture = random.choice(choices) if choices else None
         self.count_said = 0
         self.count_times = []

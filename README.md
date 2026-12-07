@@ -46,8 +46,9 @@ are chosen on the grown-ups' page (see [The grown-ups' page](#the-grown-ups-page
 - **Up / Down arrows** in the letter and colours games step through every picture in order,
   starting from the one on screen. Handy for checking which photos make sense to a small child.
   Any picture shown has its folder and file name in small print at the top.
-- **Ctrl + Shift + Delete** while a picture is on screen asks "Remove this picture?".
-  **Enter** removes it, **Esc** (or any other key) keeps it. See [Removing a picture](#removing-a-picture).
+- **Ctrl + Shift + Delete** while a picture is on screen hides it: it stays on screen (marked
+  "Hidden" in small red letters), but doesn't come up again. Press it again to show it again.
+  See [Hiding and removing a picture](#hiding-and-removing-a-picture).
 - **Ctrl + Shift + Insert** opens the grown-ups' page: see below.
 - **Print Screen** saves a screenshot of the screen. See [Screenshots](#screenshots), and
   please read the privacy note there.
@@ -210,13 +211,20 @@ recordings. It stays in its own folder and category, so a family photo stays pri
 the counting game even when it shows for "train". A word's tree entry lists the photos filed
 elsewhere that also show it, with **Not for this word** to undo.
 
-### Removing a picture
+### Hiding and removing a picture
 
-The easy way: while a picture you don't want is on screen (in the letter, number or colours
-game), press **Ctrl + Shift + Delete**, then **Enter**. Or use **Remove** on the grown-ups' page.
-Nothing is really deleted: the picture and its source details are moved to
-`/srv/arthurios/archive/removed/` (same folder layout), and `removed.log` there lists what was
-removed and when. To bring one back, move it back into its word folder.
+**Hiding** switches a picture off without moving it. While a picture you don't want is on screen
+(in the letter, number or colours game), press **Ctrl + Shift + Delete**. The picture stays where
+it is, marked "Hidden" in small red letters under the file name, so you can carry on with
+Up / Down, or press Ctrl + Shift + Delete again if it was a mistake. It won't come up again in
+the games. Up / Down still step through hidden pictures, so you can find one and show it again.
+On the grown-ups' page, **Hide** / **Show** under each picture does the same (hidden pictures
+look faded). It's the `hidden` column in `pictures.csv` (`yes`).
+
+**Removing** is for good: **Remove** on the grown-ups' page. Even then nothing is really
+deleted: the picture and its source details are moved to `/srv/arthurios/archive/removed/`
+(same folder layout), and `removed.log` there lists what was removed and when. To bring one back,
+move it back into its word folder.
 
 From a terminal: every picture on screen has its path in small print at the top, for example
 `vehicles/car/6.jpg`. Up / Down step through all the pictures and also show the number, e.g.

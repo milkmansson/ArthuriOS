@@ -185,6 +185,7 @@ class Admin:
                 info["pictures"].append({
                     "path": rel, "colour": pic_settings.get(rel, {}).get("colour", ""),
                     "also": also,
+                    "hidden": pic_settings.get(rel, {}).get("hidden", "").lower() in ("yes", "1", "true"),
                     "source": (folder / ".sources" / (img.stem + ".json")).exists()})
                 for other in also:
                     also_from.setdefault(other, []).append(rel)
@@ -417,6 +418,13 @@ class Admin:
             content.write_picture_settings(self.root, pics)
             self.changed = True
 
+    def set_hidden(self, rel: str, hidden: bool):
+        with self.lock:
+            if not self.picture_path(rel).is_file():
+                raise ValueError("no such picture")
+            content.set_hidden(self.root, rel, hidden)
+            self.changed = True
+
     def set_also(self, rel: str, ids: list) -> list:
         """Other words this picture shows (dad holding Arthuri in front of a train: "train")."""
         with self.lock:
@@ -572,6 +580,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, {"ok": True})
             if path == "/api/move":
                 return self.send(200, {"path": a.move(d["path"], d["word"])})
+            if path == "/api/hidden":
+                a.set_hidden(d["path"], bool(d.get("hidden")))
+                return self.send(200, {"ok": True})
             if path == "/api/also":
                 return self.send(200, {"also": a.set_also(d["path"], list(d.get("words") or []))})
             if path == "/api/screenshot":

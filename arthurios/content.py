@@ -186,13 +186,26 @@ def write_picture_settings(root: Path, settings: dict[str, dict[str, str]]):
     tmp = root / (PICTURES_FILE + ".tmp")
     with open(tmp, "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
-        w.writerow(["picture", "colour", "also"])
+        cols = ["colour", "also", "hidden"]
+        w.writerow(["picture"] + cols)
         for rel in sorted(settings):
-            colour = settings[rel].get("colour", "")
-            also = settings[rel].get("also", "")
-            if colour or also:
-                w.writerow([rel, colour, also])
+            row = [settings[rel].get(c, "") for c in cols]
+            if any(row):
+                w.writerow([rel] + row)
     tmp.replace(root / PICTURES_FILE)
+
+
+def hidden_pictures(root: Path) -> set[Path]:
+    """Pictures switched off (the "hidden" column, "yes"): they stay in their folder, but
+    don't come up in the games. Ctrl+Shift+Delete in the app, or Hide on the grown-ups' page."""
+    return {root / rel for rel, v in read_picture_settings(root).items()
+            if v.get("hidden", "").lower() in ("yes", "1", "true")}
+
+
+def set_hidden(root: Path, rel: str, hidden: bool):
+    settings = read_picture_settings(root)
+    settings.setdefault(nfc(rel), {})["hidden"] = "yes" if hidden else ""
+    write_picture_settings(root, settings)
 
 
 def also_ids(text: str) -> list[str]:

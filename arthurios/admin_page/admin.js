@@ -65,7 +65,8 @@ async function load() {
 }
 
 const langOn = code => S.languages.find(l => l.code === code)?.on;
-const wordShows = w => S.languages.some(l => l.on && w.ok[l.code]);
+const wordShows = w => S.languages.some(l => l.on && w.ok[l.code]) &&
+  (w.pictures.some(p => !p.hidden) || w.also_from.length > 0);
 const label = w => w.names.en || w.names.sv || w.names.fi || w.id;
 
 function allWords() {
@@ -144,16 +145,18 @@ function picCard(p, wordKey) {
   const colours = [`<option value="">no colour</option>`]
     .concat(S.colours.map(c => `<option value="${c}" ${p.colour === c ? "selected" : ""}>${c}</option>`)).join("");
   const name = p.path.split("/").pop();
-  return `<div class="pic" data-path="${esc(p.path)}">
+  return `<div class="pic ${p.hidden ? "off" : ""}" data-path="${esc(p.path)}">
     <img loading="lazy" src="/img?p=${encodeURIComponent(p.path)}&w=320" alt="${esc(name)}">
-    <div class="row"><b>${esc(name)}</b>${p.source ? "" : ' <span class="muted" title="No source details: stays out of the public repository">own</span>'}
+    ${p.hidden ? '<div class="row offnote">Hidden: doesn\'t come up in the app</div>' : ""}
+    <div class="row"><b>${esc(name)}</b>${p.source ? "" : ' <span class="muted" title="No source details, so tools/base_pictures.py leaves it out of the repository">own</span>'}
       ${p.colour ? `<span class="swatch" style="background:${SWATCH[p.colour]}"></span>` : ""}</div>
     <div class="row"><select data-act="colour">${colours}</select></div>
     <div class="row" title="Other things in this photo: it also comes up for these words">
       ${p.also.map(id => `<span class="chip">${esc(wordLabels()[id] || id)}<button data-unalso="${esc(id)}" title="Not for this word">×</button></span>`).join("")}
       <select data-act="also">${alsoOptions(p, wordKey.split("/")[1])}</select></div>
     <div class="row"><select data-act="move">${moveOptions(wordKey)}</select>
-      <button class="btn small" data-act="remove" title="Moved to the archive, not deleted">Remove</button></div>
+      <button class="btn small" data-act="hide" data-hidden="${p.hidden ? 1 : 0}">${p.hidden ? "Show" : "Hide"}</button>
+      <button class="btn small" data-act="remove" title="Moved to the archive, out of the picture folder">Remove</button></div>
   </div>`;
 }
 
@@ -190,7 +193,7 @@ function drawTree() {
       return `<details data-node="${esc(key)}" ${openNodes.has(key) ? "open" : ""}>
         <summary><span class="dot ${wordShows(w) ? "ok" : ""}"></span>
           <span class="wordname">${esc(label(w))}</span><span class="badges">${badges(w)}</span>
-          <span class="count">${w.pictures.length} pictures</span>
+          <span class="count">${w.pictures.length} pictures${w.pictures.some(p => p.hidden) ? `, ${w.pictures.filter(p => p.hidden).length} hidden` : ""}</span>
           ${w.in_list ? "" : '<span class="badge no">not in words list</span>'}
           ${w.recordings.length ? `<span class="count">own recording: ${w.recordings.join(", ")}</span>` : ""}</summary>
         <div class="says">${says || '<span>No name in any language yet: add one under Words.</span>'}</div>
@@ -204,7 +207,7 @@ function drawTree() {
     }).join("");
     return `<details data-node="${esc(c.name)}" ${openNodes.has(c.name) ? "open" : ""}>
       <summary><b>${esc(c.name)}</b> <span class="count">${c.words.length} words, ${nPics} pictures</span>
-        ${c.private ? '<span class="count">(private: never copied to the public repository)</span>' : ""}</summary>
+        ${c.private ? '<span class="count">(gitignored)</span>' : ""}</summary>
       ${words}
       <div class="actions"><label class="btn small">+ Add new photos to ${esc(c.name)}
         <input type="file" accept="image/*" multiple hidden data-uploadnew="${esc(c.name)}"></label></div>
@@ -237,6 +240,11 @@ $("#tree").addEventListener("click", async e => {
     const big = $("#big");
     $("img", big).src = t.src.replace(/w=\d+/, "w=1280");
     big.classList.remove("hidden");
+    return;
+  }
+  if (t.dataset.act === "hide") {
+    const path = t.closest(".pic").dataset.path, hidden = t.dataset.hidden !== "1";
+    try { await api("/api/hidden", { path, hidden }); toast(hidden ? "Hidden" : "Shown again"); load(); } catch (err) { fail(err); }
     return;
   }
   if (t.dataset.act === "remove") {
