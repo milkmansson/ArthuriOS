@@ -17,6 +17,9 @@ SETTINGS = _path("ARTHURIOS_SETTINGS", "/srv/arthurios/settings.json")
 # The grown-ups' page (Ctrl+Shift+Insert): its port, and a folder the app watches for a
 # request to switch it on from elsewhere (tools/admin-on.sh), where it also writes the address.
 ADMIN_PORT = int(os.environ.get("ARTHURIOS_ADMIN_PORT", "8080"))
+# The same page over HTTPS (a certificate the laptop makes itself), only for recording with the
+# phone's microphone: browsers allow the microphone on secure pages only.
+ADMIN_TLS_PORT = int(os.environ.get("ARTHURIOS_ADMIN_TLS_PORT", "8443"))
 ADMIN_DIR = _path("ARTHURIOS_ADMIN_DIR", "/var/cache/arthurios/admin")
 ADMIN_IDLE_MINUTES = 60
 

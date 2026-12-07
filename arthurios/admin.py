@@ -16,8 +16,10 @@ import json
 import queue
 import re
 import secrets
+import os
 import shutil
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -62,6 +64,49 @@ def on_white(img):
     return img
 
 
+RECORDING_TYPES = {".wav": "audio/wav", ".mp3": "audio/mpeg", ".ogg": "audio/ogg"}
+
+
+def tidy_wav(data: bytes) -> bytes:
+    """A microphone recording: silence cut from both ends (a little kept), loudness evened out."""
+    import wave
+    import numpy as np
+    try:
+        with wave.open(io.BytesIO(data)) as w:
+            rate, ch, width = w.getframerate(), w.getnchannels(), w.getsampwidth()
+            frames = w.readframes(w.getnframes())
+    except (wave.Error, EOFError) as e:
+        raise ValueError(f"not a WAV file: {e}")
+    if width != 2:
+        return data                                   # leave other formats alone
+    a = np.frombuffer(frames, np.int16).astype(np.float32)
+    if ch > 1:
+        a = a.reshape(-1, ch).mean(axis=1)
+    if len(a) > rate * 30:
+        raise ValueError("longer than 30 seconds")
+    peak = float(np.abs(a).max()) if len(a) else 0.0
+    if peak < 300:
+        raise ValueError("it's silent: was the microphone allowed?")
+    win = max(1, rate // 50)                          # 20 ms
+    n = len(a) // win
+    loud = np.abs(a[:n * win]).reshape(n, win).max(axis=1) > peak * 0.08
+    idx = np.flatnonzero(loud)
+    start = max(0, (idx[0] - 8) * win)                # keep ~0.15 s around the voice
+    end = min(len(a), (idx[-1] + 12) * win)
+    a = a[start:end] * (0.9 * 32767 / peak)
+    fade = min(len(a) // 4, rate // 100)
+    if fade:
+        a[:fade] *= np.linspace(0, 1, fade)
+        a[-fade:] *= np.linspace(1, 0, fade)
+    out = io.BytesIO()
+    with wave.open(out, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(a.astype(np.int16).tobytes())
+    return out.getvalue()
+
+
 class Admin:
     """The page's state, owned by the app. start() / stop() switch it on and off."""
 
@@ -73,6 +118,8 @@ class Admin:
         self.thumbs = {}
         self.want_screenshot = threading.Event()   # "Take a screenshot" on the page
         self.to_say = queue.Queue()        # (language, text) for the app to say out loud
+        self.handoffs = {}                 # one-time link token -> (until, path) for the HTTPS page
+        self.tls_server = None
         self.to_play = queue.Queue()       # wav files to play on the laptop (voice samples)
         self.to_show = queue.Queue()       # (picture path, word id): tapped on the page, shown on the laptop
         self.sessions = self.load_sessions()   # sha256(login cookie) -> last used (epoch seconds)
@@ -168,10 +215,81 @@ class Admin:
         self.server.daemon_threads = True
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         print("Grown-ups' page on at", self.url, file=sys.stderr)
+        self.start_tls()
         self.write_address()
         return True
 
+    # ---------- HTTPS, for the microphone ----------
+
+    def certificate(self):
+        """A self-made certificate for this laptop's address (made again if the address changed).
+        Browsers warn about it once; it's still encrypted, which is what the microphone needs."""
+        d = config.ADMIN_DIR / "tls"
+        cert, key, made_for = d / "cert.pem", d / "key.pem", d / "address"
+        ip = local_ip()
+        try:
+            if cert.exists() and key.exists() and made_for.read_text().strip() == ip:
+                return cert, key
+        except OSError:
+            pass
+        d.mkdir(parents=True, exist_ok=True)
+        os.chmod(d, 0o700)
+        subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "3650",
+                        "-subj", "/CN=ArthuriOS grown-ups' page",
+                        "-addext", f"subjectAltName=IP:{ip},DNS:{socket.gethostname()}.local",
+                        "-keyout", str(key), "-out", str(cert)],
+                       check=True, capture_output=True, timeout=60)
+        os.chmod(key, 0o600)
+        made_for.write_text(ip + "\n")
+        return cert, key
+
+    def start_tls(self):
+        import ssl
+        try:
+            cert, key = self.certificate()
+            ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            ctx.load_cert_chain(cert, key)
+            handler = type("TLSHandler", (Handler,), {"admin": self, "secure": True})
+            self.tls_server = ThreadingHTTPServer(("0.0.0.0", config.ADMIN_TLS_PORT), handler)
+            self.tls_server.socket = ctx.wrap_socket(self.tls_server.socket, server_side=True)
+            self.tls_server.daemon_threads = True
+            threading.Thread(target=self.tls_server.serve_forever, daemon=True).start()
+        except (OSError, subprocess.SubprocessError, ssl.SSLError) as e:
+            print("Grown-ups' page: no HTTPS (recording off):", e, file=sys.stderr)
+            self.tls_server = None
+
+    @property
+    def tls_url(self) -> str:
+        return f"https://{local_ip()}:{config.ADMIN_TLS_PORT}/"
+
+    def handoff(self, then: str) -> str:
+        """A one-time link (2 minutes) from the HTTP page to the HTTPS one, logged in."""
+        if not then.startswith("/") or then.startswith("//"):
+            raise ValueError("bad target")
+        t = secrets.token_urlsafe(24)
+        now = time.monotonic()
+        with self.lock:
+            self.handoffs = {k: v for k, v in self.handoffs.items() if v[0] > now}
+            self.handoffs[t] = (now + 120, then)
+        return f"{self.tls_url}handoff?t={t}"
+
+    def use_handoff(self, t: str):
+        """-> (new login cookie, where to go) or None."""
+        with self.lock:
+            entry = self.handoffs.pop(t, None)
+            if entry is None or entry[0] < time.monotonic():
+                return None
+            token = secrets.token_urlsafe(24)
+            self.sessions[self._hash(token)] = time.time()
+            self.save_sessions()
+            self.logged_in = True
+        return token, entry[1]
+
     def stop(self):
+        if getattr(self, "tls_server", None) is not None:
+            self.tls_server.shutdown()
+            self.tls_server.server_close()
+            self.tls_server = None
         if self.sessions:
             with self.lock:
                 self.save_sessions()      # when each login was last used, for after a restart
@@ -323,6 +441,47 @@ class Admin:
             with self.tts_lock:              # one voice in memory at a time
                 tts.synthesize([(lang, text)])
         return f.read_bytes()
+
+    # ---------- own recordings ----------
+
+    def recording(self, word: str, lang: str) -> Path:
+        if lang not in LANGS:
+            raise ValueError("no such language")
+        f = content._sounds(self._folder(word)).get(lang)
+        if f is None:
+            raise ValueError("no recording")
+        return f
+
+    def save_recording(self, word: str, lang: str, ext: str, data: bytes) -> dict:
+        """A recording from the page (WAV from the microphone, or an uploaded mp3/ogg/wav)
+        -> <word folder>/<lang>.<ext>. Microphone WAVs are trimmed and evened out."""
+        if lang not in LANGS:
+            raise ValueError("no such language")
+        ext = "." + ext.lower().lstrip(".")
+        if ext not in RECORDING_TYPES:
+            raise ValueError("use a .wav, .mp3 or .ogg file")
+        if not data or len(data) > MAX_UPLOAD:
+            raise ValueError("empty or too big")
+        if ext == ".wav":
+            data = tidy_wav(data)
+        with self.lock:
+            folder = self._folder(word)
+            for e in content.SOUND_EXT:                   # one recording per language
+                (folder / f"{lang}{e}").unlink(missing_ok=True)
+            dest = folder / f"{lang}{ext}"
+            tmp = folder / f".{lang}{ext}.tmp"
+            tmp.write_bytes(data)
+            tmp.replace(dest)
+            self.touch()
+        return {"ok": True, "file": dest.name}
+
+    def remove_recording(self, word: str, lang: str):
+        with self.lock:
+            f = self.recording(word, lang)
+            archive = config.ARCHIVE / "removed" / f.parent.relative_to(self.root)
+            archive.mkdir(parents=True, exist_ok=True)
+            shutil.move(f, archive / f"{f.stem}-{time.strftime('%Y%m%d-%H%M%S')}{f.suffix}")
+            self.touch()
 
     # ---------- voices ----------
 
@@ -646,9 +805,16 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    secure = False                           # True in the HTTPS server's handler
+
+    @property
+    def cookie_name(self) -> str:
+        # Its own name on HTTPS: a "Secure" cookie there would replace the plain one.
+        return "arthurios_admin_s" if self.secure else "arthurios_admin"
+
     def authed(self) -> bool:
         c = SimpleCookie(self.headers.get("Cookie", ""))
-        tok = c.get("arthurios_admin")
+        tok = c.get(self.cookie_name)
         if tok is not None and self.admin.token_ok(tok.value):
             self.admin.logged_in = True      # still logged in from before: the laptop hides the QR code
             return True
@@ -664,8 +830,8 @@ class Handler(BaseHTTPRequestHandler):
         return json.loads(self.body() or b"{}")
 
     def login_cookie(self, token):
-        return {"Set-Cookie": f"arthurios_admin={token}; HttpOnly; SameSite=Strict; Path=/; "
-                              f"Max-Age={30 * 24 * 3600}"}       # the laptop decides when it ends
+        return {"Set-Cookie": f"{self.cookie_name}={token}; HttpOnly; SameSite=Lax; Path=/; "
+                              f"Max-Age={30 * 24 * 3600}" + ("; Secure" if self.secure else "")}
 
     # ---------- requests ----------
 
@@ -685,6 +851,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, (PAGE_DIR / "index.html").read_bytes(), "text/html; charset=utf-8")
             if path == "/admin.js":
                 return self.send(200, (PAGE_DIR / "admin.js").read_bytes(), "text/javascript; charset=utf-8")
+            if path == "/record.js":
+                return self.send(200, (PAGE_DIR / "record.js").read_bytes(), "text/javascript; charset=utf-8")
+            if path == "/record.html":
+                return self.send(200, (PAGE_DIR / "record.html").read_bytes(), "text/html; charset=utf-8")
+            if path == "/handoff" and self.secure:            # from the HTTP page: log in here too
+                got = self.admin.use_handoff(q.get("t", ""))
+                if not got:
+                    return self.send(403, "That link has run out: go back and press Record again.", "text/plain")
+                token, then = got
+                return self.send(303, b"", "text/plain", {"Location": then, **self.login_cookie(token)})
             if not self.authed():
                 return self.send(401, {"error": "login"})
             if path == "/api/state":
@@ -693,6 +869,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, self.admin.thumbnail(q["p"], min(1280, int(q.get("w", 240)))), "image/jpeg")
             if path == "/api/say":
                 return self.send(200, self.admin.speech(q.get("lang", ""), q.get("text", "")), "audio/wav")
+            if path == "/api/handoff":
+                return self.send(200, {"url": self.admin.handoff(q.get("then", "/"))})
+            if path == "/rec":
+                f = self.admin.recording(q.get("word", ""), q.get("lang", ""))
+                return self.send(200, f.read_bytes(), RECORDING_TYPES[f.suffix])
             if path == "/api/voice-sample":
                 f = self.admin.voice_sample(q.get("lang", ""), q.get("voice", ""), q.get("speed", 1))
                 return self.send(200, f.read_bytes(), "audio/wav")
@@ -728,6 +909,9 @@ class Handler(BaseHTTPRequestHandler):
                 if "category" in q:
                     return self.send(200, {"path": a.upload_new(q["category"], self.body())})
                 return self.send(200, {"path": a.upload(q["word"], self.body())})
+            if path == "/api/recording":
+                return self.send(200, a.save_recording(q.get("word", ""), q.get("lang", ""),
+                                                       q.get("ext", "wav"), self.body()))
             if path == "/api/words.csv":
                 a.replace_words_csv(self.body())
                 return self.send(200, {"ok": True})
@@ -744,6 +928,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/move":
                 a.check(d["path"], d.get("v"))
                 return self.send(200, {"path": a.move(d["path"], d["word"])})
+            if path == "/api/recording/remove":
+                a.remove_recording(str(d.get("word", "")), str(d.get("lang", "")))
+                return self.send(200, {"ok": True})
             if path == "/api/voice-sample":
                 f = a.voice_sample(str(d.get("lang", "")), str(d.get("voice", "")), d.get("speed", 1))
                 a.to_play.put(f)

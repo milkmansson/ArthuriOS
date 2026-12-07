@@ -225,6 +225,7 @@ function drawTree() {
         <div class="actions">
           <label class="btn small">+ Add more photos of this <input type="file" accept="image/*" multiple hidden data-upload="${esc(key)}"></label>
           <button class="btn small" data-editword="${esc(w.id)}">Edit names</button>
+          <button class="btn small" data-record="${esc(key)}" title="Record your own voice saying it (opens a secure page)">🎙 Record</button>
         </div>
       </details>`;
     }).join("");
@@ -291,6 +292,22 @@ $("#tree").addEventListener("click", async e => {
     const path = t.closest(".pic").dataset.path;
     if (!confirm(`Remove ${path}?\n\nIt's moved to the archive, not deleted.`)) return;
     try { await api("/api/remove", { path, v: S.v[path] }); toast("Removed"); load(); } catch (err) { fail(err); }
+  }
+  if (t.dataset.record) {
+    // The microphone needs HTTPS: a one-time link to the same page over HTTPS, logged in.
+    try {
+      const then = `/record.html?word=${encodeURIComponent(t.dataset.record)}&back=${encodeURIComponent(location.href)}`;
+      const r = await api(`/api/handoff?then=${encodeURIComponent(then)}`);
+      if (!localStorage.getItem("arthurios-https-explained")) {
+        alert("The recording page is on a secure (https) address, with a certificate the laptop made " +
+              "itself. The browser will warn that it's not trusted: that's expected here. Choose " +
+              "\"Advanced\" / \"Show details\", then \"Proceed\" / \"Visit this website\". " +
+              "You only need to do this once per phone or computer.");
+        localStorage.setItem("arthurios-https-explained", "1");
+      }
+      location.href = r.url;
+    } catch (err) { fail(err); }
+    return;
   }
   if (t.dataset.unalso) {
     const rel = t.closest(".pic").dataset.path, p = findPic(rel);

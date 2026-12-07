@@ -65,6 +65,7 @@ install -d -o "$CHILD" -g "$CHILD" -m 2770 /srv/arthurios/screenshots
 # (private addresses only). Going out (updates, voices, remote help) is not affected.
 # Skip with: sudo FIREWALL=no ./install.sh
 ADMIN_PORT=${ADMIN_PORT:-8080}
+ADMIN_TLS_PORT=${ADMIN_TLS_PORT:-8443}     # the same page over HTTPS, for recording with a microphone
 if [ "${FIREWALL:-yes}" = "yes" ] && command -v ufw >/dev/null; then
     ufw default deny incoming >/dev/null
     ufw default allow outgoing >/dev/null
@@ -73,9 +74,10 @@ if [ "${FIREWALL:-yes}" = "yes" ] && command -v ufw >/dev/null; then
     fi
     for net in 192.168.0.0/16 10.0.0.0/8 172.16.0.0/12; do
         ufw allow from "$net" to any port "$ADMIN_PORT" proto tcp comment "ArthuriOS parents page" >/dev/null
+        ufw allow from "$net" to any port "$ADMIN_TLS_PORT" proto tcp comment "ArthuriOS parents page https" >/dev/null
     done
     ufw --force enable >/dev/null
-    echo "Firewall on: SSH, and the grown-ups' page (port $ADMIN_PORT) from the home network."
+    echo "Firewall on: SSH, and the grown-ups' page (ports $ADMIN_PORT, $ADMIN_TLS_PORT) from the home network."
 fi
 
 # Login session

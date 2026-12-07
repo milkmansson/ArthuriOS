@@ -55,8 +55,8 @@ are chosen on the grown-ups' page (see [The grown-ups' page](#the-grown-ups-page
 
 ## The grown-ups' page
 
-A web page for the pictures, the words and the settings, used from a phone or a computer on the
-same home network. No Linux needed.
+A web page for the pictures, the words, recordings and the settings, used from a phone or a
+computer on the same home network. No Linux needed.
 
 1. On the laptop, press **Ctrl + Shift + Insert**. A QR code with a 6-digit code appears.
 2. Scan the QR code with your phone's camera (or type the address and the code shown).
@@ -101,6 +101,31 @@ On the page:
   highest volume.
 - **Screenshots:** take a screenshot of the laptop's screen, and see, download or delete the
   screenshots. See [Screenshots](#screenshots).
+
+## Recording your own voice
+
+On the grown-ups' page, **🎙 Record** under a word opens the recording page: for each language,
+**● Record**, say the word (or the whole phrase), **■ Stop**, listen, **Save**. Silence at both
+ends is cut off and the loudness evened out. From then on the app plays the recording instead
+of the computer voice. **Delete** brings the voice back (the recording goes to the archive), and
+a sound file (`.mp3`, `.ogg`, `.wav`) can be uploaded instead. Recordings are saved in the word's
+folder as `sv.wav`, `fi.mp3` and so on; in a private category they stay private.
+
+**Why a second address, and the certificate warning.** Browsers only let a page use the
+microphone over a secure (HTTPS) connection. HTTPS needs a certificate, and a certificate that
+browsers trust needs an internet domain name, which a laptop on a home network doesn't have.
+So the laptop makes its own certificate (`/var/cache/arthurios/admin/tls/`, readable by the
+child's account only; made again when the laptop's address changes), and the page also listens
+on HTTPS at port 8443, for recording. The connection is encrypted, but the browser can't check
+who made the certificate, so the first time a phone or computer opens it, it warns that the
+connection isn't private. That's expected here: choose "Advanced" / "Show details", then
+"Proceed" / "Visit this website". **Record** passes the login over with a one-time link, so
+there's no second code.
+
+The alternatives, if the warning is a problem: install the laptop's certificate on each phone
+as trusted (Settings → certificates; fiddly, and different on every phone), or give the laptop
+a real domain name and a Let's Encrypt certificate (needs a domain and some setup). Uploading a
+sound file works without HTTPS.
 
 ## Screenshots
 

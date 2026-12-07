@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArthuriOS: recording</title>
+<style>
+  :root { --ink:#2b2640; --line:#ddd8e8; --ok:#2e9d4a; --rec:#c62828; }
+  body { font-family: system-ui, sans-serif; color:var(--ink); margin:0; background:#f7f5fb; }
+  header { display:flex; align-items:center; gap:.6rem; padding:.6rem .8rem; background:#fff; border-bottom:1px solid var(--line); }
+  header a { margin-left:auto; }
+  main { padding:.8rem; max-width:40rem; margin:auto; }
+  .word { display:flex; gap:.8rem; align-items:center; }
+  .word img { width:8rem; aspect-ratio:4/3; object-fit:contain; background:#eee; border-radius:.4rem; }
+  .lang { background:#fff; border:1px solid var(--line); border-radius:.6rem; padding:.6rem; margin:.6rem 0; }
+  .lang h3 { margin:0 0 .3rem; font-size:1rem; }
+  .say { font-size:1.3rem; margin:.2rem 0 .5rem; }
+  .row { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; }
+  .btn { border:1px solid var(--line); background:#fff; border-radius:.4rem; padding:.45rem .8rem; font-size:1rem; cursor:pointer; }
+  .btn.rec { background:var(--rec); color:#fff; border-color:var(--rec); }
+  .btn.recording { animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity:.55; } }
+  .muted { color:#777; font-size:.85rem; }
+  #toast { position:fixed; left:50%; bottom:1rem; transform:translateX(-50%); background:#2b2640; color:#fff;
+    padding:.5rem .9rem; border-radius:.4rem; opacity:0; transition:opacity .3s; }
+  #toast.on { opacity:1; }
+</style>
+</head>
+<body>
+<header><b>Recording</b> <a id="back" href="/">← back to the page</a></header>
+<main>
+  <div class="word"><img id="pic" alt=""><div><h2 id="title"></h2>
+    <p class="muted">Record each language: say just the word ("Pappa"), or the whole phrase as it's
+      written. The recording is played instead of the voice. Silence at both ends is cut off.</p></div></div>
+  <p id="nomic" class="muted" hidden></p>
+  <div id="langs"></div>
+</main>
+<div id="toast"></div>
+<script src="/record.js"></script>
+</body>
+</html>
