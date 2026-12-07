@@ -640,11 +640,22 @@ function drawWords() {
   const only = $("#onlymissing").checked;
   let rows = allWords();
   if (only) rows = rows.filter(({ w }) => langs.some(l => !w.ok[l.code]));
-  $("#wordtable").innerHTML = `<tr><th></th><th>Word</th><th>Category</th>${langs.map(l => `<th>${esc(l.name)}</th>`).join("")}</tr>` +
+  // sorted by the column whose header was clicked (again: the other way); empty names last
+  const val = ({ cat, w }) => wordSort.col === "id" ? w.id : wordSort.col === "cat" ? cat + "/" + w.id
+    : (w.names[wordSort.col] || "").replace(/^(der|die|das|en|ett|a|an|the)\s+/i, "");
+  rows = [...rows].sort((a, b) => {
+    const x = val(a), y = val(b);
+    if (!x !== !y) return x ? -1 : 1;
+    return x.localeCompare(y, undefined, { sensitivity: "base" }) * wordSort.dir;
+  });
+  const head = (col, text) => `<th data-sort="${col}" title="Sort by this column">${text}
+    <span class="arrow">${wordSort.col === col ? (wordSort.dir > 0 ? "▲" : "▼") : "↕"}</span></th>`;
+  $("#wordtable").innerHTML = `<thead><tr><th></th>${head("id", "Word")}${head("cat", "Category")}${langs.map(l => head(l.code, esc(l.name))).join("")}</tr></thead><tbody>` +
     rows.map(({ cat, w }) => `<tr><td class="thumb">${w.pictures[0] ? `<img loading="lazy" src="${imgUrl(w.pictures[0].path, 120)}" alt="">` : ""}</td><td>${esc(w.id)}</td><td class="muted">${esc(cat)}</td>${langs.map(l => `
       <td><div class="cell"><input data-id="${esc(w.id)}" data-lang="${l.code}" value="${esc(w.names[l.code] || "")}"
-        class="${w.ok[l.code] ? "" : "missing"}"><button title="Play" data-say="${l.code}" data-id="${esc(w.id)}">▶</button></div></td>`).join("")}</tr>`).join("");
+        class="${w.ok[l.code] ? "" : "missing"}"><button title="Play" data-say="${l.code}" data-id="${esc(w.id)}">▶</button></div></td>`).join("")}</tr>`).join("") + "</tbody>";
 }
+const wordSort = { col: "cat", dir: 1 };
 $("#onlymissing").onchange = drawWords;
 
 $("#wordtable").addEventListener("change", async e => {
@@ -665,6 +676,13 @@ $("#wordtable").addEventListener("change", async e => {
 });
 
 $("#wordtable").addEventListener("click", e => {
+  const th = e.target.closest("th[data-sort]");
+  if (th) {
+    const col = th.dataset.sort;
+    wordSort.dir = wordSort.col === col ? -wordSort.dir : 1;
+    wordSort.col = col;
+    return drawWords();
+  }
   const b = e.target;
   if (!b.dataset.say) return;
   const w = allWords().find(x => x.w.id === b.dataset.id)?.w;

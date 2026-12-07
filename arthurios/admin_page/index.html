@@ -80,6 +80,12 @@
   table { border-collapse:collapse; width:100%; background:#fff; }
   th, td { border-bottom:1px solid var(--line); padding:.3rem .4rem; text-align:left; vertical-align:middle; }
   th { background:#fff; }
+  /* the words table scrolls in its own box, so its header row can stay put */
+  #wordwrap { overflow:auto; max-height:calc(100vh - 7rem); border:1px solid var(--line); border-radius:.4rem; }
+  #wordtable th { position:sticky; top:0; z-index:2; box-shadow:0 1px 0 var(--line); white-space:nowrap; }
+  #wordtable th[data-sort] { cursor:pointer; user-select:none; }
+  #wordtable th[data-sort]:hover { background:#f4f1fa; }
+  #wordtable th .arrow { color:#999; font-size:.8em; }
   td input { width:100%; min-width:7rem; font:inherit; padding:.25rem .35rem; border:1px solid var(--line); border-radius:.3rem; }
   td input.missing { background:#fff1f1; border-color:#efc4c4; }
   td input.saved { background:#effaf1; }
@@ -157,7 +163,7 @@
         <label class="check"><input type="checkbox" id="onlymissing"> Only words with missing names</label>
       </p>
       <p id="wordlangs" class="small"></p>
-      <div style="overflow-x:auto"><table id="wordtable"></table></div>
+      <div id="wordwrap"><table id="wordtable"></table></div>
     </section>
 
     <section id="shots" class="hidden">
