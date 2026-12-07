@@ -201,6 +201,43 @@ class CameraMode(Mode):
     def debug_zones(self, screen):
         """For "show movement": draw where the game listens (if that's somewhere particular)."""
 
+    # ---------- the toolkit for camera games (gamekit.py) ----------
+
+    def movement(self):
+        """Where something moved since the last call (a 90x160 numpy bool array), or None.
+        Ignores the moments the whole picture changes (the camera adjusting its light)."""
+        cam = getattr(self.shell, "camera", None)
+        m = cam.take_motion("game", fine=self.motion_fine) if hasattr(cam, "take_motion") else None
+        if m is not None and m.mean() > 0.5:
+            m = None
+        self._moved = m
+        return m
+
+    def moved(self, rect) -> int:
+        """How many cells of the last movement() fall inside a rectangle on the screen."""
+        m = getattr(self, "_moved", None)
+        if m is None:
+            return 0
+        mh, mw = m.shape
+        W, H = self.shell.W, self.shell.H
+        x0, x1 = max(0, int(rect.left / W * mw)), min(mw, int(rect.right / W * mw) + 1)
+        y0, y1 = max(0, int(rect.top / H * mh)), min(mh, int(rect.bottom / H * mh) + 1)
+        return int(m[y0:y1, x0:x1].sum()) if x1 > x0 and y1 > y0 else 0
+
+    def face_boxes(self, grow=0.6) -> list:
+        """Rectangles around the faces on the screen (wants_faces = True), grown by `grow`."""
+        cam = getattr(self.shell, "camera", None)
+        if cam is None:
+            return []
+        W, H = self.shell.W, self.shell.H
+        boxes = []
+        for pts, _ in cam.latest()[2] or []:
+            xs = [x * W for x, _ in pts]
+            ys = [y * H for _, y in pts]
+            r = pygame.Rect(min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys))
+            boxes.append(r.inflate(r.w * grow, r.h * grow))
+        return boxes
+
 
 MOUTH_OPEN = 0.35      # a jaw this open counts as an open mouth (0..1)
 MOUTH_CLOSED = 0.20    # ... and below this as closed again

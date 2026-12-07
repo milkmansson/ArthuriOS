@@ -1,7 +1,7 @@
 """Settings the grown-ups' page can change, kept in config.SETTINGS (a small JSON file).
 
   {"languages": ["sv", "fi", "en"],      the languages offered by the globe (in this order)
-   "games": ["abc", "colours", ...],     the games in the icon row (in this order)
+   "games": ["abc", "colours", ...],     the games switched on (missing: all of them)
    "max_volume": 1.0,                    the volume keys go no higher than this (0.2-1.0)
    "voices": {"de": {"voice": "de_DE-thorsten-medium", "speed": 1.3}}}
                                          a voice and speed per language, instead of the
@@ -9,7 +9,7 @@
    "game_lines": {"peekaboo": {"sv": {"hidden": ["Var är Arthuri?"]}}}}
                                          what the games say, several versions (game_lines.py)
    "show_motion": true,                  for testing: the camera games show where they see movement
-   "moles": {"at_once": 3, "goal": 10}}  moles up at the same time (1-6), and how many to bonk (3-20)
+   "options": {"moles": {"goal": 10}}}   each game's own options (the Games tab)
 
 Anything missing falls back to the defaults below.
 """
@@ -21,14 +21,13 @@ import sys
 from . import config
 from .lang import LANGS
 
-GAMES = ["abc", "colours", "dog", "cat", "lion", "firefighter", "police", "builder", "crown",
-         "peekaboo", "bubbles", "paint", "xylophone", "moles", "snow", "leaves"]
+GAME_KEY = re.compile(r"^[a-z][a-z0-9_]{0,30}$")     # the games themselves: games/__init__.py
 
 
 def defaults() -> dict:
-    return {"languages": list(LANGS), "games": list(GAMES), "max_volume": config.VOLUME_MAX,
-            "voices": {}, "game_lines": {}, "show_motion": False,
-            "moles": {"at_once": 3, "goal": 10}}
+    # games: None = all of them (games.chosen() works out the list)
+    return {"languages": list(LANGS), "games": None, "max_volume": config.VOLUME_MAX,
+            "voices": {}, "game_lines": {}, "show_motion": False, "options": {}}
 
 
 VOICE_NAME = re.compile(r"^[a-z]{2,3}_[A-Z]{2}-[A-Za-z0-9_]+-(x_low|low|medium|high)$")
@@ -39,19 +38,23 @@ def clean(data: dict) -> dict:
     out = defaults()
     langs = [c for c in data.get("languages", out["languages"]) if c in LANGS]
     out["languages"] = list(dict.fromkeys(langs)) or out["languages"]
-    games = [g for g in data.get("games", out["games"]) if g in GAMES]
-    out["games"] = ["abc"] + [g for g in dict.fromkeys(games) if g != "abc"]
+    if isinstance(data.get("games"), list):
+        games = [g for g in data["games"] if isinstance(g, str) and GAME_KEY.match(g)]
+        out["games"] = ["abc"] + [g for g in dict.fromkeys(games) if g != "abc"]
     try:
         out["max_volume"] = min(1.0, max(0.2, float(data.get("max_volume", out["max_volume"]))))
     except (TypeError, ValueError):
         pass
     out["show_motion"] = data.get("show_motion") is True
-    moles = data.get("moles") if isinstance(data.get("moles"), dict) else {}
-    for key, lo, hi in (("at_once", 1, 6), ("goal", 3, 20)):
-        try:
-            out["moles"][key] = min(hi, max(lo, int(moles[key])))
-        except (KeyError, TypeError, ValueError):
-            pass
+    # each game's options (checked against the game's own ranges when read: games.option)
+    opts = data.get("options") if isinstance(data.get("options"), dict) else {}
+    if isinstance(data.get("moles"), dict) and "moles" not in opts:     # before 2026-12-07
+        opts = {**opts, "moles": data["moles"]}
+    for game, values in opts.items():
+        if GAME_KEY.match(str(game)) and isinstance(values, dict):
+            good = {k: v for k, v in values.items() if GAME_KEY.match(str(k)) and isinstance(v, int)}
+            if good:
+                out["options"][game] = good
     from . import game_lines
     out["game_lines"] = game_lines.clean(data.get("game_lines"))
     voices = data.get("voices") if isinstance(data.get("voices"), dict) else {}

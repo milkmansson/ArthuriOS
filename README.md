@@ -192,6 +192,19 @@ group), and `rm` to delete.
 The page has no password of its own: the code on the laptop's screen is the key, so only
 someone next to the laptop can open it. It uses plain HTTP, so use it on your home network only.
 
+## Making your own games
+
+Games can be added without touching the app: each is one Python file that describes itself
+(its name in each language, what it says, its options) and draws with pygame. Put add-ons in
+`/srv/arthurios/games/`, restart the app, and switch them on in the page's Settings; their
+options and lines then show on the Games tab. **Sparkles** is installed there as an example
+(off until switched on), and the built-in **Moles** is written the same way, as a complete
+example. See [docs/making-a-game.md](docs/making-a-game.md).
+
+Add-ons are programs that run as the child's account, so only install games from people you
+trust. The app only loads them from files that account can't change, so the grown-ups' page
+can never be used to add code.
+
 ## Requirements
 
 - Ubuntu 24.04 (other Linux systems with GDM and systemd should work with small changes).

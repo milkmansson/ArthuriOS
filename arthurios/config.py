@@ -26,6 +26,10 @@ ADMIN_IDLE_MINUTES = 60
 # Own recordings for the games (Games tab on the grown-ups' page): <game>/<lang>/<line>-<n>.wav
 GAME_SOUNDS = _path("ARTHURIOS_GAME_SOUNDS", "/srv/arthurios/sounds")
 
+# Add-on games (docs/making-a-game.md): one .py file or folder each. Only the owner may write
+# here; files the child's account could change are not loaded (games/__init__.py).
+GAMES_DIR = _path("ARTHURIOS_GAMES", "/srv/arthurios/games")
+
 # Where removed pictures go (Ctrl+Shift+Delete in the app), so nothing is lost by mistake.
 ARCHIVE = _path("ARTHURIOS_ARCHIVE", "/srv/arthurios/archive")
 

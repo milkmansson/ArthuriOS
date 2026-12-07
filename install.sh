@@ -61,6 +61,14 @@ install -d -o "$CHILD" -g "$CHILD" -m 2770 /var/cache/arthurios/admin
 install -d -o "$CHILD" -g "$CHILD" -m 2770 /srv/arthurios/screenshots
 # Own recordings for the games (Games tab on the page), made by the app as the child's account.
 install -d -o "$OWNER" -g "$CHILD" -m 2775 /srv/arthurios/sounds
+# Add-on games (docs/making-a-game.md). Only the owner may write here: the app runs as the
+# child's account and refuses add-ons it could change itself. The example (Sparkles) is put in
+# once; it's off until switched on in the page's Settings. Delete it and it stays deleted.
+install -d -o "$OWNER" -g "$OWNER" -m 0755 /srv/arthurios/games
+if [ ! -e /srv/arthurios/games/.example-added ]; then
+    install -o "$OWNER" -g "$OWNER" -m 0644 "$REPO/examples/games/sparkles.py" /srv/arthurios/games/
+    touch /srv/arthurios/games/.example-added
+fi
 (cd /opt/arthurios/app && sudo -u "$CHILD" /opt/arthurios/venv/bin/python -W ignore -m arthurios.tts)
 
 # Firewall: nothing may connect in, except SSH, and the grown-ups' page from the home network

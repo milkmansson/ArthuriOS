@@ -3,23 +3,29 @@
 A game "line" (peekaboo's "found" and "hidden") can have several versions, and the game picks
 one at random each time:
   - texts, said by the voice: settings.json "game_lines" {"peekaboo": {"sv": {"found": [...]}}};
-    without any, the language file's text (e.g. "Tittut!");
+    without any, the standard text: the language file's "says" ("peekaboo_found": "Tittut!"),
+    else the game's own (gamekit.Line), else its English one;
   - own recordings: config.GAME_SOUNDS/<game>/<lang>/<line>-<n>.wav (or .mp3, .ogg).
 """
 
 import random
 import re
 
-from . import config
+from . import config, games
 from .lang import LANGS
 
-# game -> line -> (what it's for, shown on the page; the language file's "says" key)
-LINES = {
-    "peekaboo": {
-        "found": ("When the child comes back (\"Peekaboo!\")", "peekaboo_found"),
-        "hidden": ("While the child is hiding (\"Where are you?\")", "peekaboo_hidden"),
-    },
-}
+
+def lines(game: str) -> dict:
+    """line name -> gamekit.Line, for one game."""
+    g = games.get(game)
+    return g.lines if g else {}
+
+
+def all_lines() -> dict:
+    """game -> line name -> Line, for the games that have lines."""
+    return {g.key: g.lines for g in games.all_games() if g.lines}
+
+
 SOUND_EXT = (".wav", ".mp3", ".ogg")
 MAX_TEXTS = 10
 _last: dict = {}                   # (game, lang, line) -> what was said last time
@@ -30,7 +36,11 @@ def folder(game: str, lang: str):
 
 
 def default_text(game: str, lang: str, line: str) -> str:
-    return LANGS[lang].say(LINES[game][line][1])
+    says = LANGS[lang].says or {}
+    if f"{game}_{line}" in says:
+        return says[f"{game}_{line}"]
+    ln = lines(game).get(line)
+    return (ln.texts.get(lang) or ln.texts.get("en") or "") if ln else ""
 
 
 def texts(settings: dict, game: str, lang: str, line: str) -> list[str]:
@@ -65,13 +75,13 @@ def clean(data) -> dict:
     """settings.json "game_lines", checked."""
     out = {}
     for game, langs in (data or {}).items() if isinstance(data, dict) else []:
-        if game not in LINES or not isinstance(langs, dict):
+        if not lines(game) or not isinstance(langs, dict):
             continue
         for lang, lines in langs.items():
             if lang not in LANGS or not isinstance(lines, dict):
                 continue
             for line, items in lines.items():
-                if line not in LINES[game] or not isinstance(items, list):
+                if line not in lines(game) or not isinstance(items, list):
                     continue
                 items = [re.sub(r"\s+", " ", str(t)).strip()[:100] for t in items]
                 items = list(dict.fromkeys(t for t in items if t))[:MAX_TEXTS]
@@ -81,6 +91,10 @@ def clean(data) -> dict:
 
 
 def all_texts(settings: dict) -> list[tuple[str, str]]:
-    """(language, text) for the speech cache."""
-    return [(lang, t) for game, lines in LINES.items() for lang in LANGS
-            for line in lines for t in texts(settings, game, lang, line)]
+    """(language, text) for the speech cache: the games' lines, and the names of games whose
+    names aren't in the language files."""
+    out = [(lang, t) for game, ls in all_lines().items() for lang in LANGS
+           for line in ls for t in texts(settings, game, lang, line)]
+    out += [(code, games.name(g.key, L)) for g in games.all_games() for code, L in LANGS.items()
+            if g.key not in (L.tiles or {})]
+    return out

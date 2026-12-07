@@ -558,25 +558,32 @@ async function goRecord(query) {
 
 // ---------- games: what they say ----------
 
-const GAME_NAMES = { peekaboo: "Peekaboo" };
 const openGameLangs = new Set();
 
+function gameOptions(g) {
+  return g.options.map(o => {
+    const id = `opt-${g.key}-${o.name}`;
+    const input = o.kind === "bool"
+      ? `<input type="checkbox" id="${id}" ${o.value ? "checked" : ""}>`
+      : `<select id="${id}">${Array.from({ length: o.high - o.low + 1 }, (_, i) => o.low + i)
+          .map(n => `<option ${n === o.value ? "selected" : ""}>${n}</option>`).join("")}</select>`;
+    return `<label class="gopt" data-game="${g.key}" data-opt="${esc(o.name)}" data-kind="${o.kind}">
+      ${esc(o.label)} ${input}</label>`;
+  }).join(" ");
+}
+
 function drawGames() {
-  const mo = S.moles || { at_once: 3, goal: 10 };
-  const opts = (lo, hi, v) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + i)
-    .map(n => `<option ${n === v ? "selected" : ""}>${n}</option>`).join("");
-  $("#molesatonce").innerHTML = opts(1, 6, mo.at_once);
-  $("#molesgoal").innerHTML = opts(3, 20, mo.goal);
-  const G = S.game_lines || {};
+  const L = S.game_lines || {};
   const langs = [...S.languages].sort((a, b) => b.on - a.on);
-  $("#gamelines").innerHTML = Object.entries(G).map(([game, g]) => `
-    <fieldset><legend>${esc(GAME_NAMES[game] || game)}</legend>
-    ${langs.map(l => {
-      const key = game + "/" + l.code;
+  const shown = S.games.filter(g => g.options.length || L[g.key]);
+  $("#gamelines").innerHTML = shown.map(g => {
+    const lines = L[g.key];
+    const perLang = !lines ? "" : langs.map(l => {
+      const key = g.key + "/" + l.code;
       const open = l.on || openGameLangs.has(key);
-      const body = Object.entries(g.lines).map(([line, what]) => {
-        const d = g.langs[l.code][line];
-        const q = `data-game="${game}" data-lang="${l.code}" data-line="${line}"`;
+      const body = Object.entries(lines.lines).map(([line, what]) => {
+        const d = lines.langs[l.code][line];
+        const q = `data-game="${g.key}" data-lang="${l.code}" data-line="${line}"`;
         const chips = d.texts.map((t, i) => `<span class="chip ${d.own ? "" : "muted"}">
             <button class="link" data-gplay="${esc(t)}" ${q}>▶</button> ${esc(t)}
             ${d.own ? `<button class="link" data-gdel="${i}" ${q} title="Remove">×</button>` : `<span class="small">(standard)</span>`}
@@ -596,9 +603,34 @@ function drawGames() {
       }).join("");
       return `<details data-gkey="${esc(key)}" ${open ? "open" : ""}>
         <summary><b>${esc(l.name)}</b> ${l.on ? "" : '<span class="muted small">(language off)</span>'}</summary>${body}</details>`;
-    }).join("")}
-    </fieldset>`).join("");
+    }).join("");
+    return `<fieldset><legend>${esc(g.name)} ${g.addon ? '<span class="badge">add-on</span>' : ""}
+        ${g.on ? "" : '<span class="muted small">(switched off in Settings)</span>'}
+        <span class="savedmark" id="saved-opt-${g.key}"></span></legend>
+      ${g.about ? `<p class="muted small">${esc(g.about)}</p>` : ""}
+      ${g.options.length ? `<p>${gameOptions(g)}</p>` : ""}
+      ${perLang}
+    </fieldset>`;
+  }).join("");
+  const addons = S.games.filter(g => g.addon).map(g => g.name);
+  $("#gameaddons").innerHTML = (addons.length ? `Add-on games: ${addons.map(esc).join(", ")}. ` : "") +
+    (S.game_problems.length ? `<br><b>Not loaded:</b> ${S.game_problems.map(esc).join("<br>")}` : "") +
+    " How to make a game: docs/making-a-game.md in the ArthuriOS repository.";
 }
+
+$("#gamelines").addEventListener("change", async e => {
+  const box = e.target.closest(".gopt");
+  if (!box) return;
+  const { game, opt, kind } = box.dataset;
+  const value = kind === "bool" ? e.target.checked : +e.target.value;
+  try {
+    S.games = await api("/api/game-option", { game, name: opt, value });
+    const mark = $("#saved-opt-" + game);
+    mark.textContent = "✓ Saved"; mark.style.opacity = 1;
+    clearTimeout(mark.timer);
+    mark.timer = setTimeout(() => { mark.style.opacity = 0; }, 2500);
+  } catch (err) { fail(err); load(); }
+});
 
 $("#gamelines").addEventListener("toggle", e => {
   const k = e.target.dataset?.gkey;
@@ -764,8 +796,6 @@ $("#setlangs").addEventListener("change", e => {
 $("#setgames").addEventListener("change", () =>
   saveSetting("games", [...document.querySelectorAll("#setgames input:checked")].map(i => i.dataset.game)));
 $("#maxvol").addEventListener("change", e => saveSetting("max_volume", parseFloat(e.target.value)));
-for (const id of ["#molesatonce", "#molesgoal"]) $(id).addEventListener("change", () =>
-  saveSetting("moles", { at_once: +$("#molesatonce").value, goal: +$("#molesgoal").value }));
 $("#showmotion").addEventListener("change", e => saveSetting("show_motion", e.target.checked));
 
 // ---------- screenshots ----------

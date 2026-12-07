@@ -2,6 +2,10 @@
 them. The voice counts each one; at the goal (set on the page) there's a celebration and it
 starts again.
 
+This is the complete example of a game (see docs/making-a-game.md): it is written only against
+arthurios.gamekit, and it brings its own names, a line the family can change or record on the
+page ("done"), and two options. GAMES at the bottom is what the app looks for.
+
 A mole first digs its hole, peeks up a little (sniffing, looking left and right for the child)
 and ducks back down, maybe once or twice, then comes all the way out and looks around, blinks,
 winks or grins for a few seconds before going back down. Moles never come up over a face.
@@ -13,12 +17,8 @@ import random
 import pygame
 from pygame.math import Vector2
 
-from . import sfx
-from .camera_games import CameraMode
-from .ui import clamp01
+from arthurios.gamekit import CameraMode, Game, Line, Option, clamp01
 
-AT_ONCE = 3              # defaults; settings.json "moles" {"at_once", "goal"} (the Games tab)
-GOAL = 10
 HIT_CELLS = 6            # moving cells (motion map 160x90) over a mole's head that bonk it
 PEEK = 0.34              # how far up a peeking mole comes (of the way)
 
@@ -380,20 +380,14 @@ class MoleGame(CameraMode):
         self.next_spawn = 0.0
         self.party_at = None        # when the goal was reached
         self.confetti = []
-        self.face_boxes = []
-
-    def options(self):
-        o = (getattr(self.shell, "settings", None) or {}).get("moles") or {}
-        return o.get("at_once", AT_ONCE), o.get("goal", GOAL)
+        self.faces = []             # rectangles around faces: no moles there
 
     def enter(self, now):
         super().enter(now)
         self.moles, self.count, self.confetti = [], 0, []
         self.party_at = None
         self.next_spawn = now + 1.0
-        cam = getattr(self.shell, "camera", None)
-        if hasattr(cam, "take_motion"):
-            cam.take_motion("game")
+        self.movement()                     # forget movement from before
 
     def handle(self, ev, now):
         if ev.type == pygame.KEYDOWN and ev.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_KP_ENTER):
@@ -408,7 +402,7 @@ class MoleGame(CameraMode):
                 continue
             # the mole reaches up about 2.3u from its hole
             spot = pygame.Rect(p.x - u * 1.3, p.y - u * 2.4, u * 2.6, u * 2.8)
-            if any(spot.colliderect(b) for b in self.face_boxes):
+            if any(spot.colliderect(b) for b in self.faces):
                 continue
             return p
         return None
@@ -418,40 +412,26 @@ class MoleGame(CameraMode):
         if p is not None:
             self.moles.append(Mole(p, self.u, now))
 
-    def update_faces(self, faces):
-        W, H = self.shell.W, self.shell.H
-        boxes = []
-        for pts, _ in faces or []:
-            xs = [x * W for x, _ in pts]
-            ys = [y * H for _, y in pts]
-            r = pygame.Rect(min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys))
-            boxes.append(r.inflate(r.w * 0.6, r.h * 0.6))
-        self.face_boxes = boxes
-
     def bonk(self, mole, now):
         mole.hit(now)
         self.count += 1
-        self.score = self.count
-        sh = self.shell
-        sh.sounds.speak(sh.lang, sh.L.count_text(self.count))
-        sh.sounds.synth("boing", sfx.boing)
-        _, goal = self.options()
-        if self.count >= goal:
+        self.score = self.count             # shown in the corner with the icon
+        self.say_number(self.count)
+        self.effect("boing")
+        if self.count >= self.option("goal"):
             self.party_at = now
 
     def draw(self, screen, now):
         dt = 0.0 if self.last is None else min(0.1, now - self.last)
         self.last = now
-        got = self.draw_camera(screen, now)
-        if got is not None:
-            self.update_faces(got[0])
-        at_once, goal = self.options()
+        if self.draw_camera(screen, now) is not None:
+            self.faces = self.face_boxes()
         # the celebration, then start again
         if self.party_at is not None:
             pt = now - self.party_at
             if pt > 0.9 and not self.confetti and pt < 1.5:
-                self.shell.sounds.speak(self.shell.lang, self.shell.L.say("moles_done"))
-                self.shell.sounds.synth("tada", sfx.tada)
+                self.say_line("done")
+                self.effect("tada")
                 self.confetti = [Confetti(self.shell.W, now) for _ in range(140)]
                 for m in self.moles:
                     m.cheer(now)
@@ -465,15 +445,13 @@ class MoleGame(CameraMode):
                 self.party_at, self.count, self.score, self.confetti = None, 0, 0, []
                 self.next_spawn = now + 0.8
         elif now >= self.next_spawn:
-            if sum(not m.done and m.state != "fill" for m in self.moles) < at_once:
+            if sum(not m.done and m.state != "fill" for m in self.moles) < self.option("at_once"):
                 self.spawn(now)
             self.next_spawn = now + random.uniform(0.5, 1.5)
         # bonking
-        cam = getattr(self.shell, "camera", None)
-        motion = cam.take_motion("game") if hasattr(cam, "take_motion") else None
-        if motion is not None and self.party_at is None and now - self.entered > 1.0 and motion.mean() < 0.5:
+        if self.movement() is not None and self.party_at is None and now - self.entered > 1.0:
             for m in self.moles:
-                if m.hittable(now) and self.cells(motion, m, now) >= HIT_CELLS:
+                if m.hittable(now) and self.moved(self.hit_area(m, now)) >= HIT_CELLS:
                     self.bonk(m, now)
                     if self.party_at is not None:
                         break
@@ -488,26 +466,17 @@ class MoleGame(CameraMode):
         self.draw_score(screen, now)
 
     def hit_area(self, m, now):
+        """Around the mole's head, down to its hole (not below: that's in the ground)."""
         c = m.head(now)
         r = self.u * 0.85
-        return pygame.Rect(c.x - r, c.y - r, 2 * r, 2 * r)
-
-    def cells(self, motion, m, now) -> int:
-        mh, mw = motion.shape
-        W, H = self.shell.W, self.shell.H
-        a = self.hit_area(m, now)
-        x0, x1 = max(0, int(a.left / W * mw)), min(mw, int(a.right / W * mw) + 1)
-        y0, y1 = max(0, int(a.top / H * mh)), min(mh, int(min(a.bottom, m.pos.y) / H * mh) + 1)
-        return int(motion[y0:y1, x0:x1].sum()) if x1 > x0 and y1 > y0 else 0
+        return pygame.Rect(c.x - r, c.y - r, 2 * r, max(1, min(2 * r, m.pos.y - (c.y - r))))
 
     def debug_zones(self, screen):
         now = self.last or 0.0
         for m in self.moles:
             if m.hittable(now):
-                a = self.hit_area(m, now)
-                a.height = max(1, int(m.pos.y - a.top))
-                pygame.draw.rect(screen, (255, 255, 255), a, 2)
-        for b in self.face_boxes:
+                pygame.draw.rect(screen, (255, 255, 255), self.hit_area(m, now), 2)
+        for b in self.faces:
             pygame.draw.rect(screen, (90, 255, 140), b, 2)
 
     def icon(self, size):
@@ -524,3 +493,14 @@ class MoleGame(CameraMode):
         s.blit(m, m.get_rect(midtop=(size * 0.5, hole_y - u * 2.4)))
         s.set_clip(clip)
         return s
+
+
+GAMES = [Game(
+    "moles", MoleGame, order=44,
+    about="Moles pop up all over the picture; wave to bonk them, and the voice counts.",
+    names={"sv": "Mullvadar!", "fi": "Myyrät!", "en": "Moles!", "de": "Maulwürfe!"},
+    lines={"done": Line("When all the moles are bonked", {
+        "sv": "Du fick alla!", "fi": "Sait ne kaikki!", "en": "You got them all!", "de": "Du hast sie alle!"})},
+    options={"at_once": Option("Moles up at the same time", 3, 1, 6),
+             "goal": Option("Bonk this many to win", 10, 3, 20)},
+)]

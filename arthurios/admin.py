@@ -29,7 +29,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
 
-from . import config, content, game_lines, remove, screenshots, settings, tts, voices
+from . import config, content, game_lines, games, remove, screenshots, settings, tts, voices
 from .lang import COLOURS, LANGS
 
 PAGE_DIR = Path(__file__).resolve().parent / "admin_page"
@@ -407,11 +407,10 @@ class Admin:
             "screenshots": screenshots.listing(),
             "loose_pictures": loose,
             "colours": COLOURS,
-            "games": [{"key": g, "name": LANGS["en"].tiles.get(g, g).rstrip("!"), "on": g in st["games"]}
-                      for g in settings.GAMES],
+            "games": self.games_state(st),
+            "game_problems": [f"{where}: {what.strip().splitlines()[-1]}" for where, what in games.problems],
             "max_volume": st["max_volume"],
             "show_motion": st["show_motion"],
-            "moles": st["moles"],
             "voices": self.voice_state(),
             "game_lines": self.game_lines_state(),
             "lang_info": {c: {"help": L.word_help, "example": L.example} for c, L in LANGS.items()},
@@ -486,13 +485,40 @@ class Admin:
             shutil.move(f, archive / f"{f.stem}-{time.strftime('%Y%m%d-%H%M%S')}{f.suffix}")
             self.touch()
 
+    # ---------- the games (Games tab and Settings) ----------
+
+    @staticmethod
+    def games_state(st) -> list:
+        on = games.chosen(st)
+        out = []
+        for g in games.all_games():
+            out.append({
+                "key": g.key, "name": games.name(g.key, LANGS["en"]).rstrip("!"), "on": g.key in on,
+                "about": g.about, "addon": not g.source.startswith("built-in"),
+                "options": [{"name": n, "label": o.label, "low": o.low, "high": o.high,
+                             "kind": "bool" if isinstance(o.default, bool) else "int",
+                             "default": o.default, "value": games.option(st, g.key, n)}
+                            for n, o in g.options.items()]})
+        return out
+
+    def set_game_option(self, game: str, name: str, value):
+        g = games.get(game)
+        if g is None or name not in g.options:
+            raise ValueError("no such option")
+        with self.lock:
+            st = settings.load()
+            st["options"].setdefault(game, {})[name] = g.options[name].check(value)
+            settings.save(st)
+            self.touch()
+        return self.games_state(settings.load())
+
     # ---------- what the games say (Games tab) ----------
 
     def game_lines_state(self) -> dict:
         st = settings.load()
         out = {}
-        for game, lines in game_lines.LINES.items():
-            out[game] = {"lines": {line: what for line, (what, _) in lines.items()}, "langs": {}}
+        for game, lines in game_lines.all_lines().items():
+            out[game] = {"lines": {line: ln.what for line, ln in lines.items()}, "langs": {}}
             for code in LANGS:
                 out[game]["langs"][code] = {
                     line: {"texts": game_lines.texts(st, game, code, line),
@@ -504,7 +530,7 @@ class Admin:
 
     @staticmethod
     def _game_line(game: str, lang: str, line: str):
-        if game not in game_lines.LINES or lang not in LANGS or line not in game_lines.LINES[game]:
+        if lang not in LANGS or line not in game_lines.lines(game):
             raise ValueError("no such game line")
 
     def set_game_texts(self, game: str, lang: str, line: str, texts: list) -> dict:
@@ -1008,6 +1034,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/recording/remove":
                 a.remove_recording(str(d.get("word", "")), str(d.get("lang", "")))
                 return self.send(200, {"ok": True})
+            if path == "/api/game-option":
+                return self.send(200, a.set_game_option(str(d.get("game", "")), str(d.get("name", "")),
+                                                        d.get("value")))
             if path == "/api/game-lines":
                 texts = d.get("texts")
                 if not isinstance(texts, list):

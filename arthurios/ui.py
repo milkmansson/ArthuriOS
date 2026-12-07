@@ -37,10 +37,14 @@ def blit_scaled(screen, surf, center, scale):
 
 
 class Mode:
-    """One activity in the icon row at the bottom."""
+    """One activity in the icon row at the bottom. Games get `self.shell` (the app) and the
+    helpers below; see gamekit.py."""
     key = ""
     uses_camera = False
     wants_faces = False
+
+    def __init__(self, shell=None):
+        self.shell = shell
 
     def enter(self, now):
         pass
@@ -68,4 +72,43 @@ class Mode:
         return True
 
     def icon(self, size):
-        return pygame.Surface((size, size), pygame.SRCALPHA)
+        """The game's icon in the row (size x size). Without one: its first letter on a tile."""
+        s = pygame.Surface((size, size), pygame.SRCALPHA)
+        pygame.draw.rect(s, (120, 160, 230), s.get_rect().inflate(-size * 0.1, -size * 0.1),
+                         border_radius=int(size * 0.18))
+        f = pygame.font.Font(FONT, int(size * 0.6))
+        t = f.render((self.key[:1] or "?").upper(), True, WHITE)
+        s.blit(t, t.get_rect(center=(size / 2, size / 2)))
+        return s
+
+    # ---------- the toolkit for games (gamekit.py) ----------
+
+    def say(self, text: str):
+        """Says the text in the current language (a new text takes a moment to make the first time)."""
+        if text:
+            self.shell.sounds.speak(self.shell.lang, text)
+
+    def say_line(self, line: str) -> str:
+        """Says one version of the game's line (Line), as set on the page. Returns its text."""
+        return self.shell.say_line(self.key, line)
+
+    def text(self, line: str) -> str:
+        """The game's line in the current language (its first version), without saying it."""
+        from . import game_lines
+        t = game_lines.texts(self.shell.settings, self.key, self.shell.lang, line)
+        return t[0] if t else ""
+
+    def say_number(self, n: int):
+        self.say(self.shell.L.count_text(n))
+
+    def effect(self, name: str, *args):
+        """A sound effect made with code (sfx.py): "pop", "boing", "tada", or "bell" with a
+        frequency. Plays alongside the voice."""
+        from . import sfx
+        make = getattr(sfx, name)
+        self.shell.sounds.synth(":".join(map(str, (name, *args))), lambda rate: make(rate, *args))
+
+    def option(self, name: str):
+        """The value of one of the game's options (Option), as set on the page."""
+        from . import games
+        return games.option(self.shell.settings, self.key, name)

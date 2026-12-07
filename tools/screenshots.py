@@ -77,6 +77,9 @@ class FakeCamera:
     def latest_shapes(self):
         return self.shapes
 
+    def take_motion(self, name="game", fine=True):
+        return self.motion
+
 
 out = Path(sys.argv[1])
 out.mkdir(parents=True, exist_ok=True)

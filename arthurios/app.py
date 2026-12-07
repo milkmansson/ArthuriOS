@@ -10,22 +10,18 @@ import math
 import random
 import sys
 import time
+import traceback
 from pathlib import Path
 
 import pygame
 
-from . import admin, brightness, config, content, flags, game_lines, screenshots, settings, tts, volume
+from . import admin, brightness, config, content, flags, game_lines, games, screenshots, settings, tts, volume
 from .camera import Camera
-from .camera_games import BubbleGame, FallingGame, MaskGame, MotionView
-from .moles import MoleGame
-from .more_games import PaintGame, PeekabooGame, XylophoneGame
+from .camera_games import MotionView
 from .lang import LANGS, apply_voices
-from .colour_game import ColourGame
-from .letter_game import LetterGame
 from .ui import FONT, INK, WHITE, clamp01
 
 BAR = 0.06            # icon row height, share of the screen height (the icons float, no background)
-MASKS = ["dog", "cat", "lion", "firefighter", "police", "builder", "crown"]
 SOUNDS = Path(__file__).resolve().parent / "sounds"
 EFFECTS = {"roar": ["lion1.wav", "lion2.wav"], "siren": ["siren.wav"]}
 
@@ -154,13 +150,18 @@ class App:
             self.lang = self.langs[0]
         self.L = LANGS[self.lang]
 
-        everything = ([LetterGame(self), ColourGame(self)] + [MaskGame(self, m) for m in MASKS]
-                      + [PeekabooGame(self), BubbleGame(self), PaintGame(self), XylophoneGame(self), MoleGame(self),
-                         FallingGame(self, "snow"), FallingGame(self, "leaves")])
+        # The games (games/: built in, and add-ons): one of each, made once.
+        everything = []
+        for g in games.all_games():
+            try:
+                everything.append(g.make(self))
+            except Exception:
+                print(f"Game {g.key} ({g.source}) could not start:\n{traceback.format_exc()}", file=sys.stderr)
         self.everything = everything
+        self.broken = set()              # games that failed (game_failed), until the next restart
         self.motion_view = MotionView(self)
         by_key = {md.key: md for md in everything}
-        self.modes = [by_key[k] for k in self.settings["games"] if k in by_key]   # chosen on the page
+        self.modes = [by_key[k] for k in games.chosen(self.settings) if k in by_key]   # chosen on the page
         self.current = 0
         self.mode = self.modes[0]
         self.mode.enter(0.0)
@@ -183,20 +184,52 @@ class App:
         self.font_tiny = pygame.font.Font(FONT, max(11, int(self.H * 0.014)))   # same size as the file name
         self.picker_sel = 0
         self.tile = int(self.bar_h * 0.80)
-        gap = int(self.tile * 0.22)
-        total = len(self.modes) * self.tile + (len(self.modes) - 1) * gap
-        x0 = (self.W - total) // 2
-        y = self.area_h + (self.bar_h - self.tile) // 2
-        self.tile_rects = [pygame.Rect(x0 + i * (self.tile + gap), y, self.tile, self.tile)
-                           for i in range(len(self.modes))]
-        self.icons = [md.icon(int(self.tile * 0.86)) for md in self.modes]
-        self.shadows = [self.shadow_of(ic) for ic in self.icons]
+        self.layout_bar()
         self.switched_at = -10.0
         self.vol_shown_at = -10.0
         self.vol_state = None
         volume.clamp_to_max()
 
     # ---------- languages and games ----------
+
+    def layout_bar(self):
+        """The icon row, for the games in self.modes."""
+        gap = int(self.tile * 0.22)
+        n = len(self.modes)
+        tile = min(self.tile, int((self.W * 0.9 - (n - 1) * gap) / max(1, n)))    # many games: smaller
+        total = n * tile + (n - 1) * gap
+        x0 = (self.W - total) // 2
+        y = self.area_h + (self.bar_h - tile) // 2
+        self.tile_rects = [pygame.Rect(x0 + i * (tile + gap), y, tile, tile) for i in range(n)]
+        self.icons = []
+        for md in self.modes:
+            try:
+                self.icons.append(md.icon(int(tile * 0.86)))
+            except Exception:
+                print(f"Game {md.key}: no icon:\n{traceback.format_exc()}", file=sys.stderr)
+                self.icons.append(pygame.Surface((int(tile * 0.86),) * 2, pygame.SRCALPHA))
+        self.shadows = [self.shadow_of(ic) for ic in self.icons]
+
+    def game_failed(self, where, now):
+        """A game raised an error: log it, take it out of the icon row (until the next restart)
+        and go back to the letters. The app itself carries on."""
+        md = self.mode
+        print(f"Game {md.key} failed in {where}, switched off until restart:\n{traceback.format_exc()}",
+              file=sys.stderr)
+        if md.key == "abc" or md not in self.modes:
+            raise                                    # the letter game is the app's home: don't hide it
+        self.broken.add(md.key)
+        self.modes = [m for m in self.modes if m is not md]
+        self.layout_bar()
+        self.current = -1
+        self.select(0, now)
+
+    def run_game(self, where, now, *args):
+        """Calls the current game's draw/handle/update, catching its errors."""
+        try:
+            return getattr(self.mode, where)(*args)
+        except Exception:
+            self.game_failed(where, now)
 
     def switch_lang(self, code, now):
         if code == self.lang:
@@ -220,9 +253,12 @@ class App:
             self.camera.stop()
             self._cam_id = -1
         self.current, self.mode = index, new
-        new.enter(now)
+        try:
+            new.enter(now)
+        except Exception:
+            return self.game_failed("enter", now)
         self.switched_at = now
-        self.sounds.speak(self.lang, self.L.tiles[new.key])
+        self.sounds.speak(self.lang, games.name(new.key, self.L))
 
     def camera_frame(self):
         """(camera picture scaled to the screen, faces, motion) or None."""
@@ -242,9 +278,12 @@ class App:
         bg = self.mode.background()
         if bg is not None:
             self.screen.fill(bg)
-        self.mode.draw(self.screen, now)
+        self.run_game("draw", now, self.screen, now)
         if self.mode.uses_camera and self.settings.get("show_motion") and self.camera.running:
-            self.motion_view.draw(self.screen, self.mode, now)
+            try:
+                self.motion_view.draw(self.screen, self.mode, now)
+            except Exception:
+                traceback.print_exc()
         self.draw_bar(now)
         self.draw_globe(now)
         self.draw_door(now)
@@ -451,10 +490,11 @@ class App:
                 refresh()
         # The icon row: the games switched on, keeping the one in use if it still is.
         by_key = {md.key: md for md in self.everything}
-        modes = [by_key[k] for k in self.settings["games"] if k in by_key]
+        modes = [by_key[k] for k in games.chosen(self.settings) if k in by_key and k not in self.broken]
         if modes != self.modes:
             current = self.mode
             self.modes = modes
+            self.layout_bar()
             if current in modes:
                 self.current = modes.index(current)
             else:
@@ -682,7 +722,7 @@ class App:
             if self.globe_hold_start is not None and not self.globe_rect.inflate(
                     self.globe_rect.w * 0.5, self.globe_rect.h * 0.5).collidepoint(ev.pos):
                 self.globe_hold_start = None
-        self.mode.handle(ev, now)
+        self.run_game("handle", now, ev, now)
         return False
 
     def door_done(self, now):
@@ -706,7 +746,7 @@ def main():
             if app.door_done(now):
                 return 0
             app.admin_tick(now)
-            app.mode.update(now)
+            app.run_game("update", now, now)
             app.draw(now)
             if app.shot_wanted:
                 app.take_screenshot(now)
