@@ -737,16 +737,27 @@ $("#setvoices").addEventListener("click", async e => {
 
 $("#maxvol").oninput = e => { $("#maxvoltxt").textContent = Math.round(e.target.value * 100) + " %"; };
 
-$("#savesettings").onclick = async () => {
-  const languages = [...document.querySelectorAll("#setlangs input:checked")].map(i => i.dataset.lang);
-  if (!languages.length) return toast("Keep at least one language");
-  const games = [...document.querySelectorAll("#setgames input:checked")].map(i => i.dataset.game);
+// Settings are saved as soon as they change, with a "✓ Saved" next to the box that changed.
+async function saveSetting(key, value) {
+  const mark = $("#saved-" + key);
   try {
-    await api("/api/settings", { languages, games, max_volume: parseFloat($("#maxvol").value) });
-    toast("Saved: the laptop picks it up in a moment");
-    load();
-  } catch (e) { fail(e); }
-};
+    await api("/api/settings", { [key]: value });
+    mark.textContent = "✓ Saved"; mark.style.opacity = 1;
+    clearTimeout(mark.timer);
+    mark.timer = setTimeout(() => { mark.style.opacity = 0; }, 2500);
+    S = await api("/api/state");
+    drawWords(); drawTree(); drawUnnamed();
+  } catch (e) { fail(e); load(); }
+}
+
+$("#setlangs").addEventListener("change", e => {
+  const languages = [...document.querySelectorAll("#setlangs input:checked")].map(i => i.dataset.lang);
+  if (!languages.length) { e.target.checked = true; return toast("Keep at least one language"); }
+  saveSetting("languages", languages);
+});
+$("#setgames").addEventListener("change", () =>
+  saveSetting("games", [...document.querySelectorAll("#setgames input:checked")].map(i => i.dataset.game)));
+$("#maxvol").addEventListener("change", e => saveSetting("max_volume", parseFloat(e.target.value)));
 
 // ---------- screenshots ----------
 
@@ -796,7 +807,7 @@ for (const b of document.querySelectorAll("nav button")) b.onclick = () => showT
 $("#done").onclick = async () => {
   try {
     const r = await api("/api/done", {});
-    document.body.innerHTML = `<div id="login"><h2>Done</h2><p>${r.changed
+    document.body.innerHTML = `<div id="login"><h2>Page closed</h2><p>${r.changed
       ? "Your changes are already showing on the laptop."
       : "Nothing was changed."} The page is switched off; press Ctrl+Shift+Insert on the laptop to open it
       again. This phone stays logged in: you only need the code again after a day without using the page.</p></div>`;

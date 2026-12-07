@@ -83,6 +83,7 @@
   td input { width:100%; min-width:7rem; font:inherit; padding:.25rem .35rem; border:1px solid var(--line); border-radius:.3rem; }
   td input.missing { background:#fff1f1; border-color:#efc4c4; }
   td input.saved { background:#effaf1; }
+  .savedmark { color:#2e9d4a; font-weight:normal; font-size:.85rem; transition:opacity .6s; }
   .cell { display:flex; gap:.2rem; align-items:center; }
   .cell button { border:0; background:none; font-size:1rem; padding:0 .15rem; }
   /* settings */
@@ -119,7 +120,7 @@
     </nav>
     <label id="playlabel" class="small muted" title="Where ▶ plays the voice">▶
       <select id="playwhere"><option value="laptop">on the laptop</option><option value="here">here</option></select></label>
-    <button id="done">Done</button>
+    <button id="done" title="Switches the page off. Changes are already saved as you make them.">Close page</button>
   </header>
   <main>
     <section id="pictures">
@@ -178,13 +179,12 @@
     </section>
 
     <section id="settings" class="hidden">
-      <fieldset><legend>Languages (the globe offers these)</legend><div id="setlangs"></div></fieldset>
-      <fieldset><legend>Games in the icon row</legend><div id="setgames"></div></fieldset>
-      <fieldset><legend>Highest volume</legend>
+      <fieldset><legend>Languages (the globe offers these) <span class="savedmark" id="saved-languages"></span></legend><div id="setlangs"></div></fieldset>
+      <fieldset><legend>Games in the icon row <span class="savedmark" id="saved-games"></span></legend><div id="setgames"></div></fieldset>
+      <fieldset><legend>Highest volume <span class="savedmark" id="saved-max_volume"></span></legend>
         <input type="range" id="maxvol" min="0.2" max="1" step="0.05" style="width:16rem">
         <span id="maxvoltxt"></span>
       </fieldset>
-      <button class="btn" id="savesettings">Save settings</button>
       <fieldset><legend>Voices</legend>
         <p class="muted small">The voice and speed for each language (higher speed number = slower).
           ▶ plays a sample. After a change, the laptop makes the speech again for that language in the
@@ -192,7 +192,8 @@
         <div id="setvoices"></div>
       </fieldset>
       <p class="muted small">Changes (settings, pictures, words) show on the laptop a moment after you
-        make them; there's no need to press <b>Done</b> in between. Done just switches the page off.</p>
+        make them: every tick is saved straight away (you'll see <span style="color:#2e9d4a">✓ Saved</span>).
+        <b>Close page</b> just switches the page off.</p>
     </section>
   </main>
 </div>

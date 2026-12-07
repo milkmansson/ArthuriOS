@@ -69,10 +69,11 @@ computer on the same home network. No Linux needed.
 1. On the laptop, press **Ctrl + Shift + Insert**. A QR code with a 6-digit code appears.
 2. Scan the QR code with your phone's camera (or type the address and the code shown).
 3. Make your changes. Each one shows on the laptop a moment later (about two seconds after the
-   last change), without a restart, and the picture on screen stays put.
-4. When you're finished, press **Done** on the page. That only switches the page off.
+   last change), without a restart, and the picture on screen stays put. There's nothing to
+   save: every change is saved as you make it (settings show "✓ Saved" next to the box).
+4. When you're finished, press **Close page**. That only switches the page off.
 
-The page is off the rest of the time: it switches off at Done, at Ctrl + Shift + Insert, or after
+The page is off the rest of the time: it switches off at Close page, at Ctrl + Shift + Insert, or after
 an hour without use, and every time it is switched on it gets a new code. It is always off after
 the app restarts or the laptop reboots, even if it was on before.
 
