@@ -12,6 +12,7 @@ It runs inside the app (a thread with Python's own web server), as the child's a
 import csv
 import io
 import json
+import queue
 import secrets
 import shutil
 import socket
@@ -54,6 +55,7 @@ class Admin:
         self.lock = threading.RLock()       # one change to the files at a time
         self.tts_lock = threading.Lock()
         self.thumbs = {}
+        self.to_say = queue.Queue()        # (language, text) for the app to say out loud
         self.reset()
 
     def reset(self):
@@ -225,6 +227,11 @@ class Admin:
             with self.tts_lock:              # one voice in memory at a time
                 tts.synthesize([(lang, text)])
         return f.read_bytes()
+
+    def say_on_laptop(self, lang: str, text: str):
+        """Makes the speech if needed; the app then plays it through the laptop's speakers."""
+        self.speech(lang, text)
+        self.to_say.put((lang, text))
 
     # ---------- changing ----------
 
@@ -457,6 +464,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, {"path": a.move(d["path"], d["word"])})
             if path == "/api/colour":
                 a.set_colour(d["path"], d.get("colour", ""))
+                return self.send(200, {"ok": True})
+            if path == "/api/say":
+                a.say_on_laptop(str(d.get("lang", "")), str(d.get("text", "")))
                 return self.send(200, {"ok": True})
             if path == "/api/settings":
                 return self.send(200, a.save_settings(d))

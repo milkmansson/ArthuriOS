@@ -424,6 +424,8 @@ class App:
 
     def admin_tick(self, now):
         """Called every frame: requests from tools/admin-on.sh, Done on the page, idle timeout."""
+        while not self.admin.to_say.empty():          # ▶ pressed on the page
+            self.sounds.speak(*self.admin.to_say.get())
         if now - self.admin_checked < 1.0:
             return
         self.admin_checked = now

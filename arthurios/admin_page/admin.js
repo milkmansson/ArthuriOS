@@ -80,9 +80,11 @@ function badges(w) {
   ).join("");
 }
 
-function play(lang, text) {
+// ▶ plays the phrase through the laptop's speakers (a new phrase takes a moment to make).
+async function play(lang, text) {
   if (!text) return;
-  new Audio(`/api/say?lang=${encodeURIComponent(lang)}&text=${encodeURIComponent(text)}`).play().catch(() => toast("Could not play"));
+  toast("Playing on the laptop…");
+  try { await api("/api/say", { lang, text }); } catch (e) { fail(e); }
 }
 
 function moveOptions(current) {
