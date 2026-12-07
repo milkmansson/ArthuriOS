@@ -55,6 +55,23 @@ install -d -o "$CHILD" -g "$CHILD" /var/cache/arthurios /var/cache/arthurios/spe
 install -d -o "$CHILD" -g "$CHILD" -m 2770 /var/cache/arthurios/admin
 (cd /opt/arthurios/app && sudo -u "$CHILD" /opt/arthurios/venv/bin/python -W ignore -m arthurios.tts)
 
+# Firewall: nothing may connect in, except SSH, and the grown-ups' page from the home network
+# (private addresses only). Going out (updates, voices, remote help) is not affected.
+# Skip with: sudo FIREWALL=no ./install.sh
+ADMIN_PORT=${ADMIN_PORT:-8080}
+if [ "${FIREWALL:-yes}" = "yes" ] && command -v ufw >/dev/null; then
+    ufw default deny incoming >/dev/null
+    ufw default allow outgoing >/dev/null
+    if [ -e /usr/sbin/sshd ]; then
+        ufw allow 22/tcp comment "SSH" >/dev/null
+    fi
+    for net in 192.168.0.0/16 10.0.0.0/8 172.16.0.0/12; do
+        ufw allow from "$net" to any port "$ADMIN_PORT" proto tcp comment "ArthuriOS parents page" >/dev/null
+    done
+    ufw --force enable >/dev/null
+    echo "Firewall on: SSH, and the grown-ups' page (port $ADMIN_PORT) from the home network."
+fi
+
 # Login session
 install -m 644 "$REPO/system/arthurios.desktop" /usr/share/wayland-sessions/arthurios.desktop
 echo "Done."

@@ -107,7 +107,9 @@ It runs fine on an i3-5005U with 4 GB of RAM.
 
    This puts the program in `/opt/arthurios`, downloads the voices and the face-tracking
    model, copies the base pictures to `/srv/arthurios/pictures`, makes the speech for every
-   word in advance, and adds the login session "ArthuriOS".
+   word in advance, and adds the login session "ArthuriOS". It also turns on the firewall (ufw):
+   nothing may connect in except SSH, and the grown-ups' page from home-network addresses
+   (skip this with `sudo FIREWALL=no ./install.sh`).
 
 3. Make the child's account use the ArthuriOS session (find the user's number with `id -u arthuri`):
 
