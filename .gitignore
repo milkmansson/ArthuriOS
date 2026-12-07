@@ -250,6 +250,8 @@ content/**/*.mp3
 content/**/*.m4a
 content/**/*.ogg
 content/**/*.wav
+content/**/*.flac
+content/**/*.webm
 content/**/*.heic
 content/**/*.jpeg
 content/**/*.JPG
