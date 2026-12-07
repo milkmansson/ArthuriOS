@@ -342,8 +342,8 @@ class XylophoneGame(CameraMode):
     """Eight coloured bars hang along the top. Wave a hand at a bar and it plays."""
     key = "xylophone"
     COOLDOWN = 0.3
-    REACH = 0.5          # a hand this far (of the bar's height) below a bar still plays it
-    PART = 0.10          # ... when this much of any third of that area moves
+    REACH = 0.18         # every bar's zone reaches this far (of the screen) below the longest bar
+    CELLS = 4            # a bar plays when this many cells of its zone moved (motion map 160x90)
 
     def __init__(self, shell):
         super().__init__(shell)
@@ -404,20 +404,26 @@ class XylophoneGame(CameraMode):
             motion = camera.take_motion()
         else:
             motion = got[1] if got is not None else None
-        if motion is not None and now - self.entered > 1.0:
-            # Everything that moved since the last screen (not just the newest camera frame), and
-            # a bar plays when any third of it (or of the space just below it) moves enough:
-            # a hand only shows up as motion along its edges, so a whole-bar average missed most.
+        if motion is not None and now - self.entered > 1.0 and motion.mean() < 0.5:
+            # (most of the picture changing at once = the camera adjusting its light: ignored)
+            # Everything that moved since the last screen (not just the newest camera frame).
+            # Each bar has a zone: its own width, from its top down to a common line below the
+            # longest bar, so the short high notes are as easy to reach as the long low ones.
+            # A few moving cells are enough: a hand only shows up as motion along its edges.
             mh, mw = motion.shape
+            bottom = int((max(r.bottom for r in self.bars) / H + self.REACH) * mh)
+            counts = []
             for i, r in enumerate(self.bars):
                 x0, x1 = int(r.left / W * mw), max(int(r.left / W * mw) + 1, int(r.right / W * mw))
                 y0 = int(r.top / H * mh)
-                y1 = max(y0 + 3, int((r.bottom + r.h * self.REACH) / H * mh))
-                zone = motion[y0:y1, x0:x1]
-                n = len(zone) // 3
-                parts = (zone[:n], zone[n:2 * n], zone[2 * n:])
-                if max(float(z.mean()) for z in parts if z.size) > self.PART:
+                n = int(motion[y0:bottom, x0:x1].sum())
+                counts.append(n)
+                if n >= self.CELLS:
                     self.play(i, now)
+            self.peak = [max(a, b) for a, b in zip(getattr(self, "peak", counts), counts)]
+            if now - getattr(self, "logged", 0) > 3 and any(self.peak):
+                print("Xylophone:", self.peak, file=sys.stderr, flush=True)    # for tuning CELLS
+                self.peak, self.logged = [0] * len(counts), now
         for i, r in enumerate(self.bars):
             t = now - self.hit_at[i]
             swing = math.sin(t * 25) * math.exp(-t * 6) * 6 if t < 1.0 else 0
