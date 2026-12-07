@@ -257,7 +257,7 @@ class App:
         new = self.modes[index]
         self.mode.leave()
         if new.uses_camera:
-            self.camera.start(faces=new.wants_faces)
+            self.camera.start(faces=new.wants_faces, hands=new.wants_hands)
         elif self.camera.running:
             self.camera.stop()
             self._cam_id = -1
@@ -271,6 +271,9 @@ class App:
 
     def camera_frame(self):
         """(camera picture scaled to the screen, faces, motion) or None."""
+        # (a game's options can change what it wants while it's on screen)
+        self.camera.want_faces = self.mode.wants_faces
+        self.camera.want_hands = self.mode.wants_hands
         fid, frame, faces, motion = self.camera.latest()
         if frame is None:
             return None
@@ -540,7 +543,7 @@ class App:
         self.woke_at = now
         self.restore_brightness()
         if was_dark and self.mode.uses_camera:
-            self.camera.start(faces=self.mode.wants_faces)
+            self.camera.start(faces=self.mode.wants_faces, hands=self.mode.wants_hands)
             self._cam_id = -1
         print("Awake again", file=sys.stderr)
 

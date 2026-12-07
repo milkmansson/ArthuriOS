@@ -65,7 +65,8 @@ From `self` (see `gamekit.py` for the details):
 - `self.option(name)`, `self.text(line)`.
 - In a `CameraMode`: `self.draw_camera(screen, now)`, `self.movement()` (where something moved
   since the last frame: a 90 x 160 grid of True/False), `self.moved(rect)` (how many of those
-  cells are inside a rectangle on the screen), `self.face_boxes()` (set `wants_faces = True`),
+  cells are inside a rectangle on the screen), `self.face_boxes()` (set `wants_faces = True`), `self.hands()` (21 points per hand; set
+  `wants_hands = True`, slow on an old laptop: about 10 updates a second; snake.py uses it),
   `self.score = n` and `self.draw_score(screen, now)` (the score in the corner, with the game's icon).
 - `debug_zones(self, screen)`: draw the areas the game listens to. They show when the page's
   Settings → For testing → "Show movement in the camera games" is on, together with rings where

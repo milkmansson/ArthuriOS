@@ -104,6 +104,10 @@ class MotionView:
             for pts, _ in self.shell.camera.latest()[2]:
                 for x, y in pts[::12]:
                     pygame.draw.circle(screen, (90, 255, 140), (x * W, y * H), 3)
+        if mode.wants_hands:
+            for hand in self.shell.camera.latest_hands():
+                for x, y in hand:
+                    pygame.draw.circle(screen, (255, 120, 220), (x * W, y * H), 4)
         mode.debug_zones(screen)
 
 
@@ -223,6 +227,15 @@ class CameraMode(Mode):
         x0, x1 = max(0, int(rect.left / W * mw)), min(mw, int(rect.right / W * mw) + 1)
         y0, y1 = max(0, int(rect.top / H * mh)), min(mh, int(rect.bottom / H * mh) + 1)
         return int(m[y0:y1, x0:x1].sum()) if x1 > x0 and y1 > y0 else 0
+
+    def hands(self) -> list:
+        """The hands the camera sees (wants_hands = True): per hand, its 21 points on the screen
+        (MediaPipe's hand landmarks: 0 = wrist, 4 = thumb tip, 8 = index finger tip ...)."""
+        cam = getattr(self.shell, "camera", None)
+        if cam is None or not hasattr(cam, "latest_hands"):
+            return []
+        W, H = self.shell.W, self.shell.H
+        return [[pygame.math.Vector2(x * W, y * H) for x, y in hand] for hand in cam.latest_hands()]
 
     def face_boxes(self, grow=0.6) -> list:
         """Rectangles around the faces on the screen (wants_faces = True), grown by `grow`."""

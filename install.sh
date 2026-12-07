@@ -23,11 +23,14 @@ chgrp "$CHILD" /opt/arthurios/voices/* 2>/dev/null || true
 chmod g+w /opt/arthurios/voices/* 2>/dev/null || true
 (cd /opt/arthurios/app && sudo -u "$OWNER" -g "$CHILD" /opt/arthurios/venv/bin/python -m arthurios.voices)
 
-# Face tracking for the camera games (MediaPipe)
+# Face and hand tracking for the camera games (MediaPipe)
 install -d -o "$OWNER" -g "$OWNER" /opt/arthurios/models
 [ -f /opt/arthurios/models/face_landmarker.task ] || sudo -u "$OWNER" curl -sSL \
     -o /opt/arthurios/models/face_landmarker.task \
     https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task
+[ -f /opt/arthurios/models/hand_landmarker.task ] || sudo -u "$OWNER" curl -sSL \
+    -o /opt/arthurios/models/hand_landmarker.task \
+    https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task
 
 # Pictures: the base pictures are only copied on the first install (when the picture folder
 # is empty), so pictures the family has deleted don't come back. Run with --pictures to add

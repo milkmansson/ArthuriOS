@@ -1,6 +1,7 @@
 """The webcam. Frames are read in a thread of their own, so the screen doesn't stutter.
 
-The face games run MediaPipe's face landmarker (~23 ms per frame on an i3-5005U).
+The face games run MediaPipe's face landmarker (~23-55 ms per frame on an i3-5005U); a game
+can ask for its hand landmarker instead (~100 ms: about 10 updates a second).
 The motion games only work out where in the picture something moves.
 The camera is only on while a camera game is selected.
 
@@ -14,6 +15,8 @@ import threading
 import time
 
 MODEL = "/opt/arthurios/models/face_landmarker.task"
+HAND_MODEL = "/opt/arthurios/models/hand_landmarker.task"
+HAND_WIDTH = 640         # the picture is made this wide for the hand landmarker (faster; it shrinks it anyway)
 
 
 MOTION_FINE = 15     # brightness change (0-255) that counts as movement in take_motion()
@@ -24,7 +27,12 @@ class Camera:
         self.thread = None
         self.running = False
         self.want_faces = False
+        self.want_hands = False
         self.landmarker = None
+        self.hand_landmarker = None
+        self.hand_ts = 0
+        self.hands_broken = False  # the hand model couldn't be loaded: don't try again
+        self.hands = []          # per hand: 21 points [(x, y) 0..1] (MediaPipe's hand landmarks)
         self.last_ts = 0
         self.error = None
         self.frame = None        # numpy RGB, mirrored
@@ -37,8 +45,9 @@ class Camera:
         self.stats = {}
         self.overlay = None      # optional function (rgb, motion) -> rgb, run in the camera thread
 
-    def start(self, faces: bool):
+    def start(self, faces: bool, hands: bool = False):
         self.want_faces = faces
+        self.want_hands = hands
         if self.running:
             return
         self.running = True
@@ -55,6 +64,7 @@ class Camera:
         with self.lock:
             self.frame = None
             self.faces = []
+            self.hands = []
             self.motion = None
             self.motion_acc = {}
 
@@ -70,6 +80,10 @@ class Camera:
     def latest(self):
         with self.lock:
             return self.frame_id, self.frame, self.faces, self.motion
+
+    def latest_hands(self):
+        with self.lock:
+            return self.hands
 
     def latest_shapes(self):
         with self.lock:
@@ -153,6 +167,9 @@ class Camera:
                 faces, shapes = [], []
                 if self.want_faces:
                     faces, shapes = self._detect(rgb)
+                hands = []
+                if self.want_hands:
+                    hands = self._detect_hands(rgb)
                 small = cv2.GaussianBlur(cv2.cvtColor(small_c, cv2.COLOR_BGR2GRAY), (5, 5), 0)
                 diff = None if prev is None else cv2.absdiff(small, prev)
                 motion = None if diff is None else diff > 25
@@ -169,6 +186,7 @@ class Camera:
                         self.overlay = None
                 with self.lock:
                     self.frame, self.faces, self.motion, self.shapes = rgb, faces, motion, shapes
+                    self.hands = hands
                     if fine is not None:
                         for name, (is_fine, acc) in list(self.motion_acc.items()):
                             m = fine if is_fine else motion
@@ -180,6 +198,30 @@ class Camera:
         finally:
             cap.release()
             self.running = False
+
+    def _detect_hands(self, rgb):
+        import cv2
+        import mediapipe as mp
+        if self.hands_broken:
+            return []
+        if self.hand_landmarker is None:
+            from mediapipe.tasks.python import BaseOptions, vision
+            try:
+                self.hand_landmarker = vision.HandLandmarker.create_from_options(vision.HandLandmarkerOptions(
+                    base_options=BaseOptions(model_asset_path=HAND_MODEL),
+                    running_mode=vision.RunningMode.VIDEO, num_hands=2,
+                    min_hand_detection_confidence=0.4, min_tracking_confidence=0.4))
+            except Exception as e:            # no model: the game falls back to movement
+                print("Hands:", e, file=sys.stderr, flush=True)
+                self.hands_broken = True
+                return []
+        h, w = rgb.shape[:2]
+        small = cv2.resize(rgb, (HAND_WIDTH, HAND_WIDTH * h // w), interpolation=cv2.INTER_AREA)
+        ts = max(int(time.monotonic() * 1000), self.hand_ts + 1)
+        self.hand_ts = ts
+        res = self.hand_landmarker.detect_for_video(
+            mp.Image(image_format=mp.ImageFormat.SRGB, data=small), ts)
+        return [[(p.x, p.y) for p in hand] for hand in res.hand_landmarks or []]
 
     def _detect(self, rgb):
         import mediapipe as mp

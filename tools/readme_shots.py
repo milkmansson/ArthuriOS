@@ -65,7 +65,7 @@ class StandInCamera:
     def faces(self):
         return [(self.points, 0.1)] if self.child else []
 
-    def start(self, faces):
+    def start(self, faces, hands=False):
         self.running = True
 
     def stop(self):
@@ -78,6 +78,9 @@ class StandInCamera:
         if self.overlay is not None:
             frame = self.overlay(frame, m)
         return self.id, frame, self.faces, m
+
+    def latest_hands(self):
+        return []
 
     def latest_shapes(self):
         return [{"blink": 0.0}] if self.child else []

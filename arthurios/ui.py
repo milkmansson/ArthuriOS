@@ -42,6 +42,7 @@ class Mode:
     key = ""
     uses_camera = False
     wants_faces = False
+    wants_hands = False
 
     def __init__(self, shell=None):
         self.shell = shell

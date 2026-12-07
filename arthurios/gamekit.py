@@ -32,6 +32,8 @@ and in a CameraMode (the camera picture as the background):
                                     bool array (or None); call once per frame
     self.moved(rect) -> int         how many cells of that last movement are in a screen rect
     self.face_boxes() -> [Rect]     the faces on screen (set wants_faces = True)
+    self.hands() -> [[Vector2]]     the hands on screen, 21 points each (set wants_hands = True;
+                                    slow on an old laptop: about 10 updates a second)
     self.score = n                  shows n with the game's icon in the corner (self.draw_score)
 """
 

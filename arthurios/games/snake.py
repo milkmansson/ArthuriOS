@@ -2,7 +2,8 @@
 
 It's shy: wave a hand in front of its head and it gets a fright and turns away, so the child
 herds it to the apple. (An option on the page makes it follow the hand instead, which is
-easier.) Each apple makes it longer and the voice counts; at the goal it's full, there's a
+easier.) It sees movement, or with the "hands" option real hands (MediaPipe's hand tracker),
+so a hand held still in front of it works too; when no hand is found it goes by movement. Each apple makes it longer and the voice counts; at the goal it's full, there's a
 celebration and it starts again. It never dies: no walls to crash into, no biting its tail.
 
 Written only against arthurios.gamekit, like moles.py.
@@ -20,6 +21,8 @@ from arthurios.games.moles import Confetti
 
 SCARE_CELLS = 5          # moving cells (fine motion map 160x90) in front of its head that scare it
 FOLLOW_CELLS = 8         # ... anywhere, for it to follow (the "follows your hand" option)
+HAND_FRESH = 0.4         # s: hands found this recently are used instead of movement
+PALM = (0, 5, 9, 13, 17) # hand landmarks around the palm: their middle is "where the hand is"
 START_LEN = 7            # body segments at the start; each apple adds GROW
 GROW = 2
 MAX_LEN = 46
@@ -106,13 +109,22 @@ def draw_head(screen, pos, a, u, look_at=None, scared=0.0, happy=False, tongue=0
 class SnakeGame(CameraMode):
     """The shy snake, over the camera picture."""
     key = "snake"
-    wants_faces = True              # apples don't come up over the child's face
     motion_fine = True
+
+    @property
+    def wants_hands(self):
+        return bool(self.option("hands"))
+
+    @property
+    def wants_faces(self):              # apples don't come up over the child's face (not with
+        return not self.wants_hands     # hands: one tracker at a time, or it gets too slow)
 
     def __init__(self, shell):
         super().__init__(shell)
         self.u = shell.H * 0.042
         self.faces = []
+        self.hand_list = []                 # [(middle of the palm, Rect around the hand)]
+        self.hand_seen = -10.0
         self.reset(0.0)
 
     # ---------- the game
@@ -185,9 +197,15 @@ class SnakeGame(CameraMode):
         self.zone = pygame.Rect(0, 0, u * 4.2, u * 4.2)
         self.zone.center = ahead
         listening = self.party_at is None and now - self.entered > 1.0
+        hands = self.hand_list if now - self.hand_seen < HAND_FRESH else None
         turn = 0.0
         if self.option("follow"):
-            if listening:
+            if listening and hands:
+                ref = self.target if self.target is not None else self.head
+                c = min(hands, key=lambda h: h[0].distance_to(ref))[0]
+                self.target = c if self.target is None else self.target.lerp(c, min(1, dt * 8))
+                self.target_seen = now
+            elif listening and hands is None:
                 area = pygame.Rect(0, 0, W, H)
                 pts = [p for p in self.cells(area) if not any(b.collidepoint(p) for b in self.faces)]
                 if len(pts) >= FOLLOW_CELLS:
@@ -199,7 +217,15 @@ class SnakeGame(CameraMode):
                 turn = clamp(angle_diff(want, self.a) * 3.0, 2.6)
             else:
                 self.target = None
-        elif listening and now >= self.cooldown and sum(
+        elif listening and now >= self.cooldown and hands and any(
+                r.colliderect(self.zone) or r.collidepoint(self.head) for _, r in hands):
+            # a hand in front of it (moving or held still): turn away from it
+            c = min(hands, key=lambda h: h[0].distance_to(ahead))[0]
+            side = f.cross(c - self.head)
+            if abs(side) < u * u * 0.8 and self.apple is not None:   # straight ahead: towards the apple
+                side = -f.cross(self.apple - self.head)
+            self.fright(now, side)
+        elif listening and now >= self.cooldown and hands is None and sum(
                 not any(b.collidepoint(p) for b in self.faces) for p in self.cells(self.zone)) >= SCARE_CELLS:
             # (movement on a face doesn't count: talking and nodding shouldn't scare it)
             # a fright: turn a quarter round, away from the side the hand is on
@@ -212,10 +238,7 @@ class SnakeGame(CameraMode):
                 side = f.cross(c - self.head)          # > 0: the hand is to its right (screen y down)
             if abs(side) < u * u * 0.8 and self.apple is not None:   # straight ahead: towards the apple
                 side = -f.cross(self.apple - self.head)
-            self.turn_to = self.a + (-1 if side > 0 else 1) * math.pi * 0.55
-            self.scared_at = now
-            self.cooldown = now + 0.9
-            self.effect("eep")
+            self.fright(now, side)
         if self.turn_to is not None:
             d = angle_diff(self.turn_to, self.a)
             turn = clamp(d * 6, 4.5)
@@ -245,6 +268,25 @@ class SnakeGame(CameraMode):
         self.head.x = min(max(self.head.x, u), W - u)
         self.head.y = min(max(self.head.y, u), H - u)
 
+    def fright(self, now, side):
+        """Turn a quarter round, away from the side the hand is on (side > 0: on its right)."""
+        self.turn_to = self.a + (-1 if side > 0 else 1) * math.pi * 0.55
+        self.scared_at = now
+        self.cooldown = now + 0.9
+        self.effect("eep")
+
+    def find_hands(self, now):
+        if not self.wants_hands:
+            self.hand_list = []
+            return
+        got = []
+        for pts in self.hands():
+            xs, ys = [p.x for p in pts], [p.y for p in pts]
+            box = pygame.Rect(min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys))
+            got.append((sum((pts[i] for i in PALM), Vector2()) / len(PALM), box.inflate(self.u, self.u)))
+        if got:
+            self.hand_list, self.hand_seen = got, now
+
     def eat(self, now):
         self.count += 1
         self.score = self.count
@@ -265,6 +307,7 @@ class SnakeGame(CameraMode):
         self.last = now
         if self.draw_camera(screen, now) is not None:
             self.faces = self.face_boxes()
+            self.find_hands(now)
         self.movement()
         if self.party_at is not None:
             pt = now - self.party_at
@@ -360,6 +403,9 @@ class SnakeGame(CameraMode):
             pygame.draw.circle(screen, (255, 230, 60), self.target, self.u * 0.6, 3)
         for b in self.faces:
             pygame.draw.rect(screen, (90, 255, 140), b, 2)
+        for c, r in self.hand_list:
+            pygame.draw.rect(screen, (255, 120, 220), r, 2)
+            pygame.draw.circle(screen, (255, 120, 220), c, self.u * 0.3)
 
     def icon(self, size):
         s = pygame.Surface((size, size), pygame.SRCALPHA)
@@ -390,5 +436,7 @@ GAMES = [Game(
         "de": "Die Schlange ist satt!"})},
     options={"goal": Option("Apples until it's full", 10, 3, 30),
              "speed": Option("Speed (1 = slow)", 2, 1, 5),
-             "follow": Option("Follows the hand (easier) instead of turning away from it", False)},
+             "follow": Option("Follows the hand (easier) instead of turning away from it", False),
+             "hands": Option("Sees hands, even held still (slower; uses movement when it finds none)",
+                             False)},
 )]
