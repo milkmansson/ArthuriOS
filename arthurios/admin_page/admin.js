@@ -356,9 +356,10 @@ async function uploadFiles(key, files, asNew) {
 
 // ---------- new photos waiting for names ----------
 
-// Examples in the empty name boxes: how each language writes its words.
-const EXAMPLE = { sv: "e.g. tåg, ett lejon, Mormor", fi: "e.g. juna", en: "e.g. train",
-  de: "e.g. der Zug, die Kuh, das Auto, Oma" };
+// Examples in the empty name boxes, and how each language writes its words (language files).
+const EXAMPLE = new Proxy({}, { get: (_, code) => S.lang_info?.[code]?.example || "" });
+const wordHelp = () => S.languages.filter(l => S.lang_info?.[l.code]?.help)
+  .map(l => `${esc(l.name)}: ${esc(S.lang_info[l.code].help)}`).join(" ");
 
 const unnamed = () => allWords().filter(({ w }) => !Object.values(w.names).some(v => v && v.trim()));
 
@@ -390,8 +391,7 @@ function drawUnnamed() {
         ${off.length ? `<details class="more"><summary class="small muted">Languages switched off in the app (${off.map(l => esc(l.name)).join(", ")})</summary>
           <div class="names">${inputs(w, off)}</div></details>` : ""}
         <div class="hint">${esc(cat)}${w.pictures.length > 1 ? ` · ${w.pictures.length} photos` : ""}.
-          Swedish: "ett" words start with "ett ". German: start with der/die/das. A Swedish word with a
-          capital letter, or a German one without der/die/das, is a name (Mormor, Oma).</div>
+          ${wordHelp()}</div>
       </div>
       <div class="actions" style="flex-basis:100%">
         <button class="btn" data-savenames>Save</button>
@@ -477,6 +477,7 @@ $("#wordlangs").addEventListener("change", () => {
 
 function drawWords() {
   drawWordLangs();
+  $("#wordhelp").innerHTML = wordHelp();
   const langs = wordLangs();
   const only = $("#onlymissing").checked;
   let rows = allWords();
@@ -529,9 +530,79 @@ function drawSettings() {
       <span class="muted small">(${all.filter(({ w }) => w.ok[l.code]).length} of ${all.length} words named)</span></label>`).join("");
   $("#setgames").innerHTML = S.games.map(g =>
     `<label class="check"><input type="checkbox" data-game="${g.key}" ${g.on ? "checked" : ""} ${g.key === "abc" ? "disabled" : ""}> ${esc(g.name)}</label>`).join("");
+  drawVoices();
   $("#maxvol").value = S.max_volume;
   $("#maxvoltxt").textContent = Math.round(S.max_volume * 100) + " %";
 }
+// ---------- voices ----------
+
+function drawVoices() {
+  const V = S.voices, jobs = V._jobs || {};
+  $("#setvoices").innerHTML = S.languages.map(l => {
+    const v = V[l.code];
+    const opts = v.installed.map(n => `<option value="${esc(n)}" ${n === v.voice ? "selected" : ""}>${esc(n)}${n === v.default_voice ? " (standard)" : ""}</option>`).join("");
+    const busy = Object.entries(jobs).filter(([n, st]) => v.installed.indexOf(n) < 0 && n.split("-")[0] && (st.endsWith("%") || st.startsWith("failed")))
+      .filter(([n]) => (n.startsWith(l.code + "_")))
+      .map(([n, st]) => `<span class="small muted">${esc(n)}: ${esc(st)}</span>`).join(" ");
+    return `<div class="voicerow" data-lang="${l.code}">
+      <b>${esc(l.name)}</b>
+      <select data-voice>${opts}</select>
+      <label class="small">speed <input type="range" data-speed min="0.6" max="2.5" step="0.05" value="${v.speed}">
+        <span data-speedtxt>${Number(v.speed).toFixed(2)}</span></label>
+      <button class="btn small" data-sample title="Hear a sample">▶</button>
+      <button class="btn small" data-savevoice>Use this</button>
+      ${v.chosen ? `<button class="btn small" data-resetvoice title="Back to ${esc(v.default_voice)}, ${v.default_speed}">Standard</button>` : ""}
+      <button class="btn small" data-morevoices>Get another voice…</button>
+      <span data-available></span> ${busy}
+    </div>`;
+  }).join("");
+  if (Object.values(jobs).some(st => st.endsWith("%"))) setTimeout(async () => {   // a download running
+    try { S = await api("/api/state"); drawVoices(); } catch (e) { fail(e); }
+  }, 2000);
+}
+
+$("#setvoices").addEventListener("input", e => {
+  if ("speed" in e.target.dataset) $("[data-speedtxt]", e.target.closest(".voicerow")).textContent = Number(e.target.value).toFixed(2);
+});
+
+$("#setvoices").addEventListener("click", async e => {
+  const t = e.target, row = t.closest(".voicerow");
+  if (!row) return;
+  const lang = row.dataset.lang, voice = $("[data-voice]", row).value, speed = $("[data-speed]", row).value;
+  try {
+    if ("sample" in t.dataset) {
+      toast("Making a sample…");
+      if (playWhere() === "laptop") { await api("/api/voice-sample", { lang, voice, speed }); toast("Playing on the laptop"); }
+      else {
+        const r = await fetch(`/api/voice-sample?lang=${lang}&voice=${encodeURIComponent(voice)}&speed=${speed}`);
+        if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
+        await new Audio(URL.createObjectURL(await r.blob())).play();
+      }
+    } else if ("savevoice" in t.dataset) {
+      await api("/api/voice", { lang, voice, speed: parseFloat(speed) });
+      toast("Saved: the laptop is making the new speech in the background");
+      load();
+    } else if ("resetvoice" in t.dataset) {
+      const v = S.voices[lang];
+      await api("/api/voice", { lang, voice: v.default_voice, speed: v.default_speed });
+      toast("Back to the standard voice");
+      load();
+    } else if ("morevoices" in t.dataset) {
+      const box = $("[data-available]", row);
+      box.textContent = "fetching the list…";
+      const list = await api("/api/voices/available?lang=" + lang);
+      box.innerHTML = !list.length ? "no others for this language" :
+        `<select data-pick>${list.map(v => `<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.quality)}, ${v.size_mb} MB)</option>`).join("")}</select>
+         <button class="btn small" data-download>Download</button>`;
+    } else if ("download" in t.dataset) {
+      const name = $("[data-pick]", row).value;
+      await api("/api/voice/install", { name });
+      toast("Downloading " + name + "…");
+      S = await api("/api/state"); drawVoices();
+    }
+  } catch (err) { fail(err); }
+});
+
 $("#maxvol").oninput = e => { $("#maxvoltxt").textContent = Math.round(e.target.value * 100) + " %"; };
 
 $("#savesettings").onclick = async () => {

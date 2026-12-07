@@ -279,8 +279,8 @@ author and license with them, either as candidates to choose from or straight in
 
 Swedish, Finnish, British English and German. Which ones the globe offers is set on the
 grown-ups' page (Settings). German is there but switched off on an existing installation until
-you tick it. The German voice is Piper's `de_DE-thorsten-medium` (male: the German female voices
-are low quality); the letters have no Ü key, so German words starting with Ü don't come up.
+you tick it. The German voice is Piper's `de_DE-thorsten-medium` (others, such as `de_DE-kerstin-medium`, can
+be tried on the page under Settings, Voices); the letters have no Ü key, so German words starting with Ü don't come up.
 
 On the page, the Words tab shows how many words have a name in each language, and which
 language columns to show (pick the one you're filling in, and one to translate from).
@@ -303,13 +303,37 @@ are things like *lorry*, *digger* and *courgette*. To make it American:
 
 ### Adding a language
 
-1. **The words:** add a column to `words.csv` with the language code as its heading (e.g. `nl`),
-   and fill it in, in a spreadsheet program or on the grown-ups' page.
-2. **The language itself:** add a `Language` block to `arthurios/lang.py` (copy `EN`) with the
-   letter names, the numbers, the phrase ("{L} is for {word}!"), the colours, the names of the
-   games and the peekaboo lines, and add it to `LANGS`.
-3. Pick a Piper voice and add it to `install.sh`, and add a flag to `arthurios/flags.py` so it
-   shows in the language picker.
+Each language is one data file, `arthurios/languages/<code>.json`; no Python needed.
+
+1. **Copy a file** that works like the new language (`en.json` for a language without articles
+   before nouns, `sv.json` or `de.json` for one with them), name it after the language code
+   (e.g. `nl.json`), and translate it:
+   - `name` (said when switching to it), `order` (place in the picker), `flag`
+     (`nordic` with `background`/`cross` colours, `stripes` with a list of `colours` and
+     optionally `"vertical": true`, or `union_jack`);
+   - `voice` (a [Piper voice](https://huggingface.co/rhasspy/piper-voices/tree/main) name),
+     `voice_locales` (which voices the page offers) and `speed` (higher = slower);
+   - `words`: the `articles` the words in `words.csv` start with (`der`, `die`, `das`), the
+     article for a word written without one (`no_article`, Swedish "en"), whether a capital
+     letter makes a name (`capital_is_name`), whether the article is said in the phrase
+     (`say_article`), and a `help` line and an `example` for the page;
+   - `phrase`, e.g. `"{letter} is for {word}!"` (`{article}` too, if it's said);
+   - `letters` (how the voice should say each letter: check by ear, and use phonemes like
+     `"[[ ˈeɪ ]]"` where the voice gets one wrong), `numbers`, `slow` (texts said at another speed);
+   - `colours`: the plain form under `""` plus a form per article (`"der": "roter"`), and
+     `colour_phrase`, e.g. `"{a} {colour} {word}!"` with `a` mapping articles to "a"/"ein"/"eine";
+   - `idle_text`, `tiles` (the names of the games), `says` (peekaboo), `admin` (notes shown on
+     the screen for grown-ups).
+2. **The words:** add a column to `words.csv` with the code as its heading, and fill it in on the
+   grown-ups' page (Words: show just the new column and one to translate from) or in a
+   spreadsheet program.
+3. Run `sudo ./install.sh`: it downloads the voice and makes the speech. Then tick the language
+   under Settings on the page.
+
+The voice and speed of any language can also be changed on the page (Settings, Voices): ▶ plays
+a sample, **Get another voice…** downloads one from Piper's list, and **Use this** saves it to
+`settings.json`, which overrides the language file. The speech is then made again in the
+background (a few minutes).
 
 ## How it works
 
@@ -325,7 +349,7 @@ are things like *lorry*, *digger* and *courgette*. To make it American:
 - The grown-ups' page (`arthurios/admin.py`, `arthurios/admin_page/`) runs inside the app, as the
   child's account, using Python's own web server; its settings go to `/srv/arthurios/settings.json`.
 - Other settings are in `arthurios/config.py`; each can be overridden with an environment variable
-  (`ARTHURIOS_PICTURES`, `ARTHURIOS_SPEED`, `ARTHURIOS_ADMIN_PORT` and so on).
+  (`ARTHURIOS_PICTURES`, `ARTHURIOS_ADMIN_PORT` and so on).
 - Screenshots: `arthurios/screenshots.py`, saved to `/srv/arthurios/screenshots/`.
 - Log: `~/.cache/arthurios/app.log` in the child's home folder.
 - To restart the app: `sudo pkill -u arthuri -f "python -W ignore -m arthurios$"`.

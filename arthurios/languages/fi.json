@@ -1,0 +1,38 @@
+{
+  "code": "fi",
+  "order": 2,
+  "name": "Suomi!",
+  "flag": {"type": "nordic", "background": [255, 255, 255], "cross": [0, 47, 108]},
+  "voice": "fi_FI-harri-medium",
+  "voice_locales": ["fi_FI"],
+  "speed": 1.4,
+
+  "words": {"articles": [], "example": "e.g. juna"},
+  "phrase": "{letter} niin kuin {word}!",
+  "letters": {
+    "A": "Aa", "B": "Bee", "C": "See", "D": "Dee", "E": "Ee", "F": "Äf",
+    "G": "Gee", "H": "Hoo", "I": "Ii", "J": "Jii", "K": "Koo", "L": "Äl",
+    "M": "Äm", "N": "Än", "O": "Oo", "P": "Pee", "Q": "Kuu", "R": "Är",
+    "S": "Äs", "T": "Tee", "U": "Uu", "V": "Vee", "W": "Kaksois-vee", "X": "Äks",
+    "Y": "Yy", "Z": "Tset", "Å": "Ruotsalainen oo", "Ä": "Ää", "Ö": "Öö"
+  },
+  "numbers": {"1": "Yksi", "2": "Kaksi", "3": "Kolme", "4": "Neljä", "5": "Viisi",
+              "6": "Kuusi", "7": "Seitsemän", "8": "Kahdeksan", "9": "Yhdeksän"},
+
+  "colours": {"red": {"": "punainen"}, "yellow": {"": "keltainen"},
+              "blue": {"": "sininen"}, "green": {"": "vihreä"}},
+  "colour_phrase": "{colour} {word}!",
+
+  "idle_text": "Paina kirjainta!",
+  "tiles": {"abc": "Kirjaimet!", "dog": "Koira!", "cat": "Kissa!", "lion": "Leijona!",
+            "firefighter": "Palomies!", "builder": "Rakentaja!", "crown": "Kruunu!",
+            "bubbles": "Kuplat!", "police": "Poliisi!", "snow": "Lumi!", "leaves": "Lehdet!",
+            "peekaboo": "Kukkuu!", "paint": "Maalaa!", "xylophone": "Ksylofoni!", "colours": "Värit!"},
+  "says": {"peekaboo_hidden": "Missä sinä olet?", "peekaboo_found": "Kukkuu!"},
+  "admin": {"hidden": "Piilotettu  (Ctrl+Shift+Delete näyttää sen taas)",
+            "not_loaded": "Kuva on uusi: yritä hetken päästä uudelleen",
+            "no_name": "Sanalla ei ole nimeä tällä kielellä", "screenshot": "Kuvakaappaus tallennettu",
+            "hide_failed": "Kuvaa ei voitu piilottaa",
+            "page_scan": "Aikuisten sivu: skannaa puhelimella", "page_code": "Koodi",
+            "page_on": "Aikuisten sivu on auki", "page_close": "Ctrl+Shift+Insert sulkee"}
+}

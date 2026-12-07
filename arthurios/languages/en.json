@@ -1,0 +1,42 @@
+{
+  "code": "en",
+  "order": 3,
+  "name": "English!",
+  "flag": {"type": "union_jack"},
+  "voice": "en_GB-alba-medium",
+  "voice_locales": ["en_GB", "en_US"],
+  "speed": 1.25,
+  "notes": "British English. For American English, see the README (\"US English\").",
+
+  "words": {"articles": [], "example": "e.g. train"},
+  "phrase": "{letter} is for {word}!",
+  "letters": {
+    "A": "[[ ˈeɪ ]]", "B": "Bee", "C": "See", "D": "Dee", "E": "Ee", "F": "Ef",
+    "G": "Gee", "H": "Aitch", "I": "Eye", "J": "Jay", "K": "Kay", "L": "Ell",
+    "M": "Em", "N": "En", "O": "Oh", "P": "Pee", "Q": "Queue", "R": "Ar",
+    "S": "Ess", "T": "Tee", "U": "You", "V": "Vee", "W": "Double you", "X": "Ex",
+    "Y": "Why", "Z": "Zed", "Å": "Aw", "Ä": "Air", "Ö": "Er"
+  },
+  "letter_notes": {"A": "\"A\" before \"is\" is read as the word \"a\" (uh): phonemes instead",
+                   "F": "\"Eff\" is spelled out (E, F, F)"},
+  "numbers": {"1": "One", "2": "Two", "3": "Three", "4": "Four", "5": "Five",
+              "6": "Six", "7": "Seven", "8": "Eight", "9": "Nine"},
+
+  "colours": {"red": {"": "red"}, "yellow": {"": "yellow"}, "blue": {"": "blue"}, "green": {"": "green"}},
+  "colour_phrase": "{a} {colour} {word}!",
+  "a": {"": "a"},
+  "a_before_vowel": "an",
+
+  "idle_text": "Press a letter!",
+  "tiles": {"abc": "Letters!", "dog": "Dog!", "cat": "Cat!", "lion": "Lion!",
+            "firefighter": "Firefighter!", "builder": "Builder!", "crown": "Crown!",
+            "bubbles": "Bubbles!", "police": "Police!", "snow": "Snow!", "leaves": "Leaves!",
+            "peekaboo": "Peekaboo!", "paint": "Painting!", "xylophone": "Xylophone!", "colours": "Colours!"},
+  "says": {"peekaboo_hidden": "Where are you?", "peekaboo_found": "Peekaboo!"},
+  "admin": {"hidden": "Hidden  (Ctrl+Shift+Delete shows it again)",
+            "not_loaded": "That picture is new: try again in a moment",
+            "no_name": "The word has no name in this language", "screenshot": "Screenshot saved",
+            "hide_failed": "Could not hide the picture",
+            "page_scan": "Grown-ups' page: scan with your phone", "page_code": "Code",
+            "page_on": "Grown-ups' page is on", "page_close": "Ctrl+Shift+Insert closes it"}
+}

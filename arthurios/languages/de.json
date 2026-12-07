@@ -1,0 +1,50 @@
+{
+  "code": "de",
+  "order": 4,
+  "name": "Deutsch!",
+  "flag": {"type": "stripes", "colours": [[0, 0, 0], [221, 0, 0], [255, 206, 0]]},
+  "voice": "de_DE-thorsten-medium",
+  "voice_locales": ["de_DE"],
+  "speed": 1.3,
+  "notes": "There is no Ü key, so words starting with Ü don't come up.",
+
+  "words": {
+    "articles": ["der", "die", "das"],
+    "say_article": false,
+    "help": "Start with der/die/das (der Zug, die Kuh, das Auto); without one it's a name (Oma).",
+    "example": "e.g. der Zug, die Kuh, das Auto, Oma"
+  },
+  "phrase": "{letter} wie {word}!",
+  "letters": {
+    "A": "A", "B": "Beh", "C": "Zeh", "D": "Deh", "E": "Eh", "F": "Eff",
+    "G": "Geh", "H": "Hah", "I": "Ih", "J": "Jott", "K": "Kah", "L": "Ell",
+    "M": "Emm", "N": "Enn", "O": "Oh", "P": "Peh", "Q": "Kuh", "R": "Err",
+    "S": "Ess", "T": "Teh", "U": "Uh", "V": "Fau", "W": "Weh", "X": "Iks",
+    "Y": "Üpsilon", "Z": "Zett", "Å": "Oh", "Ä": "Äh", "Ö": "Öh"
+  },
+  "numbers": {"1": "Eins", "2": "Zwei", "3": "Drei", "4": "Vier", "5": "Fünf",
+              "6": "Sechs", "7": "Sieben", "8": "Acht", "9": "Neun"},
+
+  "colours": {
+    "red": {"": "rot", "der": "roter", "die": "rote", "das": "rotes"},
+    "yellow": {"": "gelb", "der": "gelber", "die": "gelbe", "das": "gelbes"},
+    "blue": {"": "blau", "der": "blauer", "die": "blaue", "das": "blaues"},
+    "green": {"": "grün", "der": "grüner", "die": "grüne", "das": "grünes"}
+  },
+  "colour_phrase": "{a} {colour} {word}!",
+  "colour_phrase_name": "{word}, {colour}!",
+  "a": {"der": "ein", "die": "eine", "das": "ein"},
+
+  "idle_text": "Drück einen Buchstaben!",
+  "tiles": {"abc": "Buchstaben!", "dog": "Hund!", "cat": "Katze!", "lion": "Löwe!",
+            "firefighter": "Feuerwehrmann!", "builder": "Bauarbeiter!", "crown": "Krone!",
+            "bubbles": "Seifenblasen!", "police": "Polizei!", "snow": "Schnee!", "leaves": "Blätter!",
+            "peekaboo": "Kuckuck!", "paint": "Malen!", "xylophone": "Xylofon!", "colours": "Farben!"},
+  "says": {"peekaboo_hidden": "Wo bist du?", "peekaboo_found": "Kuckuck!"},
+  "admin": {"hidden": "Ausgeblendet  (Strg+Umschalt+Entf zeigt es wieder)",
+            "not_loaded": "Das Bild ist neu: gleich noch einmal versuchen",
+            "no_name": "Das Wort hat keinen Namen in dieser Sprache", "screenshot": "Bildschirmfoto gespeichert",
+            "hide_failed": "Das Bild konnte nicht ausgeblendet werden",
+            "page_scan": "Elternseite: mit dem Handy scannen", "page_code": "Code",
+            "page_on": "Elternseite ist an", "page_close": "Strg+Umschalt+Einfg schließt sie"}
+}

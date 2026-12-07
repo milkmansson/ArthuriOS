@@ -18,7 +18,7 @@ from . import admin, brightness, config, content, flags, screenshots, settings, 
 from .camera import Camera
 from .camera_games import BubbleGame, FallingGame, MaskGame
 from .more_games import PaintGame, PeekabooGame, XylophoneGame
-from .lang import LANGS
+from .lang import LANGS, apply_voices
 from .colour_game import ColourGame
 from .letter_game import LetterGame
 from .ui import FONT, INK, WHITE, clamp01
@@ -135,6 +135,7 @@ class App:
         self.area_h = self.H - self.bar_h
         self.settings = settings.load()
         config.VOLUME_MAX = self.settings["max_volume"]
+        apply_voices(self.settings["voices"])
         self.langs = self.settings["languages"]          # the languages the globe offers
         self.sounds = sounds if sounds is not None else Sounds()
         self.camera = camera if camera is not None else Camera()
@@ -429,6 +430,7 @@ class App:
         self.settings = settings.load()
         config.VOLUME_MAX = self.settings["max_volume"]
         volume.clamp_to_max()
+        apply_voices(self.settings["voices"])
         self.langs = self.settings["languages"]
         self.pictures = content.load(self.pictures_root)
         self.hidden = content.hidden_pictures(self.pictures_root)
@@ -481,6 +483,8 @@ class App:
         """Called every frame: requests from tools/admin-on.sh, Done on the page, idle timeout."""
         while not self.admin.to_say.empty():          # ▶ pressed on the page
             self.sounds.speak(*self.admin.to_say.get())
+        while not self.admin.to_play.empty():         # a voice sample from the page
+            self.sounds.play(self.admin.to_play.get())
         while not self.admin.to_show.empty():         # a picture tapped on the page
             self.show_from_page(*self.admin.to_show.get(), now)
         if self.admin.want_screenshot.is_set():       # "Take a screenshot" on the page

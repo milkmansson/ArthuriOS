@@ -27,7 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
 
-from . import config, content, remove, screenshots, settings, tts
+from . import config, content, remove, screenshots, settings, tts, voices
 from .lang import COLOURS, LANGS
 
 PAGE_DIR = Path(__file__).resolve().parent / "admin_page"
@@ -73,6 +73,7 @@ class Admin:
         self.thumbs = {}
         self.want_screenshot = threading.Event()   # "Take a screenshot" on the page
         self.to_say = queue.Queue()        # (language, text) for the app to say out loud
+        self.to_play = queue.Queue()       # wav files to play on the laptop (voice samples)
         self.to_show = queue.Queue()       # (picture path, word id): tapped on the page, shown on the laptop
         self.sessions = self.load_sessions()   # sha256(login cookie) -> last used (epoch seconds)
         self.sessions_saved = 0.0
@@ -291,6 +292,8 @@ class Admin:
             "games": [{"key": g, "name": LANGS["en"].tiles.get(g, g).rstrip("!"), "on": g in st["games"]}
                       for g in settings.GAMES],
             "max_volume": st["max_volume"],
+            "voices": self.voice_state(),
+            "lang_info": {c: {"help": L.word_help, "example": L.example} for c, L in LANGS.items()},
         }
 
     def thumbnail(self, rel: str, width: int) -> bytes:
@@ -320,6 +323,58 @@ class Admin:
             with self.tts_lock:              # one voice in memory at a time
                 tts.synthesize([(lang, text)])
         return f.read_bytes()
+
+    # ---------- voices ----------
+
+    def voice_state(self) -> dict:
+        st = settings.load()["voices"]
+        return {code: {"voice": L.voice, "speed": L.speed, "default_voice": L.default_voice,
+                       "default_speed": L.default_speed, "chosen": code in st,
+                       "installed": voices.installed(L.voice_locales or [L.voice.split("-")[0]])}
+                for code, L in LANGS.items()} | {"_jobs": dict(voices.jobs)}
+
+    def sample_text(self, lang: str) -> str:
+        """What a voice sample says: the language's name, a letter phrase and a number."""
+        L = LANGS[lang]
+        _, words = content.read_words(self.root)
+        for wid in ("bus", "banana", "ball", "bear"):
+            w = content.parse_word(lang, words.get(wid, {}).get(lang, ""))
+            if w:
+                return f"{L.name} {L.phrase(w.letter, w.word, w.article)} {L.count_text(3)}"
+        return f"{L.name} {L.idle_text}"
+
+    def voice_sample(self, lang: str, voice: str, speed: float) -> Path:
+        """A wav of `voice` saying the sample at `speed` (made in this process, then cached)."""
+        if lang not in LANGS or voice not in voices.installed():
+            raise ValueError("that voice isn't installed")
+        speed = min(2.5, max(0.6, float(speed)))
+        text = self.sample_text(lang)
+        f = config.TTS_CACHE / f"sample-{voice}-{speed:.2f}-{hashlib.sha1(text.encode()).hexdigest()[:10]}.wav"
+        if not f.exists():
+            import wave
+            from piper import PiperVoice, SynthesisConfig
+            with self.tts_lock:
+                v = PiperVoice.load(str(config.VOICES / f"{voice}.onnx"))
+                tmp = f.with_suffix(".tmp")
+                with wave.open(str(tmp), "wb") as w:
+                    v.synthesize_wav(text, w, syn_config=SynthesisConfig(length_scale=speed))
+                del v
+                tmp.replace(f)
+        return f
+
+    def set_voice(self, lang: str, voice: str, speed) -> dict:
+        if lang not in LANGS:
+            raise ValueError("no such language")
+        if voice not in voices.installed():
+            raise ValueError("that voice isn't installed")
+        with self.lock:
+            st = settings.load()
+            st["voices"][lang] = {"voice": voice, "speed": float(speed)}
+            if voice == LANGS[lang].default_voice and abs(float(speed) - LANGS[lang].default_speed) < 0.01:
+                st["voices"].pop(lang)                 # back to the language file's own
+            out = settings.save(st)
+            self.touch()
+        return out["voices"].get(lang, {})
 
     def say_on_laptop(self, lang: str, text: str):
         """Makes the speech if needed; the app then plays it through the laptop's speakers."""
@@ -545,7 +600,7 @@ class Admin:
 
     def save_settings(self, data: dict) -> dict:
         with self.lock:
-            out = settings.save(data)
+            out = settings.save({**settings.load(), **data})     # keeps what the page didn't send
             self.touch()
         return out
 
@@ -638,6 +693,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, self.admin.thumbnail(q["p"], min(1280, int(q.get("w", 240)))), "image/jpeg")
             if path == "/api/say":
                 return self.send(200, self.admin.speech(q.get("lang", ""), q.get("text", "")), "audio/wav")
+            if path == "/api/voice-sample":
+                f = self.admin.voice_sample(q.get("lang", ""), q.get("voice", ""), q.get("speed", 1))
+                return self.send(200, f.read_bytes(), "audio/wav")
+            if path == "/api/voices/available":
+                L = LANGS[q["lang"]]
+                return self.send(200, voices.available(L.voice_locales or [L.voice.split("-")[0]]))
             if path == "/shot":
                 f = screenshots.path(q.get("n", ""))
                 headers = {"Content-Disposition": f'attachment; filename="{f.name}"'} if q.get("dl") else None
@@ -683,6 +744,16 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/move":
                 a.check(d["path"], d.get("v"))
                 return self.send(200, {"path": a.move(d["path"], d["word"])})
+            if path == "/api/voice-sample":
+                f = a.voice_sample(str(d.get("lang", "")), str(d.get("voice", "")), d.get("speed", 1))
+                a.to_play.put(f)
+                return self.send(200, {"ok": True})
+            if path == "/api/voice":
+                return self.send(200, a.set_voice(str(d.get("lang", "")), str(d.get("voice", "")),
+                                                  d.get("speed", 1)))
+            if path == "/api/voice/install":
+                voices.start_download(str(d.get("name", "")))
+                return self.send(200, {"ok": True})
             if path == "/api/show":
                 a.picture_path(d["path"])
                 a.to_show.put((content.nfc(d["path"]), str(d.get("word", ""))))

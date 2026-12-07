@@ -26,9 +26,8 @@ ARCHIVE = _path("ARTHURIOS_ARCHIVE", "/srv/arthurios/archive")
 # Saved speech files, so text-to-speech only has to run once per phrase.
 TTS_CACHE = _path("ARTHURIOS_SPEECH_CACHE", "/var/cache/arthurios/speech")
 
-# The Piper voices (see lang.py). SPEED is Swedish and Finnish; higher = slower.
+# The Piper voices (each language file names its voice and speed; the page can change them).
 VOICES = _path("ARTHURIOS_VOICES", "/opt/arthurios/voices")
-SPEED = float(os.environ.get("ARTHURIOS_SPEED", "1.4"))   # higher = slower
 
 # Picture folders not used for counting (three grannies would be odd).
 NUMBER_EXCLUDE = {"family", "familj", "familjen", "perhe"}

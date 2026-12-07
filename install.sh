@@ -16,13 +16,12 @@ if [ ! -x /opt/arthurios/venv/bin/python ]; then
     sudo -u "$OWNER" python3 -m venv /opt/arthurios/venv
 fi
 sudo -u "$OWNER" /opt/arthurios/venv/bin/python -m pip install -q -r "$REPO/requirements.txt"
-install -d -o "$OWNER" -g "$OWNER" /opt/arthurios/voices
-for f in sv_SE-alma-medium.onnx sv_SE-alma-medium.onnx.json fi_FI-harri-medium.onnx fi_FI-harri-medium.onnx.json \
-         en_GB-alba-medium.onnx en_GB-alba-medium.onnx.json \
-         de_DE-thorsten-medium.onnx de_DE-thorsten-medium.onnx.json; do
-    [ -f "/opt/arthurios/voices/$f" ] || sudo -u "$OWNER" curl -sSL -o "/opt/arthurios/voices/$f" \
-        "https://huggingface.co/rhasspy/piper-voices/resolve/main/$(echo "$f" | cut -c1-2)/$(echo "$f" | cut -d- -f1)/$(echo "$f" | cut -d- -f2)/medium/$f"
-done
+# The voices the language files (and settings.json) use. The grown-ups' page can download other
+# voices too, so the child's group may write here.
+install -d -o "$OWNER" -g "$CHILD" -m 2775 /opt/arthurios/voices
+chgrp "$CHILD" /opt/arthurios/voices/* 2>/dev/null || true
+chmod g+w /opt/arthurios/voices/* 2>/dev/null || true
+(cd /opt/arthurios/app && sudo -u "$OWNER" -g "$CHILD" /opt/arthurios/venv/bin/python -m arthurios.voices)
 
 # Face tracking for the camera games (MediaPipe)
 install -d -o "$OWNER" -g "$OWNER" /opt/arthurios/models

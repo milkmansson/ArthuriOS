@@ -2,12 +2,16 @@
 
   {"languages": ["sv", "fi", "en"],      the languages offered by the globe (in this order)
    "games": ["abc", "colours", ...],     the games in the icon row (in this order)
-   "max_volume": 1.0}                    the volume keys go no higher than this (0.2-1.0)
+   "max_volume": 1.0,                    the volume keys go no higher than this (0.2-1.0)
+   "voices": {"de": {"voice": "de_DE-thorsten-medium", "speed": 1.3}}}
+                                         a voice and speed per language, instead of the
+                                         language file's (speed: higher = slower, 0.6-2.5)
 
 Anything missing falls back to the defaults below.
 """
 
 import json
+import re
 import sys
 
 from . import config
@@ -18,7 +22,10 @@ GAMES = ["abc", "colours", "dog", "cat", "lion", "firefighter", "police", "build
 
 
 def defaults() -> dict:
-    return {"languages": list(LANGS), "games": list(GAMES), "max_volume": config.VOLUME_MAX}
+    return {"languages": list(LANGS), "games": list(GAMES), "max_volume": config.VOLUME_MAX, "voices": {}}
+
+
+VOICE_NAME = re.compile(r"^[a-z]{2,3}_[A-Z]{2}-[A-Za-z0-9_]+-(x_low|low|medium|high)$")
 
 
 def clean(data: dict) -> dict:
@@ -32,6 +39,19 @@ def clean(data: dict) -> dict:
         out["max_volume"] = min(1.0, max(0.2, float(data.get("max_volume", out["max_volume"]))))
     except (TypeError, ValueError):
         pass
+    voices = data.get("voices") if isinstance(data.get("voices"), dict) else {}
+    for code, v in voices.items():
+        if code not in LANGS or not isinstance(v, dict):
+            continue
+        entry = {}
+        if VOICE_NAME.match(str(v.get("voice", ""))):
+            entry["voice"] = v["voice"]
+        try:
+            entry["speed"] = round(min(2.5, max(0.6, float(v["speed"]))), 2)
+        except (KeyError, TypeError, ValueError):
+            pass
+        if entry:
+            out["voices"][code] = entry
     return out
 
 

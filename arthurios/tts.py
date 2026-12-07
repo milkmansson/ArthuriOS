@@ -12,7 +12,7 @@ import wave
 from pathlib import Path
 
 from . import config, content
-from .lang import LANGS
+from .lang import LANGS, apply_voices
 
 
 def cache_file(lang: str, text: str) -> Path:
@@ -61,6 +61,8 @@ def start_background(pairs) -> subprocess.Popen | None:
 
 
 def main():
+    from . import settings
+    apply_voices(settings.load().get("voices"))      # the voices chosen on the grown-ups' page
     pictures = content.load(config.PICTURES)
     colours = content.load_colours(config.PICTURES, pictures)
     n = synthesize(content.all_phrases(pictures, colours))

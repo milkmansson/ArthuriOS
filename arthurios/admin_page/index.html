@@ -66,6 +66,9 @@
   #unnamed .names input { width:100%; font-size:1rem; padding:.3rem; }
   #unnamed .names .hint { grid-column:1/-1; font-size:.75rem; color:#777; }
   #unnamed details.more { grid-column:1/-1; }
+  .voicerow { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; padding:.45rem 0; border-bottom:1px solid var(--line); }
+  .voicerow b { min-width:5.5rem; }
+  .voicerow input[type=range] { width:9rem; }
   #unnamed details.more .names { margin-top:.3rem; }
   td.thumb img { width:3.5rem; height:2.6rem; object-fit:cover; border-radius:.25rem; display:block; }
   .swatch { width:.9rem; height:.9rem; border-radius:.2rem; display:inline-block; border:1px solid #0002; }
@@ -137,8 +140,7 @@
     <section id="words" class="hidden">
       <div class="help">
         One row per word, one column per language. Changes are saved when you leave a box.
-        Swedish "ett" words start with <b>ett</b> (ett lejon); a capital letter makes a name
-        (Mormor). Empty = not used in that language. For a translator: download the list,
+        <span id="wordhelp"></span> Empty = not used in that language. For a translator: download the list,
         fill in a column in any spreadsheet program, and upload it again (saved as CSV, UTF-8).
       </div>
       <p>
@@ -169,6 +171,12 @@
         <span id="maxvoltxt"></span>
       </fieldset>
       <button class="btn" id="savesettings">Save settings</button>
+      <fieldset><legend>Voices</legend>
+        <p class="muted small">The voice and speed for each language (higher speed number = slower).
+          ▶ plays a sample. After a change, the laptop makes the speech again for that language in the
+          background: a few minutes, and words not made yet are silent until then.</p>
+        <div id="setvoices"></div>
+      </fieldset>
       <p class="muted small">Changes (settings, pictures, words) show on the laptop a moment after you
         make them; there's no need to press <b>Done</b> in between. Done just switches the page off.</p>
     </section>

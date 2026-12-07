@@ -2,9 +2,7 @@
 
 import pygame
 
-# language code -> flag
-FLAG_FOR = {"sv": "se", "fi": "fi", "en": "gb", "de": "de"}
-
+from .lang import LANGS
 
 def _nordic(surf, bg, cross, inner=None):
     w, h = surf.get_size()
@@ -29,20 +27,28 @@ def _union_jack(surf):
     pygame.draw.rect(surf, red, (0, h // 2 - t // 2, w, t))
 
 
+def _stripes(surf, colours, vertical=False):
+    w, h = surf.get_size()
+    n = len(colours)
+    for i, c in enumerate(colours):
+        if vertical:
+            pygame.draw.rect(surf, c, (i * w // n, 0, w - i * w // n, h))
+        else:
+            pygame.draw.rect(surf, c, (0, i * h // n, w, h - i * h // n))
+
+
 def flag(code, size):
-    """The flag for a language code, as a surface of the given (width, height)."""
+    """The flag for a language (its "flag" in the language file), as a surface of (width, height).
+    Kinds: nordic (background, cross), stripes (colours, vertical), union_jack."""
     s = pygame.Surface(size)
-    kind = FLAG_FOR.get(code, code)
-    if kind == "se":
-        _nordic(s, (0, 106, 167), (254, 204, 0))
-    elif kind == "fi":
-        _nordic(s, (255, 255, 255), (0, 47, 108))
-    elif kind == "gb":
+    spec = LANGS[code].flag if code in LANGS else {}
+    kind = spec.get("type")
+    if kind == "nordic":
+        _nordic(s, spec["background"], spec["cross"])
+    elif kind == "stripes":
+        _stripes(s, spec["colours"], spec.get("vertical", False))
+    elif kind == "union_jack":
         _union_jack(s)
-    elif kind == "de":
-        w, h = size
-        for i, c in enumerate([(0, 0, 0), (221, 0, 0), (255, 206, 0)]):
-            pygame.draw.rect(s, c, (0, i * h // 3, w, h - i * h // 3))
     else:
         s.fill((200, 200, 200))
     return s

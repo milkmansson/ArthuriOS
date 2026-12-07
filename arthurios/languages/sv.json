@@ -1,0 +1,50 @@
+{
+  "code": "sv",
+  "order": 1,
+  "name": "Svenska!",
+  "flag": {"type": "nordic", "background": [0, 106, 167], "cross": [254, 204, 0]},
+  "voice": "sv_SE-alma-medium",
+  "voice_locales": ["sv_SE"],
+  "speed": 1.4,
+
+  "words": {
+    "articles": ["en", "ett"],
+    "no_article": "en",
+    "capital_is_name": true,
+    "help": "\"ett\" words start with \"ett \" (ett lejon). A capital letter makes a name (Mormor).",
+    "example": "e.g. tåg, ett lejon, Mormor"
+  },
+  "phrase": "{letter} som {article} {word}!",
+  "letters": {
+    "A": "A", "B": "Be", "C": "Se", "D": "Dé", "E": "E", "F": "Eff",
+    "G": "Ge", "H": "Hå", "I": "I", "J": "Ji", "K": "Kå", "L": "Ell",
+    "M": "Emm", "N": "Enn", "O": "O", "P": "Pe", "Q": "Ku", "R": "Ärr",
+    "S": "Ess", "T": "Te", "U": "U", "V": "Ve", "W": "Dubbelve", "X": "Ex",
+    "Y": "Y", "Z": "Säta", "Å": "Å", "Ä": "Ä", "Ö": "Ö"
+  },
+  "letter_notes": {"D": "\"De\" is read as \"dom\""},
+  "numbers": {"1": "Ett", "2": "Två", "3": "Tre", "4": "Fyra", "5": "Fem",
+              "6": "Sex", "7": "[[ ʂˈʉː ]]", "8": "Åtta", "9": "Nio"},
+  "slow": {"[[ ʂˈʉː ]]": 1.8},
+  "notes": "The voice says \"sju\" (seven) unclearly; phonemes with ʂ instead (chosen by the family).",
+
+  "colours": {
+    "red": {"": "röd", "ett": "rött"}, "yellow": {"": "gul", "ett": "gult"},
+    "blue": {"": "blå", "ett": "blått"}, "green": {"": "grön", "ett": "grönt"}
+  },
+  "colour_phrase": "{a} {colour} {word}!",
+  "a": {"": "en", "en": "en", "ett": "ett"},
+
+  "idle_text": "Tryck på en bokstav!",
+  "tiles": {"abc": "Bokstäver!", "dog": "Hund!", "cat": "Katt!", "lion": "Lejon!",
+            "firefighter": "Brandman!", "builder": "Byggarbetare!", "crown": "Krona!",
+            "bubbles": "Bubblor!", "police": "Polis!", "snow": "Snö!", "leaves": "Löv!",
+            "peekaboo": "Tittut!", "paint": "Måla!", "xylophone": "Xylofon!", "colours": "Färger!"},
+  "says": {"peekaboo_hidden": "Var är du?", "peekaboo_found": "Tittut!"},
+  "admin": {"hidden": "Dold  (Ctrl+Shift+Delete visar den igen)",
+            "not_loaded": "Bilden är ny: försök igen om en stund",
+            "no_name": "Ordet har inget namn på det här språket", "screenshot": "Skärmbild sparad",
+            "hide_failed": "Kunde inte dölja bilden",
+            "page_scan": "Vuxensidan: skanna med mobilen", "page_code": "Kod",
+            "page_on": "Vuxensidan är på", "page_close": "Ctrl+Shift+Insert stänger"}
+}

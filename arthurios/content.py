@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import config
-from .lang import ALPHABET, COLOURS, LANGS, NUMBERS
+from .lang import ALPHABET, COLOURS, LANGS, NUMBERS, all_articles
 
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"}
 SOUND_EXT = (".ogg", ".mp3", ".wav", ".flac")
@@ -115,30 +115,23 @@ def _clean(text: str) -> str:
 
 
 def parse_word(lang: str, text: str):
-    """The text in a words.csv cell -> Word, or None if it can't be shown."""
+    """The text in a words.csv cell -> Word, or None if it can't be shown. How a language writes
+    its words (articles, names) is in its language file."""
     text = _clean(text)
-    if not text:
+    if not text or lang not in LANGS:
         return None
-    word = Word(text, "")
-    if lang == "sv":
-        lower = text.lower()
-        word = Word(text, "" if text[0].isupper() else "en")
-        for art in ("en", "ett"):
-            if lower.startswith(art + " ") and len(text) > len(art) + 1:
-                word = Word(text[len(art) + 1:].strip(), art)
-    elif lang == "de":
-        # "der Apfel", "die Banane", "das Auto"; no article = a name ("Papa")
-        lower = text.lower()
-        for art in ("der", "die", "das"):
-            if lower.startswith(art + " ") and len(text) > len(art) + 1:
-                word = Word(text[len(art) + 1:].strip(), art)
+    word, article = LANGS[lang].parse(text)
+    word = Word(word, article)
     return word if word.letter in ALPHABET else None
 
 
 def make_id(text: str) -> str:
     """A word's id (its folder name) from its name: "ett lejon" -> "lejon", "fire engine" -> "fire-engine"."""
     text = _clean(text).lower()
-    text = re.sub(r"^(en|ett|der|die|das) ", "", text)
+    for art in sorted(all_articles(), key=len, reverse=True):     # "ett lejon" -> "lejon"
+        if text.startswith(art + " "):
+            text = text[len(art) + 1:]
+            break
     text = re.sub(r"[/\\\0]", "", text)
     return re.sub(r"\s+", "-", text).strip(".-")
 
