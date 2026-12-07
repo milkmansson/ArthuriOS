@@ -31,7 +31,11 @@
     "red": {"": "rot", "der": "roter", "die": "rote", "das": "rotes"},
     "yellow": {"": "gelb", "der": "gelber", "die": "gelbe", "das": "gelbes"},
     "blue": {"": "blau", "der": "blauer", "die": "blaue", "das": "blaues"},
-    "green": {"": "grün", "der": "grüner", "die": "grüne", "das": "grünes"}
+    "green": {"": "grün", "der": "grüner", "die": "grüne", "das": "grünes"},
+    "orange": {"": "orange"}, "purple": {"": "lila"},
+    "brown": {"": "braun", "der": "brauner", "die": "braune", "das": "braunes"},
+    "black": {"": "schwarz", "der": "schwarzer", "die": "schwarze", "das": "schwarzes"},
+    "white": {"": "weiß", "der": "weißer", "die": "weiße", "das": "weißes"}
   },
   "colour_phrase": "{a} {colour} {word}!",
   "colour_phrase_name": "{word}, {colour}!",

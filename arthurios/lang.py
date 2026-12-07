@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ"
-COLOURS = ["red", "yellow", "blue", "green"]     # the colours game, in this order
+COLOURS = ["red", "yellow", "blue", "green", "orange", "purple", "brown", "black", "white"]  # the colours game, in this order
 NUMBERS = "123456789"
 LANG_DIR = Path(__file__).resolve().parent / "languages"
 

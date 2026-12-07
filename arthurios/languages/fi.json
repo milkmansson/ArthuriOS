@@ -22,7 +22,9 @@
                "16": "Kuusitoista", "17": "Seitsemäntoista", "18": "Kahdeksantoista", "19": "Yhdeksäntoista", "20": "Kaksikymmentä"},
 
   "colours": {"red": {"": "punainen"}, "yellow": {"": "keltainen"},
-              "blue": {"": "sininen"}, "green": {"": "vihreä"}},
+              "blue": {"": "sininen"}, "green": {"": "vihreä"},
+              "orange": {"": "oranssi"}, "purple": {"": "violetti"}, "brown": {"": "ruskea"},
+              "black": {"": "musta"}, "white": {"": "valkoinen"}},
   "colour_phrase": "{colour} {word}!",
 
   "idle_text": "Paina kirjainta!",

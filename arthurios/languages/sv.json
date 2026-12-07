@@ -32,7 +32,9 @@
 
   "colours": {
     "red": {"": "röd", "ett": "rött"}, "yellow": {"": "gul", "ett": "gult"},
-    "blue": {"": "blå", "ett": "blått"}, "green": {"": "grön", "ett": "grönt"}
+    "blue": {"": "blå", "ett": "blått"}, "green": {"": "grön", "ett": "grönt"},
+    "orange": {"": "orange"}, "purple": {"": "lila"}, "brown": {"": "brun", "ett": "brunt"},
+    "black": {"": "svart"}, "white": {"": "vit", "ett": "vitt"}
   },
   "colour_phrase": "{a} {colour} {word}!",
   "a": {"": "en", "en": "en", "ett": "ett"},

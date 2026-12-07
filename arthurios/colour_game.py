@@ -1,7 +1,8 @@
 """The colours game: press space and the next colour comes up as a big blob of paint
 ("Red!"), then a picture of something that colour ("A red fire engine!").
 
-Keys:  space/enter/click = the next colour (red, yellow, blue, green, red ...),
+Keys:  space/enter/click = the next colour (red, yellow, blue, green, orange ... and round again;
+                                   only the colours that have pictures, unless none has),
        up/down arrows = step through all the colour pictures in order (for checking them).
 The pictures for each colour are set in pictures.csv in the picture folder (the colour column).
 """
@@ -16,12 +17,21 @@ from .lang import COLOURS
 from .letter_game import LetterGame
 from .ui import INK, IDLE_BG
 
-RGB = {"red": (222, 41, 41), "yellow": (250, 200, 20), "blue": (36, 96, 220), "green": (40, 165, 60)}
-BG = {"red": (253, 228, 226), "yellow": (255, 247, 210), "blue": (224, 234, 253), "green": (225, 245, 226)}
+RGB = {"red": (222, 41, 41), "yellow": (250, 200, 20), "blue": (36, 96, 220), "green": (40, 165, 60),
+       "orange": (245, 130, 30), "purple": (140, 60, 200), "brown": (140, 90, 50),
+       "black": (35, 35, 35), "white": (255, 255, 255)}
+BG = {"red": (253, 228, 226), "yellow": (255, 247, 210), "blue": (224, 234, 253), "green": (225, 245, 226),
+      "orange": (255, 236, 218), "purple": (240, 228, 250), "brown": (240, 230, 220),
+      "black": (228, 228, 228), "white": (196, 208, 222)}       # white paint needs a darker page
+TEXT = {"white": (95, 105, 120)}                                  # names written in a colour (default: darker)
 
 
 def darker(rgb, f=0.75):
     return tuple(int(c * f) for c in rgb)
+
+
+def ink(colour, f=0.75):
+    return TEXT.get(colour) or darker(RGB[colour], f)
 
 
 def blob(size, rgb, seed):
@@ -44,6 +54,11 @@ def blob(size, rgb, seed):
     shine = pygame.Surface((size, size), pygame.SRCALPHA)
     pygame.draw.ellipse(shine, (255, 255, 255, 90), (c - r * 0.55, c - r * 0.6, r * 0.5, r * 0.32))
     s.blit(shine, (0, 0))
+    if sum(rgb) > 600:                   # white paint: a grey edge, or it vanishes on a light page
+        for part in pygame.mask.from_surface(s).connected_components():
+            edge = part.outline(2)
+            if len(edge) > 2:
+                pygame.draw.lines(s, (150, 160, 175), True, edge, max(2, size // 120))
     return s
 
 
@@ -67,7 +82,8 @@ class ColourGame(LetterGame):
 
     def random_letter(self):
         """Space doesn't pick at random here: it goes round the colours in order."""
-        colour = COLOURS[self.next_colour % len(COLOURS)]
+        have = [c for c in COLOURS if self.items.get(c)] or COLOURS
+        colour = have[self.next_colour % len(have)]
         self.next_colour += 1
         return colour
 
@@ -95,7 +111,7 @@ class ColourGame(LetterGame):
             size = int(self.H * 0.62)
             b = blob(size, RGB[colour], COLOURS.index(colour))
             name = self.shell.L.colour_word(colour)
-            text = self.font_idle.render(name[0].upper() + name[1:], True, darker(RGB[colour]))
+            text = self.font_idle.render(name[0].upper() + name[1:], True, ink(colour))
             surf = pygame.Surface((max(size, text.get_width()), size + text.get_height()), pygame.SRCALPHA)
             surf.blit(b, ((surf.get_width() - size) // 2, 0))
             surf.blit(text, text.get_rect(midtop=(surf.get_width() / 2, size * 0.92)))
@@ -104,7 +120,7 @@ class ColourGame(LetterGame):
 
     def render_word(self, item):
         adj = self.shell.L.colour_word(item.colour, item.word.article)
-        first = self.font_word.render(adj + " ", True, darker(RGB[item.colour], 0.9))
+        first = self.font_word.render(adj + " ", True, ink(item.colour, 0.9))
         rest = self.font_word.render(item.word.word, True, INK)
         surf = pygame.Surface((first.get_width() + rest.get_width(),
                                max(first.get_height(), rest.get_height())), pygame.SRCALPHA)
@@ -123,18 +139,20 @@ class ColourGame(LetterGame):
         W, H = self.W, self.H
         text = self.font_idle.render(self.shell.L.tiles["colours"], True, INK)
         screen.blit(text, text.get_rect(center=(W / 2, H * 0.30)))
-        size = int(H * 0.2)
-        for i, c in enumerate(COLOURS):
-            if "idle" not in self.glyph_surfs:
-                self.glyph_surfs["idle"] = [blob(size, RGB[k], j) for j, k in enumerate(COLOURS)]
-            b = self.glyph_surfs["idle"][i]
-            x = W / 2 + (i - 1.5) * size * 1.15
+        shown = [c for c in COLOURS if self.items.get(c)] or COLOURS
+        n = len(shown)
+        size = int(min(H * 0.2, W * 0.92 / (n * 1.1)))
+        if self.glyph_surfs.get("idle", (None,))[0] != shown:
+            self.glyph_surfs["idle"] = (shown, [blob(size, RGB[k], COLOURS.index(k)) for k in shown])
+        for i, c in enumerate(shown):
+            b = self.glyph_surfs["idle"][1][i]
+            x = W / 2 + (i - (n - 1) / 2) * size * 1.1
             y = H * 0.62 + math.sin(now * 2.5 + i * 0.9) * H * 0.02
             screen.blit(b, b.get_rect(center=(x, y)))
 
     def icon(self, size):
         s = pygame.Surface((size, size), pygame.SRCALPHA)
-        for i, c in enumerate(COLOURS):
+        for i, c in enumerate(COLOURS[:4]):
             x = size * (0.32 + 0.36 * (i % 2))
             y = size * (0.32 + 0.36 * (i // 2))
             pygame.draw.circle(s, darker(RGB[c], 0.8), (x, y + size * 0.02), size * 0.2)

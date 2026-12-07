@@ -24,7 +24,9 @@
   "counting": {"10": "Ten", "11": "Eleven", "12": "Twelve", "13": "Thirteen", "14": "Fourteen", "15": "Fifteen",
                "16": "Sixteen", "17": "Seventeen", "18": "Eighteen", "19": "Nineteen", "20": "Twenty"},
 
-  "colours": {"red": {"": "red"}, "yellow": {"": "yellow"}, "blue": {"": "blue"}, "green": {"": "green"}},
+  "colours": {"red": {"": "red"}, "yellow": {"": "yellow"}, "blue": {"": "blue"}, "green": {"": "green"},
+              "orange": {"": "orange"}, "purple": {"": "purple"}, "brown": {"": "brown"},
+              "black": {"": "black"}, "white": {"": "white"}},
   "colour_phrase": "{a} {colour} {word}!",
   "a": {"": "a"},
   "a_before_vowel": "an",

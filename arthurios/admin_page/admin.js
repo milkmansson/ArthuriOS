@@ -3,7 +3,8 @@
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const SWATCH = { red: "#de2929", yellow: "#fac814", blue: "#2460dc", green: "#28a53c" };
+const SWATCH = { red: "#de2929", yellow: "#fac814", blue: "#2460dc", green: "#28a53c", orange: "#f5821e",
+  purple: "#8c3cc8", brown: "#8c5a32", black: "#232323", white: "#ffffff" };
 let S = null;                    // the state from /api/state
 const openNodes = new Set();     // which tree nodes are open, kept across redraws
 
@@ -644,18 +645,31 @@ function drawWords() {
   const val = ({ cat, w }) => wordSort.col === "id" ? w.id : wordSort.col === "cat" ? cat + "/" + w.id
     : (w.names[wordSort.col] || "").replace(/^(der|die|das|en|ett|a|an|the)\s+/i, "");
   rows = [...rows].sort((a, b) => {
+    if (wordSort.col === "n") return ((picCount(a.w).shown - picCount(b.w).shown) || a.w.id.localeCompare(b.w.id)) * wordSort.dir;
     const x = val(a), y = val(b);
     if (!x !== !y) return x ? -1 : 1;
     return x.localeCompare(y, undefined, { sensitivity: "base" }) * wordSort.dir;
   });
   const head = (col, text) => `<th data-sort="${col}" title="Sort by this column">${text}
     <span class="arrow">${wordSort.col === col ? (wordSort.dir > 0 ? "▲" : "▼") : "↕"}</span></th>`;
-  $("#wordtable").innerHTML = `<thead><tr><th></th>${head("id", "Word")}${head("cat", "Category")}${langs.map(l => head(l.code, esc(l.name))).join("")}</tr></thead><tbody>` +
-    rows.map(({ cat, w }) => `<tr><td class="thumb">${w.pictures[0] ? `<img loading="lazy" src="${imgUrl(w.pictures[0].path, 120)}" alt="">` : ""}</td><td>${esc(w.id)}</td><td class="muted">${esc(cat)}</td>${langs.map(l => `
+  $("#wordtable").innerHTML = `<thead><tr><th></th>${head("id", "Word")}${head("n", "Pictures")}${head("cat", "Category")}${langs.map(l => head(l.code, esc(l.name))).join("")}</tr></thead><tbody>` +
+    rows.map(({ cat, w }) => `<tr><td class="thumb">${w.pictures[0] ? `<img loading="lazy" src="${imgUrl(w.pictures[0].path, 120)}" alt="">` : ""}</td><td>${esc(w.id)}</td>${countCell(w)}<td class="muted">${esc(cat)}</td>${langs.map(l => `
       <td><div class="cell"><input data-id="${esc(w.id)}" data-lang="${l.code}" value="${esc(w.names[l.code] || "")}"
         class="${w.ok[l.code] ? "" : "missing"}"><button title="Play" data-say="${l.code}" data-id="${esc(w.id)}">▶</button></div></td>`).join("")}</tr>`).join("") + "</tbody>";
 }
 const wordSort = { col: "cat", dir: 1 };
+
+// How many pictures the app shows for a word: its own (not hidden) and those filed under another word
+// that "also show" it.
+function picCount(w) {
+  const own = w.pictures.filter(p => !p.hidden).length, also = (w.also_from || []).length;
+  return { shown: own + also, own, also, hidden: w.pictures.length - own };
+}
+function countCell(w) {
+  const c = picCount(w);
+  const tip = [`${c.own} own`, c.also && `${c.also} from other words`, c.hidden && `${c.hidden} hidden`].filter(Boolean).join(", ");
+  return `<td class="count" title="${tip}">${c.shown}${c.hidden ? ` <span class="muted small">+${c.hidden} hidden</span>` : ""}</td>`;
+}
 $("#onlymissing").onchange = drawWords;
 
 $("#wordtable").addEventListener("change", async e => {
