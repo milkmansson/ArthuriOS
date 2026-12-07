@@ -12,11 +12,14 @@ balloon,ballong,ilmapallo,balloon,der Luftballon
 banana,banan,banaani,banana,die Banane
 bear,björn,karhu,bear,der Bär
 bee,ett bi,mehiläinen,bee,die Biene
+beetle,skalbagge,ötökkä,beetle,der Käfer
 bike,cykel,pyörä,bike,das Fahrrad
 bin-lorry,sopbil,roska-auto,bin lorry,das Müllauto
+bird,fågel,lintu,bird,der Vogel
 blueberry,ett blåbär,mustikka,blueberry,die Heidelbeere
 boat,båt,vene,boat,das Boot
 book,bok,kirja,book,das Buch
+bucket,hink,ämpäri,bucket,der Eimer
 bulldozer,bulldozer,puskutraktori,bulldozer,die Planierraupe
 bus,buss,bussi,bus,der Bus
 butterfly,fjäril,perhonen,butterfly,der Schmetterling
@@ -71,6 +74,7 @@ horse,häst,hevonen,horse,das Pferd
 house,ett hus,talo,house,das Haus
 ice-cream,glass,jäätelö,ice cream,das Eis
 jaguar,jaguar,jaguaari,jaguar,der Jaguar
+jellyfish,manet,meduusa,jellyfish,die Qualle
 kangaroo,känguru,kenguru,kangaroo,das Känguru
 key,nyckel,avain,key,der Schlüssel
 ladybird,nyckelpiga,leppäkerttu,ladybird,der Marienkäfer
@@ -87,8 +91,11 @@ moon,måne,kuu,moon,der Mond
 motorbike,motorcykel,moottoripyörä,motorbike,das Motorrad
 mouse,mus,hiiri,mouse,die Maus
 mushroom,svamp,sieni,mushroom,der Pilz
+nest,ett fågelbo,pesä,nest,das Nest
+nut,nöt,pähkinä,nut,die Nuss
 oak-tree,ek,tammi,oak tree,die Eiche
 octopus,bläckfisk,mustekala,octopus,der Tintenfisch
+oil,olja,öljy,oil,das Öl
 onion,lök,sipuli,onion,die Zwiebel
 orange,apelsin,appelsiini,orange,die Orange
 orangutan,orangutang,oranki,orangutan,der Orang-Utan
@@ -103,6 +110,8 @@ plum,ett plommon,luumu,plum,die Pflaume
 polar-bear,isbjörn,jääkarhu,polar bear,der Eisbär
 police-car,polisbil,poliisiauto,police car,das Polizeiauto
 potato,potatis,peruna,potato,die Kartoffel
+quail,vaktel,viiriäinen,quail,die Wachtel
+quiche,quiche,piirakka,quiche,die Quiche
 rabbit,kanin,kani,rabbit,das Kaninchen
 rainbow,regnbåge,sateenkaari,rainbow,der Regenbogen
 rat,råtta,rotta,rat,die Ratte
@@ -128,6 +137,7 @@ sunflower,solros,auringonkukka,sunflower,die Sonnenblume
 table,ett bord,pöytä,table,der Tisch
 taxi,taxi,taksi,taxi,das Taxi
 teddy,nalle,nalle,teddy,der Teddy
+thunderstorm,ett åskväder,ukkonen,thunderstorm,das Gewitter
 tiger,tiger,tiikeri,tiger,der Tiger
 tomato,tomat,tomaatti,tomato,die Tomate
 toothbrush,tandborste,hammasharja,toothbrush,die Zahnbürste
@@ -136,10 +146,18 @@ train,ett tåg,juna,train,der Zug
 tree,ett träd,puu,tree,der Baum
 tulip,tulpan,tulppaani,tulip,die Tulpe
 turtle,sköldpadda,kilpikonna,turtle,die Schildkröte
+umbrella,ett paraply,sateenvarjo,umbrella,der Regenschirm
+van,skåpbil,pakettiauto,van,der Lieferwagen
+volcano,vulkan,tulivuori,volcano,der Vulkan
 watermelon,vattenmelon,vesimeloni,watermelon,die Wassermelone
 whale,val,valas,whale,der Wal
+wheat,ett veteax,vehnä,wheat,die Ähre
 wheel-loader,hjullastare,pyöräkuormaaja,wheel loader,der Radlader
 wheelbarrow,skottkärra,kottikärryt,wheelbarrow,die Schubkarre
 wolf,varg,susi,wolf,der Wolf
 xylophone,xylofon,ksylofoni,xylophone,das Xylofon
+yacht,segelbåt,purjevene,yacht,die Yacht
+yak,jak,jakki,yak,der Yak
+yoghurt,yoghurt,jogurtti,yoghurt,der Joghurt
+yorkshire-terrier,yorkshireterrier,yorkshirenterrieri,Yorkshire terrier,der Yorkshire Terrier
 zebra,zebra,seepra,zebra,das Zebra
