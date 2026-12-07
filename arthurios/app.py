@@ -145,6 +145,7 @@ class App:
         self.hidden = content.hidden_pictures(config.PICTURES)   # switched off: not shown
         self.colours = content.load_colours(config.PICTURES, self.pictures)
         self.tts_proc = tts.start_background(content.all_phrases(self.pictures, self.colours))
+        self.applied = 0                 # the page's change count already loaded (see reload)
         self.lang = lang or load_lang()
         if self.lang not in self.langs and lang is None:
             self.lang = self.langs[0]
@@ -153,6 +154,7 @@ class App:
         everything = ([LetterGame(self), ColourGame(self)] + [MaskGame(self, m) for m in MASKS]
                       + [PeekabooGame(self), BubbleGame(self), PaintGame(self), XylophoneGame(self),
                          FallingGame(self, "snow"), FallingGame(self, "leaves")])
+        self.everything = everything
         by_key = {md.key: md for md in everything}
         self.modes = [by_key[k] for k in self.settings["games"] if k in by_key]   # chosen on the page
         self.current = 0
@@ -415,12 +417,42 @@ class App:
             self.notice = ("Could not start the page (see app.log)", time.monotonic())
 
     def admin_off(self):
-        changed = self.admin.changed
         self.admin.stop()
         self.qr_surf = None
-        if changed:                      # restart, so the new pictures, words and settings load
-            print("Restarting after changes on the grown-ups' page", file=sys.stderr)
-            raise SystemExit(3)
+        if self.admin.generation != self.applied:
+            self.reload(time.monotonic())
+
+    def reload(self, now):
+        """Loads the pictures, words and settings again after changes on the page, in place:
+        no restart, and the picture on screen stays."""
+        self.applied = self.admin.generation
+        self.settings = settings.load()
+        config.VOLUME_MAX = self.settings["max_volume"]
+        volume.clamp_to_max()
+        self.langs = self.settings["languages"]
+        self.pictures = content.load(self.pictures_root)
+        self.hidden = content.hidden_pictures(self.pictures_root)
+        self.colours = content.load_colours(self.pictures_root, self.pictures)
+        if self.tts_proc is None or self.tts_proc.poll() is not None:     # speech for new words
+            self.tts_proc = tts.start_background(content.all_phrases(self.pictures, self.colours))
+        if self.lang not in self.langs:
+            self.switch_lang(self.langs[0], now)
+        for md in self.everything:
+            refresh = getattr(md, "refresh", None)
+            if refresh:
+                refresh()
+        # The icon row: the games switched on, keeping the one in use if it still is.
+        by_key = {md.key: md for md in self.everything}
+        modes = [by_key[k] for k in self.settings["games"] if k in by_key]
+        if modes != self.modes:
+            current = self.mode
+            self.modes = modes
+            if current in modes:
+                self.current = modes.index(current)
+            else:
+                self.current = -1        # select() below then always switches
+                self.select(0, now)
+        print(f"Reloaded after changes on the page: {len(self.pictures)} pictures", file=sys.stderr)
 
     def take_screenshot(self, now):
         """Saves what is on the screen (called after drawing, before the notice shows)."""
@@ -457,6 +489,9 @@ class App:
         if now - self.admin_checked < 1.0:
             return
         self.admin_checked = now
+        if (self.admin.generation != self.applied
+                and time.monotonic() - self.admin.changed_at > 1.5):   # a pause after the last change
+            self.reload(now)
         if not self.admin.running and self.admin.requested():
             self.admin_on()
         elif self.admin.running and (self.admin.done or self.admin.idle()):

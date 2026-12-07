@@ -60,11 +60,14 @@ same home network. No Linux needed.
 
 1. On the laptop, press **Ctrl + Shift + Insert**. A QR code with a 6-digit code appears.
 2. Scan the QR code with your phone's camera (or type the address and the code shown).
-3. When you're finished, press **Done** on the page. If anything was changed, ArthuriOS
-   restarts by itself (a few seconds) so the changes show.
+3. Make your changes. Each one shows on the laptop a moment later (about two seconds after the
+   last change), without a restart, and the picture on screen stays put.
+4. When you're finished, press **Done** on the page. That only switches the page off.
 
 The page is off the rest of the time: it switches off at Done, at Ctrl + Shift + Insert, or after
-an hour without use, and every time it is switched on it gets a new code. Over SSH,
+an hour without use, and every time it is switched on it gets a new code. A phone or computer
+that has logged in stays logged in for 12 hours (until the app restarts), so opening the page
+again later doesn't need the code; the laptop then only shows the small red note. Over SSH,
 `tools/admin-on.sh` switches it on and prints the address and the code (the child must be
 logged in, and you must be in the child's group).
 
@@ -192,9 +195,11 @@ them; this is how they are kept:
 - An empty cell means the word isn't used in that language.
 - **Own recordings** (`sv.mp3`, `fi.mp3`, `en.mp3` in the word's folder) are played instead of
   the voice. Lovely for family members saying their own names.
+- Uploads are saved as JPEG (at most 1280 px). Transparent parts of a PNG become white.
 - Pictures in a category called `family`, `familj` or `perhe` are not used for counting, and
   are never copied to the repository. `install.sh` creates `family/` so it's ready for uploads.
-- New pictures show up the next time the app starts. Their speech is made in the
+- New pictures show up straight away when added on the page; added by hand, the next time the
+  app starts. Their speech is made in the
   background, or straight away with:
 
       cd /opt/arthurios/app && sudo -u arthuri /opt/arthurios/venv/bin/python -m arthurios.tts

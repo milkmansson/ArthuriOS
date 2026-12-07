@@ -86,6 +86,21 @@ class LetterGame(Mode):
             return self.count_picture
         return None
 
+    # What reset() clears, kept over a refresh so the screen doesn't change.
+    KEEP = ("state", "letter", "item", "count_picture", "count_said", "count_times", "next_count_at",
+            "t_letter", "t_item", "item_at", "word_surf", "image_surf", "label_surf", "next_colour")
+
+    def refresh(self):
+        """New pictures and words (from the page): new lists, but what's on screen stays."""
+        self.number_pictures = content.for_numbers(self.shell.pictures)
+        saved = {k: getattr(self, k) for k in self.KEEP if hasattr(self, k)}
+        pos = self.browse_pos
+        self.set_lang()
+        for k, v in saved.items():
+            setattr(self, k, v)
+        if pos >= 0:
+            self.browse_pos = min(pos, len(self.browse_list) - 1)
+
     def forget(self):
         """A picture was removed: rebuild the lists, but keep the place when stepping through."""
         pos = self.browse_pos

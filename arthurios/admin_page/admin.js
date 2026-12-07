@@ -332,7 +332,10 @@ async function shrink(file) {
   const f = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
   const c = document.createElement("canvas");
   c.width = Math.round(bmp.width * f); c.height = Math.round(bmp.height * f);
-  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#fff";                      // transparent parts: white, not black (JPEG has no transparency)
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.drawImage(bmp, 0, 0, c.width, c.height);
   return new Promise(res => c.toBlob(res, "image/jpeg", 0.9));
 }
 
@@ -501,7 +504,7 @@ $("#savesettings").onclick = async () => {
   const games = [...document.querySelectorAll("#setgames input:checked")].map(i => i.dataset.game);
   try {
     await api("/api/settings", { languages, games, max_volume: parseFloat($("#maxvol").value) });
-    toast("Saved: shows after Done");
+    toast("Saved: the laptop picks it up in a moment");
     load();
   } catch (e) { fail(e); }
 };
@@ -554,9 +557,10 @@ for (const b of document.querySelectorAll("nav button")) b.onclick = () => showT
 $("#done").onclick = async () => {
   try {
     const r = await api("/api/done", {});
-    document.body.innerHTML = `<div id="login"><h2>Done</h2><p>${r.restart
-      ? "ArthuriOS restarts now, so the changes show (a few seconds)."
-      : "Nothing was changed."} The page is switched off; press Ctrl+Shift+Insert on the laptop to open it again.</p></div>`;
+    document.body.innerHTML = `<div id="login"><h2>Done</h2><p>${r.changed
+      ? "Your changes are already showing on the laptop."
+      : "Nothing was changed."} The page is switched off; press Ctrl+Shift+Insert on the laptop to open it
+      again. This phone stays logged in for 12 hours, so you won't need the code again until then.</p></div>`;
   } catch (e) { fail(e); }
 };
 

@@ -47,6 +47,20 @@ def local_ip() -> str:
         s.close()
 
 
+def on_white(img):
+    """Any image from cv2 -> 3-channel BGR. Transparent parts become white (saved as JPEG they
+    would otherwise turn black)."""
+    import numpy as np
+    if img.dtype != np.uint8:                       # 16-bit PNGs
+        img = (img / 257).astype(np.uint8)
+    if img.ndim == 2:
+        return np.dstack([img] * 3)
+    if img.shape[2] == 4:
+        alpha = img[:, :, 3:4].astype(np.float32) / 255
+        return (img[:, :, :3] * alpha + 255 * (1 - alpha)).astype(np.uint8)
+    return img
+
+
 class Admin:
     """The page's state, owned by the app. start() / stop() switch it on and off."""
 
@@ -57,13 +71,26 @@ class Admin:
         self.tts_lock = threading.Lock()
         self.thumbs = {}
         self.want_screenshot = threading.Event()   # "Take a screenshot" on the page
-        self.to_say = queue.Queue()
-        self.to_show = queue.Queue()       # (picture path, word id): tapped on the page, shown on the laptop        # (language, text) for the app to say out loud
+        self.to_say = queue.Queue()        # (language, text) for the app to say out loud
+        self.to_show = queue.Queue()       # (picture path, word id): tapped on the page, shown on the laptop
+        self.tokens = {}                    # login cookie -> when it runs out (survives Done)
+        self.generation = 0                 # +1 on every change; the app reloads when it moves
+        self.changed_at = 0.0
         self.reset()
+
+    TOKEN_HOURS = 12
+
+    def touch(self):
+        """Something was changed: the app picks it up a moment later, without restarting."""
+        self.changed = True
+        self.generation += 1
+        self.changed_at = time.monotonic()
+
+    def token_ok(self, token: str) -> bool:
+        return self.tokens.get(token, 0) > time.time()
 
     def reset(self):
         self.code = ""
-        self.tokens = set()
         self.failed = 0
         self.locked_until = 0.0
         self.last_used = time.monotonic()
@@ -145,7 +172,9 @@ class Admin:
             return None
         if code and secrets.compare_digest(code, self.code):
             token = secrets.token_urlsafe(24)
-            self.tokens.add(token)
+            now = time.time()
+            self.tokens = {t: until for t, until in self.tokens.items() if until > now}
+            self.tokens[token] = now + self.TOKEN_HOURS * 3600
             self.logged_in = True
             self.failed = 0
             return token
@@ -221,9 +250,10 @@ class Admin:
         if key in self.thumbs:
             return self.thumbs[key]
         import cv2
-        img = cv2.imread(str(self.picture_path(rel)), cv2.IMREAD_COLOR)
+        img = cv2.imread(str(self.picture_path(rel)), cv2.IMREAD_UNCHANGED)
         if img is None:
             raise ValueError("not a picture")
+        img = on_white(img)
         h, w = img.shape[:2]
         f = width / max(h, w)
         if f < 1:
@@ -292,7 +322,7 @@ class Admin:
                 (self.root / cat / wid).mkdir(parents=True, exist_ok=True)
                 words[wid] = names
             content.write_words(self.root, langs, words)
-            self.changed = True
+            self.touch()
         return {"id": wid}
 
     def _unique_new(self, words) -> str:
@@ -340,7 +370,7 @@ class Admin:
             raise ValueError("no name")
         with self.lock:
             (self.root / cat).mkdir(exist_ok=True)
-            self.changed = True
+            self.touch()
 
     def next_name(self, folder: Path) -> Path:
         """The number after the highest in the folder. Gaps (moved or removed pictures) are not
@@ -367,9 +397,10 @@ class Admin:
     def upload(self, word: str, data: bytes) -> str:
         import cv2
         import numpy as np
-        img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+        img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_UNCHANGED)
         if img is None:
             raise ValueError("not a picture the laptop can read (try JPEG)")
+        img = on_white(img)
         h, w = img.shape[:2]
         f = MAX_SIDE / max(h, w)
         if f < 1:
@@ -377,7 +408,7 @@ class Admin:
         with self.lock:
             dest = self.next_name(self._folder(word))
             cv2.imwrite(str(dest), img, [cv2.IMWRITE_JPEG_QUALITY, 88])
-            self.changed = True
+            self.touch()
         return content.nfc(str(dest.relative_to(self.root)))
 
     def remove(self, rel: str):
@@ -391,7 +422,7 @@ class Admin:
             if pics.pop(rel, None) is not None:
                 content.write_picture_settings(self.root, pics)
             self._drop_if_empty_new(img.parent)
-            self.changed = True
+            self.touch()
 
     def move(self, rel: str, word: str) -> str:
         with self.lock:
@@ -408,7 +439,7 @@ class Admin:
                 pics[new] = pics.pop(rel)
                 content.write_picture_settings(self.root, pics)
             self._drop_if_empty_new(img.parent)
-            self.changed = True
+            self.touch()
         return new
 
     def _drop_if_empty_new(self, folder: Path):
@@ -434,14 +465,14 @@ class Admin:
             pics = content.read_picture_settings(self.root)
             pics.setdefault(rel, {})["colour"] = colour
             content.write_picture_settings(self.root, pics)
-            self.changed = True
+            self.touch()
 
     def set_hidden(self, rel: str, hidden: bool):
         with self.lock:
             if not self.picture_path(rel).is_file():
                 raise ValueError("no such picture")
             content.set_hidden(self.root, rel, hidden)
-            self.changed = True
+            self.touch()
 
     def set_also(self, rel: str, ids: list) -> list:
         """Other words this picture shows (dad holding Arthuri in front of a train: "train")."""
@@ -461,13 +492,13 @@ class Admin:
             pics = content.read_picture_settings(self.root)
             pics.setdefault(rel, {})["also"] = ";".join(clean)
             content.write_picture_settings(self.root, pics)
-            self.changed = True
+            self.touch()
         return clean
 
     def save_settings(self, data: dict) -> dict:
         with self.lock:
             out = settings.save(data)
-            self.changed = True
+            self.touch()
         return out
 
     def words_csv(self) -> bytes:
@@ -484,7 +515,7 @@ class Admin:
                 shutil.copy2(old, self.root / ".words.csv.before-upload")
             (self.root / (content.WORDS_FILE + ".tmp")).write_text(text, encoding="utf-8")
             (self.root / (content.WORDS_FILE + ".tmp")).replace(old)
-            self.changed = True
+            self.touch()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -515,7 +546,10 @@ class Handler(BaseHTTPRequestHandler):
     def authed(self) -> bool:
         c = SimpleCookie(self.headers.get("Cookie", ""))
         tok = c.get("arthurios_admin")
-        return tok is not None and tok.value in self.admin.tokens
+        if tok is not None and self.admin.token_ok(tok.value):
+            self.admin.logged_in = True      # still logged in from before: the laptop hides the QR code
+            return True
+        return False
 
     def body(self) -> bytes:
         n = int(self.headers.get("Content-Length") or 0)
@@ -527,7 +561,8 @@ class Handler(BaseHTTPRequestHandler):
         return json.loads(self.body() or b"{}")
 
     def login_cookie(self, token):
-        return {"Set-Cookie": f"arthurios_admin={token}; HttpOnly; SameSite=Strict; Path=/"}
+        return {"Set-Cookie": f"arthurios_admin={token}; HttpOnly; SameSite=Strict; Path=/; "
+                              f"Max-Age={self.admin.TOKEN_HOURS * 3600}"}
 
     # ---------- requests ----------
 
@@ -626,7 +661,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, a.save_settings(d))
             if path == "/api/done":
                 a.done = True
-                return self.send(200, {"ok": True, "restart": a.changed})
+                return self.send(200, {"ok": True, "changed": a.changed})
             return self.send(404, {"error": "not found"})
         except (ValueError, KeyError, OSError, json.JSONDecodeError) as e:
             return self.send(400, {"error": str(e)})
