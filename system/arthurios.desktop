@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=ArthuriOS
+Comment=Bara ArthuriOS, i helskärm (ingen skrivbordsmiljö)
+Exec=/opt/arthurios/app/system/session.sh
+Type=Application
+DesktopNames=ArthuriOS

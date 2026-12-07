@@ -221,3 +221,47 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ===================== ArthuriOS =====================
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# --- Personliga bilder och ljud: får ALDRIG hamna i git ---
+# Familjebilder och egna inspelningar (t.ex. "Mamma = Äiti.jpg", "hund.sv.mp3")
+innehall/bilder/familj/
+innehall/bilder/familjen/
+innehall/bilder/perhe/
+**/familj/
+**/perhe/
+# Upphovsrättsskyddade figurer (läggs in av föräldrarna själva)
+innehall/bilder/paw-patrol/*
+!innehall/bilder/paw-patrol/.gitkeep
+# Egna inspelningar (t.ex. "hund.sv.mp3") och foton utan källuppgifter hör inte hemma här.
+# Grundfotona (med källa i innehall/CREDITS-BILDER.md) läggs in med tools/grundbilder.py.
+innehall/**/*.mp3
+innehall/**/*.m4a
+innehall/**/*.ogg
+innehall/**/*.wav
+innehall/**/*.heic
+innehall/**/*.jpeg
+innehall/**/*.JPG
+
+# Saker som laddas ner eller skapas när appen installeras/körs
+*.onnx
+*.onnx.json
+*.task
+tal/
+*.log
+
+# Skärmbilder, kontaktark och annat från verktygen
+granska/
+skarmbilder/
+*.png.tmp
+
+# Lokala anteckningar och hemligheter
+.env
+.claude/
+CLAUDE.local.md

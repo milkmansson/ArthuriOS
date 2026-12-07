@@ -1,0 +1,116 @@
+"""Rita appens skärmar till png-filer utan riktig skärm eller kamera (för att kolla layouten).
+
+Användning: SDL_VIDEODRIVER=offscreen python tools/skarmbilder.py <utmapp> [sv:B fi:P sv:3 mask:hund ...]
+"""
+import math
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import numpy as np  # noqa: E402
+import pygame  # noqa: E402
+
+from arthurios.app import App  # noqa: E402
+from arthurios.lang import NUMBERS  # noqa: E402
+from arthurios.masks import OVAL  # noqa: E402
+
+
+class NoSound:
+    def play(self, path):
+        return 0.0
+
+    def speak(self, lang, text):
+        return 0.6
+
+    def synth(self, key, make):
+        pass
+
+    def pop(self):
+        pass
+
+    def effect(self, kind):
+        return 3.0
+
+
+def fake_face(cx=0.5, cy=0.45, fw=0.16, tilt=12, mouth=0.1):
+    """478 punkter där bara de som maskerna använder är vettiga."""
+    pts = [(cx, cy)] * 478
+    a = math.radians(tilt)
+    def put(i, dx, dy):    # dx, dy i ansiktsbredder (dy nedåt), skärmen är 16:9
+        x = dx * math.cos(a) - dy * math.sin(a)
+        y = dx * math.sin(a) + dy * math.cos(a)
+        pts[i] = (cx + x * fw, cy + y * fw * 16 / 9)
+    put(10, 0, -0.62); put(152, 0, 0.62); put(234, -0.5, 0); put(454, 0.5, 0)
+    put(1, 0, -0.05); put(13, 0, 0.22); put(14, 0, 0.22 + mouth)
+    for k, i in enumerate(OVAL[1:], 1):
+        t = 2 * math.pi * k / len(OVAL)
+        put(i, 0.5 * math.sin(t), -0.62 * math.cos(t))
+    return pts
+
+
+class FakeCamera:
+    running = False
+    error = None
+
+    def __init__(self):
+        y, x = np.mgrid[0:720, 0:1280]
+        self.frame = np.dstack([(x / 5) % 255, (y / 3) % 255, np.full_like(x, 140)]).astype(np.uint8)
+        self.motion = np.zeros((90, 160), bool)
+        self.id = 0
+        self.faces = [(fake_face(), 0.6), (fake_face(0.25, 0.5, 0.11, -15, 0), 0.0)]
+        self.shapes = [{"blink": 0.1}, {"blink": 0.0}]
+        self.overlay = None
+
+    def start(self, faces):
+        self.running = True
+
+    def stop(self):
+        self.running = False
+
+    def latest(self):
+        self.id += 1
+        frame = self.frame if self.overlay is None else self.overlay(self.frame, self.motion)
+        return self.id, frame, self.faces, self.motion
+
+    def latest_shapes(self):
+        return self.shapes
+
+
+out = Path(sys.argv[1])
+out.mkdir(parents=True, exist_ok=True)
+pygame.init()
+screen = pygame.display.set_mode((1920, 1080))
+app = App(screen, sounds=NoSound(), lang="sv", camera=FakeCamera())
+app.draw(0.0)
+pygame.image.save(screen, out / "0-start.png")
+t = 10.0
+for arg in sys.argv[2:] or ["sv:B"]:
+    code, _, key = arg.partition(":")
+    if code == "mask":
+        i = next(i for i, m in enumerate(app.modes) if m.key == key)
+        app.select(i, t)
+        for k in range(30):
+            if k == 5:
+                app.mode.handle(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE, scancode=44), t + k * 0.05)
+            app.draw(t + k * 0.05)
+        pygame.image.save(screen, out / f"mask-{key}.png")
+        t += 30
+        continue
+    app.select(0, t)
+    app.lang = code
+    from arthurios.lang import LANGS
+    app.L = LANGS[code]
+    app.mode.set_lang()
+    game = app.mode
+    (game.trigger_number if key in NUMBERS else game.trigger)(key, t)
+    app.draw(t + 0.3)
+    pygame.image.save(screen, out / f"{code}-{key}-1.png")
+    game.update(t + 5)
+    app.draw(t + 5 + 0.25)
+    pygame.image.save(screen, out / f"{code}-{key}-2.png")
+    for k in range(40):
+        game.update(t + 5 + k * 0.25)
+    app.draw(t + 15)
+    pygame.image.save(screen, out / f"{code}-{key}-3.png")
+    t += 30
+print("klart", out)
