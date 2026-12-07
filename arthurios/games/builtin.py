@@ -5,7 +5,7 @@ add-on would be: a complete example.
 
 from ..camera_games import BubbleGame, FallingGame, MaskGame
 from ..colour_game import ColourGame
-from ..gamekit import Game, Line
+from ..gamekit import Game, Line, Option
 from ..letter_game import LetterGame
 from ..more_games import PaintGame, PeekabooGame, XylophoneGame
 
@@ -19,7 +19,9 @@ GAMES = [
     ,
     Game("peekaboo", PeekabooGame, order=40, about="Hide (or cover your eyes) and come back.",
          lines={"found": Line("When the child comes back (\"Peekaboo!\")"),
-                "hidden": Line("While the child is hiding (\"Where are you?\")")}),
+                "hidden": Line("While the child is hiding (\"Where are you?\")")},
+         options={"everyone": Option("Everyone in the picture plays: all of them hide and all come back "
+                                     "(off = only the closest face)", False)}),
     Game("bubbles", BubbleGame, order=41, about="Wave to pop the bubbles."),
     Game("paint", PaintGame, order=42, about="Paint with your body."),
     Game("xylophone", XylophoneGame, order=43, about="Wave at a bar to play its note."),

@@ -59,7 +59,7 @@ pictures are made by `tools/readme_shots.py` and, like the photo, are CC BY-SA 4
 | Bubbles | Bubbles float over the camera picture; a hand moving over one pops it. Counts the pops. | <img src="docs/games/bubbles.jpg" width="240" alt="Bubbles"> |
 | Snow | Frost slowly covers the picture; waving wipes it away. Counts how much was wiped. | <img src="docs/games/snow.jpg" width="240" alt="Snow"> |
 | Leaves | Leaves fall and can be kept in the air by waving. Counts the seconds they fly. | <img src="docs/games/leaves.jpg" width="240" alt="Leaves"> |
-| Peekaboo | "Where are you?" when the child hides (or covers their eyes), "Peekaboo!" when they come back. Counts the finds. Plays with one face, the closest; others in the picture are ignored. | <img src="docs/games/peekaboo.jpg" width="240" alt="Peekaboo"> |
+| Peekaboo | "Where are you?" when the child hides (or covers their eyes), "Peekaboo!" when they come back. Counts the finds. Plays with the closest face, or (an option on the page) with everyone in the picture. | <img src="docs/games/peekaboo.jpg" width="240" alt="Peekaboo"> |
 | Painting | Anything that moves leaves colour behind on the screen. | <img src="docs/games/painting.jpg" width="240" alt="Painting"> |
 | Xylophone | Coloured bars over the camera picture; a hand moving over one plays its note. Counts the hits per bar. | <img src="docs/games/xylophone.jpg" width="240" alt="Xylophone"> |
 | Moles | Moles dig holes all over the camera picture (never over a face), peek out, look around for the child and pop up; a wave over one bonks it, and the voice counts. At the goal (set on the Games tab, 3–20; how many come up at once, 1–6) there's a party and it starts again. | <img src="docs/games/moles.jpg" width="240" alt="Moles"> |
