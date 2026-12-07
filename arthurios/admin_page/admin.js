@@ -161,7 +161,7 @@ function picCard(p, wordKey) {
     <img loading="lazy" src="${imgUrl(p.path, 320)}" alt="${esc(name)}" title="Show it on the laptop">
     <div class="row">${switchButton(p.hidden)}<b>${esc(name)}</b>${p.source ? "" : ' <span class="muted" title="No source details, so tools/base_pictures.py leaves it out of the repository">own</span>'}
       ${p.colour ? `<span class="swatch" style="background:${SWATCH[p.colour]}"></span>` : ""}</div>
-    <div class="row"><select data-act="colour">${colours}</select>
+    <div class="row"><select data-act="colour" title="For the colours game. Only for plain things (a car), not ones with an owner or a name (Grandpa's car): the colour goes in front, so it would say &quot;A red Grandpa's car!&quot;">${colours}</select>
       <button class="btn small" data-act="big" title="See it big, here">Big</button></div>
     <div class="row" title="Other things in this photo: it also comes up for these words">
       ${p.also.map(id => `<span class="chip">${esc(wordLabels()[id] || id)}<button data-unalso="${esc(id)}" title="Not for this word">×</button></span>`).join("")}

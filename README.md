@@ -29,10 +29,14 @@ while the voice counts.
 
 **Space, Enter or a click** picks a random letter.
 
-**Colours** (the four paint blobs in the icon row). Space, Enter or a click shows the next
+**Colours** (the paint blobs in the icon row). Space, Enter or a click shows the next
 colour as a big blob of paint ("Red!"), then something that colour ("A red fire engine!",
-"Ett rött äpple!"). It goes round red, yellow, blue and green. The pictures for each colour
-are chosen on the grown-ups' page (see [The grown-ups' page](#the-grown-ups-page)).
+"Ett rött äpple!"). It goes round red, yellow, blue, green, orange, purple, brown, black and
+white, skipping the colours that have no pictures yet. The pictures for each colour are chosen
+on the grown-ups' page (see [The grown-ups' page](#the-grown-ups-page)). Only give a colour to
+plain things ("a car"), not to something with an owner or a name ("Grandpa's car"): the
+sentence puts the colour in front ("A red Grandpa's car!"), which only sounds right for plain
+words.
 
 <p>
 <img src="docs/games/letters.jpg" width="32%" alt="Letters: B b, and a bus">
