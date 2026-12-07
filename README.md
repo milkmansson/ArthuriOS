@@ -43,8 +43,9 @@ are listed in `colours.tsv` in the picture folder (see [Pictures](#pictures)).
 - **Globe** (top right): hold for 3 seconds to choose the language. The choice is remembered.
 - **Door** (bottom right): hold for 3 seconds to log out.
 - **Volume and brightness keys** work and show a bar.
-- **Up / Down arrows** in the letter game step through every picture in order, with its
-  file name in small print at the top. Handy for checking which photos make sense to a small child.
+- **Up / Down arrows** in the letter game step through every picture in order. Handy for
+  checking which photos make sense to a small child. See [Removing a picture](#removing-a-picture).
+  Any picture shown also has its file name in small print at the top.
 
 ## Requirements
 
@@ -111,6 +112,20 @@ same picture can appear under different letters in different languages.
   background, or straight away with:
 
       cd /opt/arthurios/app && sudo -u arthuri /opt/arthurios/venv/bin/python -m arthurios.tts
+
+### Removing a picture
+
+Every picture on screen has its file name in small, faint print at the top, with its folder,
+for example `vehicles/bil = auto = car 6.jpg`. Up / Down in the letter game step through all
+the pictures, and also show the number, e.g. `(312/844)`. Write down the names of pictures you
+don't want, then delete those files from `/srv/arthurios/pictures/`:
+
+    rm "/srv/arthurios/pictures/vehicles/bil = auto = car 6.jpg"
+
+The names have spaces, so keep the quotes. If the picture is in `colours.tsv`, its line there is
+simply ignored from then on. The change shows after the app restarts (log out and in, or see
+[How it works](#how-it-works)). `sudo ./install.sh` won't bring deleted pictures back, unless
+you run it with `--pictures`.
 
 ### Keeping personal pictures private
 
