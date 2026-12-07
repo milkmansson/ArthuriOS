@@ -402,8 +402,7 @@ function drawInbox() {
   const cats = S.categories.map(c => c.name);
   const inputs = (i, ls, d) => ls.map(l => `<label for="in-${i}-${l.code}">${esc(l.name)}</label>
       <input id="in-${i}-${l.code}" data-lang="${l.code}" autocomplete="off" value="${esc(d[l.code] || "")}"
-        placeholder="${esc(EXAMPLE[l.code] || "")}"><button type="button" class="copyrow" data-copyrow tabindex="-1"
-          title="Copy this name into the other empty boxes (names, brands…)">⇅</button>`).join("");
+        placeholder="${esc(EXAMPLE[l.code] || "")}">${rowButtons()}`).join("");
   $("#inbox").innerHTML = !list.length ? "" : `<h3>To sort (${list.length})</h3>
     <p class="muted small">For each photo: choose its category and type its name (Enter saves and goes to the
     next one), or pick the word it's another photo of. ${wordHelp()}</p>` + list.map((path, i) => {
@@ -513,29 +512,74 @@ $("#inbox").addEventListener("keydown", e => {
   if (e.key === "Enter" && e.target.dataset.lang) { e.preventDefault(); saveInboxCard(e.target.closest(".namecard")); }
 });
 
-// ⇅ beside a name: copies it into the card's other boxes that are empty (or still hold an earlier copy)
-function copyRow(btn) {
-  const from = btn.previousElementSibling, text = from.value.trim();
-  if (!text) return toast("Type a name in this box first");
+// Beside each name box: ⇅ copies the name into the card's other boxes, 🌐 translates it (offline
+// dictionary from Wiktionary). Both fill only boxes that are empty or still hold an earlier fill.
+const rowButtons = () => `<span class="rowbtns"><button type="button" class="rowbtn" data-copyrow tabindex="-1"
+    title="Copy this name into the other empty boxes (names, brands…)">⇅</button>${S.can_translate ? `<button
+    type="button" class="rowbtn" data-translate tabindex="-1"
+    title="Translate this name into the other languages (offline dictionary, from Wiktionary)">🌐</button>` : ""}</span>`;
+
+function fillCard(card, from, names) {
   let n = 0;
-  for (const i of btn.closest(".namecard").querySelectorAll("input[data-lang]")) {
-    if (i === from || (i.value.trim() && i.value !== i.dataset.copied)) continue;
-    i.value = i.dataset.copied = text;
+  for (const i of card.querySelectorAll("input[data-lang]")) {
+    const v = typeof names === "string" ? names : names[i.dataset.lang];
+    if (i === from || !v || (i.value.trim() && i.value !== i.dataset.copied)) continue;
+    i.value = i.dataset.copied = v;
+    i.classList.add("suggested");
     n++;
   }
   saveInboxDrafts();
-  toast(n ? `Copied to ${n} more (check the words that need der/die/das, en/ett…)` : "The other boxes already have names");
+  return n;
 }
-for (const id of ["#inbox", "#unnamed"])
-  $(id).addEventListener("click", e => { if ("copyrow" in e.target.dataset) copyRow(e.target); });
+
+async function translateRow(btn) {
+  const card = btn.closest(".namecard"), from = btn.closest(".rowbtns").previousElementSibling;
+  const text = from.value.trim();
+  if (!text) return toast("Type a name in this box first");
+  card.querySelector(".choices")?.remove();
+  let r;
+  try { r = await api("/api/translate", { lang: from.dataset.lang, text }); } catch (err) { return fail(err); }
+  if (!r.choices.length) return toast(`"${text}" isn't in the dictionary: type the others, or use ⇅`);
+  const use = c => {
+    const n = fillCard(card, from, c.names);
+    toast(n ? `Filled ${n} (a suggestion: check it, and der/die/das, en/ett)` : "The other boxes already have names");
+  };
+  if (r.choices.length === 1) return use(r.choices[0]);
+  const box = document.createElement("div");
+  box.className = "choices";
+  box.innerHTML = `<div class="small muted">Which one?</div>` + r.choices.map((c, k) =>
+    `<button type="button" data-choice="${k}"><b>${esc(c.en)}</b>${c.sense ? ` <span class="muted">(${esc(c.sense)})</span>` : ""}<br>
+      <span class="small">${Object.entries(c.names).filter(([l]) => l !== "en").map(([, v]) => esc(v)).join(" · ")}</span></button>`).join("") +
+    `<button type="button" data-choice="-1" class="muted">None of these</button>`;
+  box.addEventListener("click", e => {
+    const b = e.target.closest("[data-choice]");
+    if (!b) return;
+    box.remove();
+    if (+b.dataset.choice >= 0) use(r.choices[+b.dataset.choice]);
+  });
+  card.querySelector(".names").after(box);
+}
+
+for (const id of ["#inbox", "#unnamed"]) {
+  $(id).addEventListener("click", e => {
+    const t = e.target.closest("button");
+    if (!t) return;
+    if ("copyrow" in t.dataset) {
+      const from = t.closest(".rowbtns").previousElementSibling, text = from.value.trim();
+      if (!text) return toast("Type a name in this box first");
+      const n = fillCard(t.closest(".namecard"), from, text);
+      toast(n ? `Copied to ${n} more (check the words that need der/die/das, en/ett…)` : "The other boxes already have names");
+    } else if ("translate" in t.dataset) translateRow(t);
+  });
+  $(id).addEventListener("input", e => e.target.classList.remove("suggested"));
+}
 
 function drawUnnamed() {
   const list = unnamed();
   const on = S.languages.filter(l => l.on), off = S.languages.filter(l => !l.on);
   const inputs = (w, ls) => ls.map(l => `<label for="nm-${esc(w.id)}-${l.code}">${esc(l.name)}</label>
           <input id="nm-${esc(w.id)}-${l.code}" data-lang="${l.code}" autocomplete="off"
-            placeholder="${esc(EXAMPLE[l.code] || "")}"><button type="button" class="copyrow" data-copyrow tabindex="-1"
-          title="Copy this name into the other empty boxes (names, brands…)">⇅</button>`).join("");
+            placeholder="${esc(EXAMPLE[l.code] || "")}">${rowButtons()}`).join("");
   $("#unnamed").innerHTML = !list.length ? "" : `<h3>Needs names (${list.length})</h3>
     <p class="muted small">These don't show in the app until they have a name. Fill in what you know;
     a language left empty just doesn't use the word.</p>` + list.map(({ cat, w }) => {

@@ -46,6 +46,10 @@ class Language:
         self.no_article = w.get("no_article", "")     # a word written without one (Swedish: "en")
         self.capital_is_name = w.get("capital_is_name", False)
         self.say_article = w.get("say_article", True)
+        # for the page's Translate button (dictionary.py): the article a word gets from its
+        # gender in Wiktionary (m f n c, p = plural), and words to drop before looking one up
+        self.gender_articles = w.get("gender_articles", {})
+        self.lookup_drop = [a.lower() for a in w.get("lookup_drop", [])]
         self.word_help = w.get("help", "")
         self.example = w.get("example", "")
         self.phrase_template = data["phrase"]

@@ -29,7 +29,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
 
-from . import config, content, game_lines, games, remove, screenshots, settings, tts, voices
+from . import config, content, dictionary, game_lines, games, remove, screenshots, settings, tts, voices
 from .lang import COLOURS, LANGS
 
 PAGE_DIR = Path(__file__).resolve().parent / "admin_page"
@@ -286,6 +286,7 @@ class Admin:
         return token, entry[1]
 
     def stop(self):
+        dictionary.unload()
         if getattr(self, "tls_server", None) is not None:
             self.tls_server.shutdown()
             self.tls_server.server_close()
@@ -415,6 +416,7 @@ class Admin:
             "game_problems": [f"{where}: {what.strip().splitlines()[-1]}" for where, what in games.problems],
             "max_volume": st["max_volume"],
             "show_motion": st["show_motion"],
+            "can_translate": dictionary.available(),
             "dim_minutes": st["dim_minutes"],
             "quit_minutes": st["quit_minutes"],
             "voices": self.voice_state(),
@@ -1129,6 +1131,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, {"ok": True})
             if path == "/api/settings":
                 return self.send(200, a.save_settings(d))
+            if path == "/api/translate":
+                lang = str(d.get("lang", ""))
+                if lang not in LANGS:
+                    raise ValueError("unknown language")
+                return self.send(200, {"choices": dictionary.translate(lang, str(d.get("text", ""))[:80], tuple(LANGS))})
             if path == "/api/done":
                 a.done = True
                 return self.send(200, {"ok": True, "changed": a.changed})

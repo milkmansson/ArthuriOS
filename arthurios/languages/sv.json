@@ -10,6 +10,7 @@
   "words": {
     "articles": ["en", "ett"],
     "no_article": "en",
+    "gender_articles": {"n": "ett"},
     "capital_is_name": true,
     "help": "\"ett\" words start with \"ett \" (ett lejon). A capital letter makes a name (Mormor).",
     "example": "e.g. tåg, ett lejon, Mormor"

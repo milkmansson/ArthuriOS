@@ -8,6 +8,12 @@ license CC BY-SA 4.0. They have only been renamed.
 The photos are from Wikimedia Commons; each photo's author and license are listed in
 `CREDITS-PICTURES.md`.
 
+## Word list for translating (`arthurios/dictionary/nouns.tsv.gz`)
+
+Translations of English nouns into Swedish, Finnish and German, from the English **Wiktionary**
+(https://en.wiktionary.org), Wiktionary contributors, license CC BY-SA 4.0. Extracted with
+wiktextract by kaikki.org (https://kaikki.org); filtered by `tools/make_dictionary.py`.
+
 ## Voices
 
 The voices are Piper voices (https://github.com/rhasspy/piper), downloaded by `install.sh`

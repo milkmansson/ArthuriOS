@@ -262,7 +262,16 @@ The pictures live in `/srv/arthurios/pictures/`. The grown-ups' page is the easy
 them. To add a batch, use **📥 Import photos** at the top of the Pictures tab and select as many
 as you like: they wait under **To sort**, one card each. Choose a category (it remembers the last
 one), type the name and press Enter, and the next card is ready; or pick the word a photo is
-another picture of. Photos waiting there don't show in the app. This is how the pictures are kept:
+another picture of. Photos waiting there don't show in the app.
+
+Beside each name box, **⇅** copies the name into the other empty boxes (for names and brands),
+and **🌐** translates it into the other languages, with *en/ett* and *der/die/das*. The
+translations come from Wiktionary, kept on the laptop as a small word list
+(`arthurios/dictionary/`, made by `tools/make_dictionary.py`): the word you type is looked up
+there, and nothing is sent to the internet. When a word has several meanings ("bat"), you pick
+one. The filled-in names are suggestions, shown in yellow until you change or save them.
+
+This is how the pictures are kept:
 
     pictures/
       words.csv                the words in each language: one row per word
@@ -406,7 +415,11 @@ Each language is one data file, `arthurios/languages/<code>.json`; no Python nee
    - `words`: the `articles` the words in `words.csv` start with (`der`, `die`, `das`), the
      article for a word written without one (`no_article`, Swedish "en"), whether a capital
      letter makes a name (`capital_is_name`), whether the article is said in the phrase
-     (`say_article`), and a `help` line and an `example` for the page;
+     (`say_article`), and a `help` line and an `example` for the page; for the page's 🌐
+     Translate button, `gender_articles`: the article a word gets from its gender in Wiktionary
+     (`m`, `f`, `n`, `c` = common, `p` = plural), e.g. `{"m": "der", "f": "die", "n": "das"}`, or
+     `{"n": "ett"}` in Swedish, where "en" words are written bare (and `lookup_drop`: words to
+     ignore before looking a name up, English "a", "the");
    - `phrase`, e.g. `"{letter} is for {word}!"` (`{article}` too, if it's said);
    - `letters` (how the voice should say each letter: check by ear, and use phonemes like
      `"[[ ˈeɪ ]]"` where the voice gets one wrong), `numbers`, `slow` (texts said at another speed);
@@ -417,7 +430,11 @@ Each language is one data file, `arthurios/languages/<code>.json`; no Python nee
 2. **The words:** add a column to `words.csv` with the code as its heading, and fill it in on the
    grown-ups' page (Words: show just the new column and one to translate from) or in a
    spreadsheet program.
-3. Run `sudo ./install.sh`: it downloads the voice and makes the speech. Then tick the language
+3. **Translations (optional):** run `python tools/make_dictionary.py` so the 🌐 button knows
+   the new language. It reads the English Wiktionary once (about 530 MB, from kaikki.org) and
+   rewrites `arthurios/dictionary/nouns.tsv.gz` with every language that has a file; the
+   language code must be the one Wiktionary uses (`nl`, `fr`, ...).
+4. Run `sudo ./install.sh`: it downloads the voice and makes the speech. Then tick the language
    under Settings on the page.
 
 The voice and speed of any language can also be changed on the page (Settings, Voices): ▶ plays

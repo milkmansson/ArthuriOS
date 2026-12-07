@@ -76,9 +76,16 @@
   .voicerow b { min-width:5.5rem; }
   .voicerow input[type=range] { width:9rem; }
   #inbox details.more .names, #unnamed details.more .names { margin-top:.3rem; }
-  .copyrow { border:1px solid var(--line); background:#fff; border-radius:.4rem; padding:.2rem .45rem;
-             font:inherit; cursor:pointer; color:var(--soft); }
-  .copyrow:hover { background:#f1eee6; color:var(--ink); }
+  .rowbtns { display:flex; gap:.25rem; }
+  .rowbtn { border:1px solid var(--line); background:#fff; border-radius:.4rem; padding:.2rem .45rem;
+            font:inherit; cursor:pointer; color:var(--soft); }
+  .rowbtn:hover { background:#f1eee6; color:var(--ink); }
+  .names input.suggested { background:#fffbe6; }
+  .namecard .choices { flex-basis:100%; display:flex; flex-wrap:wrap; gap:.35rem; align-items:center; }
+  .namecard .choices > div { flex-basis:100%; }
+  .namecard .choices button { text-align:left; border:1px solid var(--line); background:#fff; border-radius:.5rem;
+            padding:.35rem .6rem; font:inherit; cursor:pointer; }
+  .namecard .choices button:hover { background:#f1eee6; }
   td.thumb img { width:3.5rem; height:2.6rem; object-fit:cover; border-radius:.25rem; display:block; }
   .swatch { width:.9rem; height:.9rem; border-radius:.2rem; display:inline-block; border:1px solid #0002; }
   .actions { display:flex; gap:.4rem; padding:0 .8rem .6rem; flex-wrap:wrap; }

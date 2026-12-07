@@ -11,6 +11,7 @@
   "words": {
     "articles": ["der", "die", "das"],
     "say_article": false,
+    "gender_articles": {"m": "der", "f": "die", "n": "das", "p": "die"},
     "help": "Start with der/die/das (der Zug, die Kuh, das Auto); without one it's a name (Oma).",
     "example": "e.g. der Zug, die Kuh, das Auto, Oma"
   },

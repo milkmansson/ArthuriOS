@@ -8,7 +8,7 @@
   "speed": 1.25,
   "notes": "British English. For American English, see the README (\"US English\").",
 
-  "words": {"articles": [], "example": "e.g. train"},
+  "words": {"articles": [], "lookup_drop": ["a", "an", "the"], "example": "e.g. train"},
   "phrase": "{letter} is for {word}!",
   "letters": {
     "A": "[[ ˈeɪ ]]", "B": "Bee", "C": "See", "D": "Dee", "E": "Ee", "F": "Ef",
