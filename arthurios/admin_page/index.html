@@ -12,11 +12,12 @@
   header { position:sticky; top:0; z-index:5; background:#fff; border-bottom:1px solid var(--line);
            display:flex; align-items:center; gap:.5rem; padding:.5rem .75rem; flex-wrap:wrap; }
   header h1 { font-size:1.1rem; margin:0 .3rem 0 0; }
+  #github { text-decoration:none; white-space:nowrap; margin-right:.3rem; }
+  #github:hover { text-decoration:underline; }
   @media (max-width: 480px) { header h1 { display:none; } nav button { padding:.4rem .5rem; } }
   nav button { border:0; background:none; padding:.45rem .7rem; border-radius:.5rem; font:inherit; color:var(--soft); }
   nav button.on { background:#f1eee6; color:var(--ink); font-weight:600; }
-  #playlabel { margin-left:auto; }
-  #done { margin-left:.3rem; background:var(--accent); color:#fff; border:0; border-radius:.5rem;
+  #done { margin-left:auto; background:var(--accent); color:#fff; border:0; border-radius:.5rem;
           padding:.5rem 1rem; font:inherit; font-weight:600; }
   main { padding:.75rem; max-width:1100px; margin:0 auto; }
   button.small, .small { font-size:.85rem; }
@@ -118,6 +119,8 @@
 <div id="app" class="hidden">
   <header>
     <h1>ArthuriOS</h1>
+    <a id="github" class="small muted" href="https://github.com/milkmansson/ArthuriOS" target="_blank" rel="noopener"
+       title="The code, the guide to making games, and where to report problems">GitHub ↗</a>
     <nav>
       <button data-tab="pictures" class="on">Pictures</button>
       <button data-tab="words">Words</button>
@@ -125,8 +128,6 @@
       <button data-tab="settings">Settings</button>
       <button data-tab="shots">Screenshots</button>
     </nav>
-    <label id="playlabel" class="small muted" title="Where ▶ plays the voice">▶
-      <select id="playwhere"><option value="laptop">on the laptop</option><option value="here">here</option></select></label>
     <button id="done" title="Switches the page off. Changes are already saved as you make them.">Close page</button>
   </header>
   <main>
@@ -195,6 +196,11 @@
       <fieldset><legend>Highest volume <span class="savedmark" id="saved-max_volume"></span></legend>
         <input type="range" id="maxvol" min="0.2" max="1" step="0.05" style="width:16rem">
         <span id="maxvoltxt"></span>
+      </fieldset>
+      <fieldset><legend>Sound from the ▶ buttons</legend>
+        <label>▶ plays <select id="playwhere"><option value="laptop">on the laptop</option>
+          <option value="here">on this device</option></select></label>
+        <p class="muted small">For the voices, recordings and samples on these pages. Kept for this browser only.</p>
       </fieldset>
       <fieldset><legend>When nobody plays <span class="savedmark" id="saved-dim_minutes"></span>
           <span class="savedmark" id="saved-quit_minutes"></span></legend>
