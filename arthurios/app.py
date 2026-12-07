@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pygame
 
-from . import admin, brightness, config, content, flags, remove, settings, tts, volume
+from . import admin, brightness, config, content, flags, remove, screenshots, settings, tts, volume
 from .camera import Camera
 from .camera_games import BubbleGame, FallingGame, MaskGame
 from .more_games import PaintGame, PeekabooGame, XylophoneGame
@@ -129,6 +129,7 @@ def save_lang(code):
 class App:
     def __init__(self, screen, sounds=None, lang=None, camera=None):
         self.screen = screen
+        self.shot_wanted = False
         self.W, self.H = screen.get_size()
         self.bar_h = int(self.H * BAR)
         self.area_h = self.H - self.bar_h
@@ -361,10 +362,10 @@ class App:
         if remove.remove_picture(picture, self.pictures_root) is None:
             self.notice = (self.L.admin["remove_failed"], now)
             return
-        self.pictures = [p for p in self.pictures if p is not picture]
-        for pics in self.colours.values():
-            if picture in pics:
-                pics.remove(picture)
+        # Every entry for this file goes: a photo can also show under other words.
+        self.pictures = [p for p in self.pictures if p.image != picture.image]
+        for colour, pics in self.colours.items():
+            self.colours[colour] = [p for p in pics if p.image != picture.image]
         for md in self.modes:
             if hasattr(md, "forget"):
                 md.forget()
@@ -423,10 +424,20 @@ class App:
             print("Restarting after changes on the grown-ups' page", file=sys.stderr)
             raise SystemExit(3)
 
+    def take_screenshot(self, now):
+        """Saves what is on the screen (called after drawing, before the notice shows)."""
+        self.shot_wanted = False
+        f = screenshots.save(self.screen)
+        if f is not None:
+            self.notice = (self.L.admin["screenshot"] + ":  " + f.name, now)
+
     def admin_tick(self, now):
         """Called every frame: requests from tools/admin-on.sh, Done on the page, idle timeout."""
         while not self.admin.to_say.empty():          # ▶ pressed on the page
             self.sounds.speak(*self.admin.to_say.get())
+        if self.admin.want_screenshot.is_set():       # "Take a screenshot" on the page
+            self.admin.want_screenshot.clear()
+            self.shot_wanted = True
         if now - self.admin_checked < 1.0:
             return
         self.admin_checked = now
@@ -556,6 +567,9 @@ class App:
                     self.remove_ask = None
                 return False
             mods = ev.mod
+            if ev.key in (pygame.K_PRINTSCREEN, pygame.K_SYSREQ):
+                self.shot_wanted = True       # taken after the next frame is drawn
+                return False
             if ev.key == pygame.K_DELETE and mods & pygame.KMOD_CTRL and mods & pygame.KMOD_SHIFT:
                 self.ask_remove(now)
                 return False
@@ -630,6 +644,8 @@ def main():
             app.admin_tick(now)
             app.mode.update(now)
             app.draw(now)
+            if app.shot_wanted:
+                app.take_screenshot(now)
             pygame.display.flip()
             # Full speed only while something moves; otherwise go easy on the computer.
             clock.tick(30 if app.animating(now) else 8)

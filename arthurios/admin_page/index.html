@@ -49,6 +49,9 @@
   .pic img { width:100%; aspect-ratio:4/3; object-fit:contain; background:#f3f2f6; display:block; cursor:zoom-in; }
   .pic .row { display:flex; align-items:center; gap:.3rem; padding:.3rem .4rem; flex-wrap:wrap; font-size:.8rem; }
   .pic select { font-size:.8rem; max-width:100%; }
+  .chip { display:inline-flex; align-items:center; gap:.2rem; background:#ece9f5; border-radius:1rem; padding:.05rem .2rem .05rem .5rem; }
+  .chip button { border:0; background:none; cursor:pointer; font-size:.9rem; padding:0 .25rem; }
+  .pic.elsewhere { border-style:dashed; }
   .swatch { width:.9rem; height:.9rem; border-radius:.2rem; display:inline-block; border:1px solid #0002; }
   .actions { display:flex; gap:.4rem; padding:0 .8rem .6rem; flex-wrap:wrap; }
   /* words table */
@@ -89,6 +92,7 @@
       <button data-tab="pictures" class="on">Pictures</button>
       <button data-tab="words">Words</button>
       <button data-tab="settings">Settings</button>
+      <button data-tab="shots">Screenshots</button>
     </nav>
     <label id="playlabel" class="small muted" title="Where ▶ plays the voice">▶
       <select id="playwhere"><option value="laptop">on the laptop</option><option value="here">here</option></select></label>
@@ -122,6 +126,17 @@
         <label class="check"><input type="checkbox" id="onlymissing"> Only words with missing names</label>
       </p>
       <div style="overflow-x:auto"><table id="wordtable"></table></div>
+    </section>
+
+    <section id="shots" class="hidden">
+      <div class="help">
+        Screenshots of the laptop's screen: press <b>Print Screen</b> on the laptop, or the button here.
+        They can show the camera picture (in the camera games), so they stay on the laptop:
+        only you, logged in here, can see or download them. The newest 200 are kept.
+      </div>
+      <p><button class="btn" id="takeshot">Take a screenshot now</button>
+        <button class="btn small" id="reloadshots">Refresh</button></p>
+      <div class="grid" id="shotgrid"></div>
     </section>
 
     <section id="settings" class="hidden">

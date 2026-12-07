@@ -42,3 +42,8 @@ VOLUME_MAX = float(os.environ.get("ARTHURIOS_MAX_VOLUME", "1.0"))
 
 # How long the door (log out) and the globe (language) must be held, in seconds.
 DOOR_HOLD_SECONDS = 3.0
+
+# Screenshots (Print Screen in the app, or "Take a screenshot" on the grown-ups' page).
+# They can show the camera picture, so they stay on this laptop: see the README.
+SCREENSHOTS = _path("ARTHURIOS_SCREENSHOTS", "/srv/arthurios/screenshots")
+SCREENSHOTS_KEEP = 200      # the oldest are deleted beyond this many

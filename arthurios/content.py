@@ -186,11 +186,23 @@ def write_picture_settings(root: Path, settings: dict[str, dict[str, str]]):
     tmp = root / (PICTURES_FILE + ".tmp")
     with open(tmp, "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
-        w.writerow(["picture", "colour"])
+        w.writerow(["picture", "colour", "also"])
         for rel in sorted(settings):
-            if settings[rel].get("colour"):
-                w.writerow([rel, settings[rel]["colour"]])
+            colour = settings[rel].get("colour", "")
+            also = settings[rel].get("also", "")
+            if colour or also:
+                w.writerow([rel, colour, also])
     tmp.replace(root / PICTURES_FILE)
+
+
+def also_ids(text: str) -> list[str]:
+    """The "also" cell: extra word ids a picture shows for, separated by ";"."""
+    out = []
+    for part in (text or "").split(";"):
+        part = part.strip()
+        if part and part not in out:
+            out.append(part)
+    return out
 
 
 # ---------- loading ----------
@@ -229,18 +241,35 @@ def images_in(folder: Path) -> list[Path]:
 
 def load(root: Path) -> list[Picture]:
     _, words = read_words(root)
-    pictures = []
-    for cat, wid, folder in word_folders(root):
-        cells = words.get(wid)
-        if cells is None:
-            continue
+    folders = word_folders(root)
+    sounds_of = {}
+    for cat, wid, folder in folders:
+        sounds_of.setdefault(wid, _sounds(folder))
+
+    def parsed_word(wid):
+        cells = words.get(wid) or {}
         parsed = {lang: parse_word(lang, text) for lang, text in cells.items() if lang in LANGS}
-        parsed = {lang: w for lang, w in parsed.items() if w}
-        if not parsed:
-            continue
+        return {lang: w for lang, w in parsed.items() if w}
+
+    extra = read_picture_settings(root)
+    pictures = []
+    for cat, wid, folder in folders:
+        parsed = parsed_word(wid) if wid in words else {}
         sounds = _sounds(folder)
         for image in images_in(folder):
-            pictures.append(Picture(image, cat, wid, parsed, sounds))
+            if parsed:
+                pictures.append(Picture(image, cat, wid, parsed, sounds))
+            # One photo can show several things (dad in front of a train): it is
+            # also listed under each word in its "also" cell. It keeps its own
+            # category, so a family photo stays private and out of counting.
+            rel = nfc(image.relative_to(root).as_posix())
+            for other in also_ids(extra.get(rel, {}).get("also", "")):
+                if other == wid:
+                    continue
+                other_parsed = parsed_word(other)
+                if other_parsed:
+                    pictures.append(Picture(image, cat, other, other_parsed,
+                                            sounds_of.get(other, {})))
     return pictures
 
 
@@ -258,6 +287,8 @@ def load_colours(root: Path, pictures) -> dict[str, list[Picture]]:
     out = {c: [] for c in COLOURS}
     settings = read_picture_settings(root)
     for p in pictures:
+        if p.image.parent.name != p.word_id:
+            continue    # an "also" copy: the picture is listed once, under its own word
         try:
             rel = nfc(str(p.image.relative_to(root)))
         except ValueError:

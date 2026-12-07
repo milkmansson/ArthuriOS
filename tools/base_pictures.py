@@ -101,8 +101,13 @@ def main():
     content.write_words(DEST, langs, {w: v for w, v in words.items() if w in used})
     settings = content.read_picture_settings(live)
     kept = {str(k) for k in keep}
-    content.write_picture_settings(DEST, {k: v for k, v in settings.items()
-                                          if str(Path(k).with_suffix(".jpg")) in kept or k in kept})
+    repo_settings = {}
+    for k, v in settings.items():
+        if str(Path(k).with_suffix(".jpg")) in kept or k in kept:
+            # "also" may name private words (a family member): keep only words in the repo.
+            also = ";".join(w for w in content.also_ids(v.get("also", "")) if w in used)
+            repo_settings[k] = {"colour": v.get("colour", ""), "also": also}
+    content.write_picture_settings(DEST, repo_settings)
 
     lines = ["# Picture credits", "",
              "The photos are from Wikimedia Commons, scaled down (max 1280 px) and renamed, otherwise",

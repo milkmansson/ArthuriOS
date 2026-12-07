@@ -39,6 +39,9 @@ fi
 # The child's account may move pictures to the archive (Ctrl+Shift+Delete in the app), so the
 # picture folders belong to the child's group too; new files there get that group as well.
 install -d -o "$OWNER" -g "$CHILD" -m 2775 /srv/arthurios/archive /srv/arthurios/archive/removed
+# family/ is for the family's own photos: private (never copied to the repository) and left
+# out of the counting game. Created here so it's always there to upload into.
+install -d -o "$OWNER" -g "$CHILD" -m 2775 /srv/arthurios/pictures/family
 chgrp -R "$CHILD" /srv/arthurios/pictures /srv/arthurios/archive/removed
 chmod -R g+w /srv/arthurios/pictures /srv/arthurios/archive/removed
 find /srv/arthurios/pictures /srv/arthurios/archive/removed -type d -exec chmod g+s {} +
@@ -53,6 +56,9 @@ chmod 664 /srv/arthurios/settings.json
 # tools/admin-on.sh uses to switch the grown-ups' page on (the owner is in the child's group)
 install -d -o "$CHILD" -g "$CHILD" /var/cache/arthurios /var/cache/arthurios/speech
 install -d -o "$CHILD" -g "$CHILD" -m 2770 /var/cache/arthurios/admin
+# Screenshots (Print Screen, or the page). They may show the camera picture of the child, so
+# only the child's account and its group (the parent) can read them. See the README.
+install -d -o "$CHILD" -g "$CHILD" -m 2770 /srv/arthurios/screenshots
 (cd /opt/arthurios/app && sudo -u "$CHILD" /opt/arthurios/venv/bin/python -W ignore -m arthurios.tts)
 
 # Firewall: nothing may connect in, except SSH, and the grown-ups' page from the home network

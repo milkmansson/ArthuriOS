@@ -25,7 +25,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
 
-from . import config, content, remove, settings, tts
+from . import config, content, remove, screenshots, settings, tts
 from .lang import COLOURS, LANGS
 
 PAGE_DIR = Path(__file__).resolve().parent / "admin_page"
@@ -55,6 +55,7 @@ class Admin:
         self.lock = threading.RLock()       # one change to the files at a time
         self.tts_lock = threading.Lock()
         self.thumbs = {}
+        self.want_screenshot = threading.Event()   # "Take a screenshot" on the page
         self.to_say = queue.Queue()        # (language, text) for the app to say out loud
         self.reset()
 
@@ -165,7 +166,7 @@ class Admin:
         langs_csv, words = content.read_words(self.root)
         st = settings.load()
         pic_settings = content.read_picture_settings(self.root)
-        cats, filed = {}, set()
+        cats, filed, also_from = {}, set(), {}
         for cat, wid, folder in content.word_folders(self.root):
             filed.add(wid)
             cells = words.get(wid, {})
@@ -179,10 +180,17 @@ class Admin:
             info["recordings"] = sorted(content._sounds(folder))
             for img in content.images_in(folder):
                 rel = content.nfc(str(img.relative_to(self.root)))
+                also = [w for w in content.also_ids(pic_settings.get(rel, {}).get("also", "")) if w != wid]
                 info["pictures"].append({
                     "path": rel, "colour": pic_settings.get(rel, {}).get("colour", ""),
+                    "also": also,
                     "source": (folder / ".sources" / (img.stem + ".json")).exists()})
+                for other in also:
+                    also_from.setdefault(other, []).append(rel)
             cats.setdefault(cat, []).append(info)
+        for ws in cats.values():              # pictures filed elsewhere that also show this word
+            for info in ws:
+                info["also_from"] = also_from.get(info["id"], [])
         loose = []
         for cat in sorted(p for p in self.root.iterdir() if p.is_dir() and not p.name.startswith(".")):
             cats.setdefault(content.nfc(cat.name), [])
@@ -194,6 +202,8 @@ class Admin:
             "categories": [{"name": c, "private": c.lower() in PRIVATE, "words": ws}
                            for c, ws in sorted(cats.items())],
             "unfiled_words": sorted(set(words) - filed),
+            "all_words": sorted(words),
+            "screenshots": screenshots.listing(),
             "loose_pictures": loose,
             "colours": COLOURS,
             "games": [{"key": g, "name": LANGS["en"].tiles.get(g, g).rstrip("!"), "on": g in st["games"]}
@@ -306,7 +316,9 @@ class Admin:
                 raise ValueError("no such picture")
             if remove.remove_picture(SimpleNamespace(image=img), self.root) is None:
                 raise ValueError("could not remove it")
-            self.set_colour(rel, "")
+            pics = content.read_picture_settings(self.root)
+            if pics.pop(rel, None) is not None:
+                content.write_picture_settings(self.root, pics)
             self.changed = True
 
     def move(self, rel: str, word: str) -> str:
@@ -335,6 +347,27 @@ class Admin:
             pics.setdefault(rel, {})["colour"] = colour
             content.write_picture_settings(self.root, pics)
             self.changed = True
+
+    def set_also(self, rel: str, ids: list) -> list:
+        """Other words this picture shows (dad holding Arthuri in front of a train: "train")."""
+        with self.lock:
+            img = self.picture_path(rel)
+            if not img.is_file():
+                raise ValueError("no such picture")
+            _, words = content.read_words(self.root)
+            own = img.parent.name
+            clean = []
+            for w in ids:
+                w = content.nfc(str(w).strip())
+                if w not in words:
+                    raise ValueError(f"no such word: {w}")
+                if w != own and w not in clean:
+                    clean.append(w)
+            pics = content.read_picture_settings(self.root)
+            pics.setdefault(rel, {})["also"] = ";".join(clean)
+            content.write_picture_settings(self.root, pics)
+            self.changed = True
+        return clean
 
     def save_settings(self, data: dict) -> dict:
         with self.lock:
@@ -427,6 +460,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, self.admin.thumbnail(q["p"], min(1280, int(q.get("w", 240)))), "image/jpeg")
             if path == "/api/say":
                 return self.send(200, self.admin.speech(q.get("lang", ""), q.get("text", "")), "audio/wav")
+            if path == "/shot":
+                f = screenshots.path(q.get("n", ""))
+                headers = {"Content-Disposition": f'attachment; filename="{f.name}"'} if q.get("dl") else None
+                return self.send(200, f.read_bytes(), "image/png", headers)
             if path == "/words.csv":
                 return self.send(200, self.admin.words_csv(), "text/csv; charset=utf-8",
                                  {"Content-Disposition": 'attachment; filename="words.csv"'})
@@ -464,6 +501,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, {"ok": True})
             if path == "/api/move":
                 return self.send(200, {"path": a.move(d["path"], d["word"])})
+            if path == "/api/also":
+                return self.send(200, {"also": a.set_also(d["path"], list(d.get("words") or []))})
+            if path == "/api/screenshot":
+                a.want_screenshot.set()
+                return self.send(200, {"ok": True})
+            if path == "/api/screenshot/remove":
+                screenshots.remove(str(d.get("name", "")))
+                return self.send(200, {"ok": True})
             if path == "/api/colour":
                 a.set_colour(d["path"], d.get("colour", ""))
                 return self.send(200, {"ok": True})

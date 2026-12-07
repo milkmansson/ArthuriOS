@@ -49,6 +49,8 @@ are chosen on the grown-ups' page (see [The grown-ups' page](#the-grown-ups-page
 - **Ctrl + Shift + Delete** while a picture is on screen asks "Remove this picture?".
   **Enter** removes it, **Esc** (or any other key) keeps it. See [Removing a picture](#removing-a-picture).
 - **Ctrl + Shift + Insert** opens the grown-ups' page: see below.
+- **Print Screen** saves a screenshot of the screen. See [Screenshots](#screenshots), and
+  please read the privacy note there.
 
 ## The grown-ups' page
 
@@ -72,11 +74,41 @@ On the page:
   crossed out: missing). Add photos straight from the phone's camera or gallery (they are made
   smaller and turned the right way up), move a picture to another word, give it a colour for the
   colours game, or remove it (moved to the archive, not deleted). New categories and words too.
+  **+ Also shows…** under a picture lists the other things in it (see
+  [One photo, several words](#one-photo-several-words)).
 - **Words:** every word in every language, as a table. ▶ plays what the voice will say.
   The whole list can be downloaded as `words.csv`, filled in with any spreadsheet program
   (a translator adding a language, say), and uploaded again.
 - **Settings:** which languages the globe offers, which games are in the icon row, and the
   highest volume.
+- **Screenshots:** take a screenshot of the laptop's screen, and see, download or delete the
+  screenshots. See [Screenshots](#screenshots).
+
+## Screenshots
+
+**Print Screen** on the laptop, or **Take a screenshot now** on the grown-ups' page, saves
+exactly what is on the screen as a PNG file in `/srv/arthurios/screenshots/`
+(`screenshot-<date>-<time>.png`). A short note on the screen says it was saved. Useful for
+showing a bug, or for keeping a nice moment.
+
+> **Privacy: please read.** In the camera games (masks, peekaboo, bubbles, painting,
+> xylophone, snow, leaves) the screen shows the webcam picture, so **a screenshot is a photo of
+> your child**, and of whoever else is in the room. Treat the screenshots like any family photo:
+>
+> - They stay on this laptop. Nothing is uploaded anywhere. The folder can only be read by the
+>   child's account and the parent account in its group (mode 2770), and the screenshots are
+>   never part of the pictures, so they never go to git or into `content/`.
+> - Only someone logged in to the grown-ups' page (with the code from the laptop's screen) can
+>   see or download them. Once downloaded to a phone or computer, they are as private as that
+>   device is, and may end up in its photo backup.
+> - The child can press Print Screen by accident. Only the newest 200 are kept (older ones are
+>   deleted), but look through them now and then and delete what you don't want kept.
+> - If you fork this or show someone the laptop, remember the folder is there.
+> - A screenshot taken while the grown-ups' page is starting shows its QR code and 6-digit code.
+>   That code only works until the page is closed, so an old screenshot can't open the page.
+
+From a terminal: `ls /srv/arthurios/screenshots/` (as the child's account, or as a member of its
+group), and `rm` to delete.
 
 The page has no password of its own: the code on the laptop's screen is the key, so only
 someone next to the laptop can open it. It uses plain HTTP, so use it on your home network only.
@@ -127,7 +159,8 @@ them; this is how they are kept:
 
     pictures/
       words.csv                the words in each language: one row per word
-      pictures.csv             settings for single pictures (for now, their colour)
+      pictures.csv             settings for single pictures: their colour, and "also" (below)
+      family/                  private: the family's own photos (see below)
       vehicles/                a category (any name)
         fire-engine/           a word: the folder name is the word's id in words.csv
           1.jpg  2.jpg ...     its pictures (any file names)
@@ -149,11 +182,27 @@ them; this is how they are kept:
 - An empty cell means the word isn't used in that language.
 - **Own recordings** (`sv.mp3`, `fi.mp3`, `en.mp3` in the word's folder) are played instead of
   the voice. Lovely for family members saying their own names.
-- Pictures in a category called `family`, `familj` or `perhe` are not used for counting.
+- Pictures in a category called `family`, `familj` or `perhe` are not used for counting, and
+  are never copied to the repository. `install.sh` creates `family/` so it's ready for uploads.
 - New pictures show up the next time the app starts. Their speech is made in the
   background, or straight away with:
 
       cd /opt/arthurios/app && sudo -u arthuri /opt/arthurios/venv/bin/python -m arthurios.tts
+
+### One photo, several words
+
+A photo often shows more than one thing: dad holding the child in front of a train is both
+"daddy" and "train". Keep the file in one place (`family/daddy/1.jpg`) and list the other words
+in the `also` column of `pictures.csv`, separated by `;`:
+
+    picture,colour,also
+    family/daddy/1.jpg,,train;arthuri
+
+On the grown-ups' page: **+ Also shows…** under the picture. The photo then also comes up for
+"train" (under T in English, under T for "tåg" in Swedish, and so on), with that word's name and
+recordings. It stays in its own folder and category, so a family photo stays private and out of
+the counting game even when it shows for "train". A word's tree entry lists the photos filed
+elsewhere that also show it, with **Not for this word** to undo.
 
 ### Removing a picture
 
@@ -180,8 +229,9 @@ shop or a TV show only in `commercial`.
 
 `tools/base_pictures.py` refreshes `content/pictures/` from the pictures in use on the
 computer. It only takes photos that have source details (from `tools/commons.py`), scales
-them down to 1280 px, never takes the private folders, and rewrites
-`content/CREDITS-PICTURES.md`.
+them down to 1280 px, never takes the private folders, keeps only the words (and `also`
+entries) for pictures in the repository, so family names don't leak, and rewrites
+`content/CREDITS-PICTURES.md`. Screenshots are never in the picture folder.
 
 ### Finding more photos
 
@@ -235,6 +285,7 @@ are things like *lorry*, *digger* and *courgette*. To make it American:
   child's account, using Python's own web server; its settings go to `/srv/arthurios/settings.json`.
 - Other settings are in `arthurios/config.py`; each can be overridden with an environment variable
   (`ARTHURIOS_PICTURES`, `ARTHURIOS_SPEED`, `ARTHURIOS_ADMIN_PORT` and so on).
+- Screenshots: `arthurios/screenshots.py`, saved to `/srv/arthurios/screenshots/`.
 - Log: `~/.cache/arthurios/app.log` in the child's home folder.
 - To restart the app: `sudo pkill -u arthuri -f "python -W ignore -m arthurios$"`.
 
