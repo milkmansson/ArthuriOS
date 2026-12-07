@@ -57,7 +57,8 @@ class Admin:
         self.tts_lock = threading.Lock()
         self.thumbs = {}
         self.want_screenshot = threading.Event()   # "Take a screenshot" on the page
-        self.to_say = queue.Queue()        # (language, text) for the app to say out loud
+        self.to_say = queue.Queue()
+        self.to_show = queue.Queue()       # (picture path, word id): tapped on the page, shown on the laptop        # (language, text) for the app to say out loud
         self.reset()
 
     def reset(self):
@@ -580,6 +581,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, {"ok": True})
             if path == "/api/move":
                 return self.send(200, {"path": a.move(d["path"], d["word"])})
+            if path == "/api/show":
+                a.picture_path(d["path"])
+                a.to_show.put((content.nfc(d["path"]), str(d.get("word", ""))))
+                return self.send(200, {"ok": True})
             if path == "/api/hidden":
                 a.set_hidden(d["path"], bool(d.get("hidden")))
                 return self.send(200, {"ok": True})

@@ -65,8 +65,6 @@ async function load() {
 }
 
 const langOn = code => S.languages.find(l => l.code === code)?.on;
-const wordShows = w => S.languages.some(l => l.on && w.ok[l.code]) &&
-  (w.pictures.some(p => !p.hidden) || w.also_from.length > 0);
 const label = w => w.names.en || w.names.sv || w.names.fi || w.id;
 
 function allWords() {
@@ -141,36 +139,40 @@ function alsoOptions(p, ownId) {
     ids.map(id => `<option value="${esc(id)}">${esc(labels[id])}</option>`).join("");
 }
 
+// The on/off switch: green dot = comes up in the app, red ✕ = switched off.
+const switchButton = (off, title) => `<button class="switch" data-act="hide" data-hidden="${off ? 1 : 0}"
+  title="${title || (off ? "Switched off: tap to switch on" : "Comes up in the app: tap to switch off")}">${off ? '<span class="x">✕</span>' : '<span class="dot ok"></span>'}</button>`;
+
 function picCard(p, wordKey) {
   const colours = [`<option value="">no colour</option>`]
     .concat(S.colours.map(c => `<option value="${c}" ${p.colour === c ? "selected" : ""}>${c}</option>`)).join("");
   const name = p.path.split("/").pop();
-  return `<div class="pic ${p.hidden ? "off" : ""}" data-path="${esc(p.path)}">
-    <img loading="lazy" src="/img?p=${encodeURIComponent(p.path)}&w=320" alt="${esc(name)}">
-    ${p.hidden ? '<div class="row offnote">Hidden: doesn\'t come up in the app</div>' : ""}
-    <div class="row"><b>${esc(name)}</b>${p.source ? "" : ' <span class="muted" title="No source details, so tools/base_pictures.py leaves it out of the repository">own</span>'}
+  return `<div class="pic ${p.hidden ? "off" : ""}" data-path="${esc(p.path)}" data-word="${esc(wordKey.split("/")[1])}">
+    <img loading="lazy" src="/img?p=${encodeURIComponent(p.path)}&w=320" alt="${esc(name)}" title="Show it on the laptop">
+    <div class="row">${switchButton(p.hidden)}<b>${esc(name)}</b>${p.source ? "" : ' <span class="muted" title="No source details, so tools/base_pictures.py leaves it out of the repository">own</span>'}
       ${p.colour ? `<span class="swatch" style="background:${SWATCH[p.colour]}"></span>` : ""}</div>
-    <div class="row"><select data-act="colour">${colours}</select></div>
+    <div class="row"><select data-act="colour">${colours}</select>
+      <button class="btn small" data-act="big" title="See it big, here">Big</button></div>
     <div class="row" title="Other things in this photo: it also comes up for these words">
       ${p.also.map(id => `<span class="chip">${esc(wordLabels()[id] || id)}<button data-unalso="${esc(id)}" title="Not for this word">×</button></span>`).join("")}
       <select data-act="also">${alsoOptions(p, wordKey.split("/")[1])}</select></div>
     <div class="row"><select data-act="move">${moveOptions(wordKey)}</select>
-      <button class="btn small" data-act="hide" data-hidden="${p.hidden ? 1 : 0}">${p.hidden ? "Show" : "Hide"}</button>
       <button class="btn small" data-act="remove" title="Moved to the archive, out of the picture folder">Remove</button></div>
   </div>`;
 }
 
 // A picture filed under another word that also shows this one.
 function elsewhereCard(rel, wordId) {
-  return `<div class="pic elsewhere" data-path="${esc(rel)}">
-    <img loading="lazy" src="/img?p=${encodeURIComponent(rel)}&w=320" alt="">
+  return `<div class="pic elsewhere" data-path="${esc(rel)}" data-word="${esc(wordId)}">
+    <img loading="lazy" src="/img?p=${encodeURIComponent(rel)}&w=320" alt="" title="Show it on the laptop">
     <div class="row muted">Filed under ${esc(rel.split("/").slice(0, 2).join("/"))}</div>
     <div class="row"><button class="btn small" data-unalso="${esc(wordId)}">Not for this word</button></div>
   </div>`;
 }
 
-const gridFor = (w, key) => w.pictures.map(p => picCard(p, key)).join("") +
-  w.also_from.map(rel => elsewhereCard(rel, w.id)).join("");
+const gridFor = (w, key) => $("#onlyoff").checked
+  ? w.pictures.filter(p => p.hidden).map(p => picCard(p, key)).join("")
+  : w.pictures.map(p => picCard(p, key)).join("") + w.also_from.map(rel => elsewhereCard(rel, w.id)).join("");
 
 function findPic(rel) {
   for (const { w } of allWords()) for (const p of w.pictures) if (p.path === rel) return p;
@@ -182,16 +184,30 @@ async function setAlso(rel, words) {
   load();
 }
 
+const named = w => S.languages.some(l => l.on && w.ok[l.code]);
+const allOff = w => w.pictures.length > 0 && w.pictures.every(p => p.hidden);
+
+function wordSwitch(w) {
+  if (!named(w)) return `<span class="switch" title="No name in a language that's on, so it doesn't show"><span class="dot"></span></span>`;
+  if (!w.pictures.length) return `<span class="switch"><span class="dot ${w.also_from.length ? "ok" : ""}"></span></span>`;
+  return switchButton(allOff(w), allOff(w) ? "All its pictures are switched off: tap to switch them all on"
+    : "Tap to switch off all its pictures").replace('data-act="hide"', `data-act="hideword" data-id="${esc(w.id)}"`);
+}
+
 function drawTree() {
+  const onlyOff = $("#onlyoff").checked;
   const tree = $("#tree");
   tree.innerHTML = S.categories.map(c => {
     const nPics = c.words.reduce((n, w) => n + w.pictures.length, 0);
-    const words = c.words.map(w => {
+    const shownWords = onlyOff ? c.words.filter(w => w.pictures.some(p => p.hidden)) : c.words;
+    if (onlyOff && !shownWords.length) return "";
+    const words = shownWords.map(w => {
       const key = c.name + "/" + w.id;
+      if (onlyOff) { openNodes.add(key); openNodes.add(c.name); }
       const says = S.languages.filter(l => w.says[l.code]).map(l =>
         `<span><button title="Play" data-say="${l.code}" data-text="${esc(w.says[l.code])}">▶</button>${esc(w.says[l.code])}</span>`).join("");
       return `<details data-node="${esc(key)}" ${openNodes.has(key) ? "open" : ""}>
-        <summary><span class="dot ${wordShows(w) ? "ok" : ""}"></span>
+        <summary>${wordSwitch(w)}
           <span class="wordname">${esc(label(w))}</span><span class="badges">${badges(w)}</span>
           <span class="count">${w.pictures.length} pictures${w.pictures.some(p => p.hidden) ? `, ${w.pictures.filter(p => p.hidden).length} hidden` : ""}</span>
           ${w.in_list ? "" : '<span class="badge no">not in words list</span>'}
@@ -236,15 +252,32 @@ $("#tree").addEventListener("toggle", e => {
 $("#tree").addEventListener("click", async e => {
   const t = e.target;
   if (t.dataset.say) { e.preventDefault(); return play(t.dataset.say, t.dataset.text); }
-  if (t.tagName === "IMG") {
+  const card = t.closest(".pic");
+  if (t.tagName === "IMG" && card) {          // tap = show it on the laptop, as the child would see it
+    try { await api("/api/show", { path: card.dataset.path, word: card.dataset.word }); toast("Showing it on the laptop"); }
+    catch (err) { fail(err); }
+    return;
+  }
+  if (t.dataset.act === "big") {
     const big = $("#big");
-    $("img", big).src = t.src.replace(/w=\d+/, "w=1280");
+    $("img", big).src = $("img", card).src.replace(/w=\d+/, "w=1280");
     big.classList.remove("hidden");
     return;
   }
-  if (t.dataset.act === "hide") {
-    const path = t.closest(".pic").dataset.path, hidden = t.dataset.hidden !== "1";
-    try { await api("/api/hidden", { path, hidden }); toast(hidden ? "Hidden" : "Shown again"); load(); } catch (err) { fail(err); }
+  const sw = t.closest("[data-act=hide], [data-act=hideword]");
+  if (sw) {
+    e.preventDefault();                       // a switch in a word's title shouldn't open or close it
+    const hidden = sw.dataset.hidden !== "1";
+    let paths = [card?.dataset.path];
+    if (sw.dataset.act === "hideword") {
+      const w = allWords().find(x => x.w.id === sw.dataset.id)?.w;
+      paths = w.pictures.filter(p => p.hidden !== hidden).map(p => p.path);
+    }
+    try {
+      for (const path of paths) await api("/api/hidden", { path, hidden });
+      toast(hidden ? `Switched off (${paths.length})` : `Switched on (${paths.length})`);
+      load();
+    } catch (err) { fail(err); }
     return;
   }
   if (t.dataset.act === "remove") {
@@ -521,3 +554,5 @@ $("#done").onclick = async () => {
 };
 
 load();
+
+$("#onlyoff").onchange = drawTree;

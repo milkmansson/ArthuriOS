@@ -53,7 +53,11 @@
   .chip button { border:0; background:none; cursor:pointer; font-size:.9rem; padding:0 .25rem; }
   .pic.elsewhere { border-style:dashed; }
   .pic.off img { opacity:.35; }
-  .pic .offnote { color:#b02a2a; font-weight:600; }
+  .switch { border:0; background:none; padding:.25rem; margin:-.25rem 0; cursor:pointer; line-height:1;
+    display:inline-flex; align-items:center; justify-content:center; min-width:1.4rem; }
+  span.switch { cursor:default; }
+  .switch .x { color:#c62828; font-weight:800; font-size:1rem; }
+  .pic img { cursor:pointer; }
   /* new photos waiting for names */
   #unnamed .namecard { display:flex; gap:.6rem; align-items:flex-start; background:#fff; border:2px solid #f0c36d;
     border-radius:.6rem; padding:.5rem; margin:.5rem 0; flex-wrap:wrap; }
@@ -111,11 +115,15 @@
   <main>
     <section id="pictures">
       <div class="help">
-        <span class="dot ok"></span> the word shows in the app, <span class="dot"></span> it doesn't.
+        <span class="dot ok"></span> comes up in the app; tap it to switch it off, and it turns into a red
+        <b style="color:#c62828">✕</b> (tap again to switch it back on). On a word it switches all its pictures.
+        <span class="dot"></span> grey: no name yet in a language that's on.
+        Tap a picture to show it on the laptop, just as the child would find it; <b>Big</b> shows it big here.
         The language badges say which languages have a name for the word
         (<span class="badge">sv</span> has one, <span class="badge no">sv</span> missing;
         faded = language switched off). Tap a picture to see it big.
       </div>
+      <p><label class="check"><input type="checkbox" id="onlyoff"> Only switched-off pictures (<b style="color:#c62828">✕</b>)</label></p>
       <div id="unnamed"></div>
       <div id="tree"></div>
       <div class="actions" style="padding:.6rem 0">

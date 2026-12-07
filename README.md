@@ -71,8 +71,11 @@ logged in, and you must be in the child's group).
 On the page:
 
 - **Pictures:** a tree of categories, words and pictures. A green dot means the word shows in
-  the app; the language badges (**sv fi en**) show which languages have a name for it (red and
-  crossed out: missing). Add photos straight from the phone's camera or gallery (they are made
+  the app; tap it to switch the word's pictures off (a red ✕), and each picture has its own dot
+  too (see [Hiding and removing a picture](#hiding-and-removing-a-picture)). The language badges
+  (**sv fi en**) show which languages have a name for it (red and crossed out: missing).
+  **Tap a picture to show it on the laptop**, exactly as the child would find it: the letter
+  first, then the picture and its word, spoken. **Big** shows it big on the phone instead. Add photos straight from the phone's camera or gallery (they are made
   smaller and turned the right way up), move a picture to another word, give it a colour for the
   colours game, or remove it (moved to the archive, not deleted). New categories too.
 - **Adding new things:** **+ Add new photos** under a category. Each photo becomes a new word of
@@ -218,8 +221,11 @@ elsewhere that also show it, with **Not for this word** to undo.
 it is, marked "Hidden" in small red letters under the file name, so you can carry on with
 Up / Down, or press Ctrl + Shift + Delete again if it was a mistake. It won't come up again in
 the games. Up / Down still step through hidden pictures, so you can find one and show it again.
-On the grown-ups' page, **Hide** / **Show** under each picture does the same (hidden pictures
-look faded). It's the `hidden` column in `pictures.csv` (`yes`).
+On the grown-ups' page it's the dot by each picture: a green dot means it comes up, tap it and it
+turns into a red ✕ (switched off, the picture looks faded), tap again to switch it back on. The
+dot by a word switches all its pictures, and **Only switched-off pictures** lists the ✕ ones.
+The app and the page share one setting (the `hidden` column in `pictures.csv`, `yes`), so it
+doesn't matter where you switch a picture off.
 
 **Removing** is for good: **Remove** on the grown-ups' page. Even then nothing is really
 deleted: the picture and its source details are moved to `/srv/arthurios/archive/removed/`

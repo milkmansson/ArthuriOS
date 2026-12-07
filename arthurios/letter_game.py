@@ -93,6 +93,21 @@ class LetterGame(Mode):
         self.set_lang()
         self.browse_pos = pos - 1 if pos >= 0 else -1
 
+    def show_picture(self, picture, now) -> bool:
+        """Shows this picture just as when the child finds it: the letter first, then the picture
+        and its word (tapped on the grown-ups' page). False if it has no name in this language."""
+        if self.shell.lang not in picture.words:
+            return False
+        item = content.Item(picture, self.shell.lang)
+        self.letter = item.letter
+        self.item = item
+        self.state = "letter"
+        self.t_letter = now
+        self.show_item(item, None)
+        dur = self.say(self.shell.L.letter_text(item.letter))
+        self.item_at = now + max(ITEM_DELAY_MIN, dur + 0.4)
+        return True
+
     # ---------- choosing a letter and a thing ----------
 
     def next_item(self, letter):

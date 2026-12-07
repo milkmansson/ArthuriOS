@@ -429,10 +429,28 @@ class App:
         if f is not None:
             self.notice = (self.L.admin["screenshot"] + ":  " + f.name, now)
 
+    def show_from_page(self, rel, word_id, now):
+        image = self.pictures_root / rel
+        found = [p for p in self.pictures if p.image == image]
+        picture = next((p for p in found if p.word_id == word_id), found[0] if found else None)
+        if picture is None:              # uploaded since the app started
+            self.notice = (self.L.admin["not_loaded"], now)
+            return
+        index = next((i for i, md in enumerate(self.modes) if md.key == "abc"), None)
+        if index is None:
+            return
+        if self.picker_open_at is not None:
+            self.close_picker()
+        self.select(index, now)
+        if not self.mode.show_picture(picture, now):
+            self.notice = (self.L.admin["no_name"], now)
+
     def admin_tick(self, now):
         """Called every frame: requests from tools/admin-on.sh, Done on the page, idle timeout."""
         while not self.admin.to_say.empty():          # ▶ pressed on the page
             self.sounds.speak(*self.admin.to_say.get())
+        while not self.admin.to_show.empty():         # a picture tapped on the page
+            self.show_from_page(*self.admin.to_show.get(), now)
         if self.admin.want_screenshot.is_set():       # "Take a screenshot" on the page
             self.admin.want_screenshot.clear()
             self.shot_wanted = True
