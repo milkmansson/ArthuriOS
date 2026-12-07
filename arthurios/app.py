@@ -173,6 +173,7 @@ class App:
         self.notice = None               # (text, time): a short message for grown-ups
         self.font_notice = pygame.font.Font(FONT, max(14, int(self.H * 0.03)))
         self.font_notice_small = pygame.font.Font(FONT, max(11, int(self.H * 0.018)))
+        self.font_tiny = pygame.font.Font(FONT, max(11, int(self.H * 0.014)))   # same size as the file name
         self.picker_sel = 0
         self.tile = int(self.bar_h * 0.80)
         gap = int(self.tile * 0.22)
@@ -439,12 +440,10 @@ class App:
             return
         A = self.L.admin
         pad = int(self.H * 0.02)
-        if self.admin.logged_in:         # a small badge while someone uses the page
-            s = self.font_notice_small.render(f"{A['page_on']}   ({A['page_close']})", True, INK)
-            box = s.get_rect().inflate(2 * pad, pad)
-            box.midbottom = (self.W // 2, self.area_h - pad)
-            pygame.draw.rect(self.screen, (255, 244, 214), box, border_radius=pad)
-            self.screen.blit(s, s.get_rect(center=box.center))
+        if self.admin.logged_in:         # small and faint, under the file name, out of the child's way
+            s = self.font_tiny.render(f"{A['page_on']}  ·  {A['page_close']}", True, (200, 40, 40))
+            s.set_alpha(170)
+            self.screen.blit(s, s.get_rect(midtop=(self.W // 2, int(self.H * 0.036))))
             return
         lines = [self.font_notice_small.render(A["page_scan"], True, INK),
                  self.font_notice.render(f"{A['page_code']}: {self.admin.code[:3]} {self.admin.code[3:]}", True, INK),
