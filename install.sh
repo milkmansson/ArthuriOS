@@ -36,6 +36,8 @@ install -d -o "$OWNER" -g "$OWNER" -m 755 /srv/arthurios /srv/arthurios/pictures
 if [ "${1:-}" = "--pictures" ] || [ "${1:-}" = "--bilder" ] || [ -z "$(find /srv/arthurios/pictures -type f -not -path '*/.*' -print -quit)" ]; then
     sudo -u "$OWNER" rsync -a --ignore-existing "$REPO/content/pictures/" /srv/arthurios/pictures/
 fi
+# The colours game's picture list (added in a later version, so copied if it's missing)
+[ -f /srv/arthurios/pictures/colours.tsv ] || sudo -u "$OWNER" cp "$REPO/content/pictures/colours.tsv" /srv/arthurios/pictures/
 cp "$REPO/content/CREDITS.md" /srv/arthurios/pictures/.CREDITS.md 2>/dev/null || true
 
 # Speech cache (written by the child's account while the app runs, and below)

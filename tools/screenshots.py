@@ -1,6 +1,7 @@
 """Render the app's screens to png files without a real screen or camera (to check the layout).
 
-Usage: SDL_VIDEODRIVER=offscreen python tools/screenshots.py <out-dir> [sv:B fi:P en:C sv:3 mask:dog ...]
+Usage: SDL_VIDEODRIVER=offscreen python tools/screenshots.py <out-dir> [sv:B fi:P en:C sv:3 mask:dog colours:2 ...]
+(colours:N = the colours game after N presses of space; mask:<key> = any other game)
 """
 import math
 import sys
@@ -86,6 +87,24 @@ pygame.image.save(screen, out / "0-start.png")
 t = 10.0
 for arg in sys.argv[2:] or ["sv:B"]:
     code, _, key = arg.partition(":")
+    if code == "colours":
+        i = next(i for i, m in enumerate(app.modes) if m.key == "colours")
+        app.select(i, t)
+        app.mode.set_lang()
+        app.draw(t)
+        if key == "0":
+            pygame.image.save(screen, out / "colours-0.png")
+        for n in range(int(key)):
+            t += 5
+            app.mode.handle(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE, scancode=44), t)
+            for k in range(70):
+                app.mode.update(t + k * 0.05)
+                app.draw(t + k * 0.05)
+                if n == int(key) - 1 and k == 10:
+                    pygame.image.save(screen, out / f"colours-{app.lang}-{n + 1}-blob.png")
+            pygame.image.save(screen, out / f"colours-{app.lang}-{n + 1}.png")
+        t += 30
+        continue
     if code == "mask":
         i = next(i for i, m in enumerate(app.modes) if m.key == key)
         app.select(i, t)

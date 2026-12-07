@@ -62,7 +62,8 @@ def start_background(pairs) -> subprocess.Popen | None:
 
 def main():
     pictures = content.load(config.PICTURES)
-    n = synthesize(content.all_phrases(pictures))
+    colours = content.load_colours(config.PICTURES, pictures)
+    n = synthesize(content.all_phrases(pictures, colours))
     print(f"{n} new speech files made in {config.TTS_CACHE}")
 
 

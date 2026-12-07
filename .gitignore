@@ -229,8 +229,8 @@ __pycache__/
 .venv/
 venv/
 
-# --- Personliga bilder och ljud: får ALDRIG hamna i git ---
-# Familjebilder och egna inspelningar (t.ex. "Mamma = Äiti.jpg", "hund.sv.mp3")
+# --- Personal pictures and sounds: must NEVER end up in git ---
+# Family photos and own recordings (e.g. "Mamma = Äiti = Mummy.jpg", "hund.sv.mp3")
 content/pictures/family/
 content/pictures/familj/
 content/pictures/familjen/
@@ -238,11 +238,14 @@ content/pictures/perhe/
 **/family/
 **/familj/
 **/perhe/
-# Upphovsrättsskyddade figurer (läggs in av föräldrarna själva)
-content/pictures/paw-patrol/*
-!content/pictures/paw-patrol/.gitkeep
-# Egna inspelningar (t.ex. "hund.sv.mp3") och foton utan källuppgifter hör inte hemma här.
-# Grundfotona (med källa i content/CREDITS-PICTURES.md) läggs in med tools/base_pictures.py.
+# Commercial characters (toys, TV shows) are copyrighted: keep them in commercial/ on the computer only
+content/pictures/commercial/*
+!content/pictures/commercial/.gitkeep
+**/commercial/*
+!**/commercial/.gitkeep
+**/paw-patrol/
+# Own recordings (e.g. "hund.sv.mp3") and photos without source details don't belong here.
+# The base photos (credited in content/CREDITS-PICTURES.md) are added with tools/base_pictures.py.
 content/**/*.mp3
 content/**/*.m4a
 content/**/*.ogg
@@ -251,19 +254,19 @@ content/**/*.heic
 content/**/*.jpeg
 content/**/*.JPG
 
-# Saker som laddas ner eller skapas när appen installeras/körs
+# Downloaded or made when the app is installed or runs
 *.onnx
 *.onnx.json
 *.task
-tal/
+speech/
 *.log
 
-# Skärmbilder, kontaktark och annat från verktygen
-granska/
-skarmbilder/
+# Screenshots, contact sheets and other tool output
+review/
+screenshots/
 *.png.tmp
 
-# Lokala anteckningar och hemligheter
+# Local notes and secrets
 .env
 .claude/
 CLAUDE.local.md

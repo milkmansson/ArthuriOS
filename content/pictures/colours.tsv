@@ -1,0 +1,67 @@
+# Pictures for the colours game: colour, then the picture's path in the pictures folder.
+# Pick pictures where the thing is clearly one colour. Lines for deleted pictures are ignored.
+# Colours: red, yellow, blue, green (more can be added in arthurios/lang.py).
+
+red	animals/nyckelpiga = leppäkerttu = ladybird 5.jpg
+red	food/jordgubbe = mansikka = strawberry 1.jpg
+red	food/tomat = tomaatti = tomato 5.jpg
+red	food/tomat = tomaatti = tomato 6.jpg
+red	plants/svamp = sieni = mushroom 2.jpg
+red	plants/tulpan = tulppaani = tulip 4.jpg
+red	things/docka = nukke = doll 7.jpg
+red	vehicles/betongbil = betoniauto = cement mixer 1.jpg
+red	vehicles/bil = auto = car 5.jpg
+red	vehicles/brandbil = paloauto = fire engine 1.jpg
+red	vehicles/brandbil = paloauto = fire engine 2.jpg
+red	vehicles/brandbil = paloauto = fire engine 4.jpg
+red	vehicles/brandbil = paloauto = fire engine 5.jpg
+red	vehicles/brandbil = paloauto = fire engine 6.jpg
+red	vehicles/dumper = dumpperi = dumper truck 4.jpg
+red	vehicles/dumper = dumpperi = dumper truck 5.jpg
+red	vehicles/dumper = dumpperi = dumper truck 7.jpg
+
+yellow	food/banan = banaani = banana 1.jpg
+yellow	food/banan = banaani = banana 2.jpg
+yellow	food/banan = banaani = banana 3.jpg
+yellow	food/citron = sitruuna = lemon 1.jpg
+yellow	food/citron = sitruuna = lemon 3.jpg
+yellow	food/citron = sitruuna = lemon 6.jpg
+yellow	food/citron = sitruuna = lemon 7.jpg
+yellow	plants/solros = auringonkukka = sunflower 2.jpg
+yellow	plants/solros = auringonkukka = sunflower 3.jpg
+yellow	plants/solros = auringonkukka = sunflower 4.jpg
+yellow	plants/solros = auringonkukka = sunflower 6.jpg
+yellow	plants/solros = auringonkukka = sunflower 7.jpg
+yellow	plants/tulpan = tulppaani = tulip 7.jpg
+yellow	things/stjärna = tähti = star.png
+yellow	vehicles/ambulans = ambulanssi = ambulance 2.jpg
+yellow	vehicles/ambulans = ambulanssi = ambulance 4.jpg
+yellow	vehicles/bulldozer = puskutraktori = bulldozer 2.jpg
+yellow	vehicles/bulldozer = puskutraktori = bulldozer 5.jpg
+yellow	vehicles/bulldozer = puskutraktori = bulldozer 7.jpg
+yellow	vehicles/grävmaskin = kaivinkone = digger 1.jpg
+yellow	vehicles/grävmaskin = kaivinkone = digger 3.jpg
+yellow	vehicles/lastbil = kuorma-auto = lorry 7.jpg
+yellow	vehicles/sopbil = roska-auto = bin lorry 5.jpg
+yellow	vehicles/taxi = taksi = taxi.png
+yellow	vehicles/vält = jyrä = road roller 7.jpg
+
+green	animals/groda = sammakko = frog 1.jpg
+green	animals/groda = sammakko = frog 3.jpg
+green	animals/orm = käärme = snake 6.jpg
+green	animals/papegoja = papukaija = parrot 2.jpg
+green	animals/papegoja = papukaija = parrot 3.jpg
+green	animals/papegoja = papukaija = parrot 6.jpg
+green	food/avokado = avokado = avocado 7.jpg
+green	food/gurka = kurkku = cucumber 2.jpg
+green	food/gurka = kurkku = cucumber 3.jpg
+green	food/gurka = kurkku = cucumber 6.jpg
+green	vehicles/lastbil = kuorma-auto = lorry 3.jpg
+green	vehicles/lastbil = kuorma-auto = lorry 5.jpg
+green	vehicles/skottkärra = kottikärryt = wheelbarrow.png
+
+blue	things/boll = pallo = ball 2.jpg
+blue	things/tandborste = hammasharja = toothbrush 7.jpg
+blue	things/yxa = kirves = axe 5.jpg
+blue	vehicles/ett lok = veturi = locomotive 4.jpg
+blue	vehicles/sopbil = roska-auto = bin lorry 3.jpg

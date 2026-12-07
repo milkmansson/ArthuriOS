@@ -3,7 +3,7 @@ on the computer right now, and write the picture credits to content/CREDITS-PICT
 
     python tools/base_pictures.py [/srv/arthurios/pictures]
 
-- Personal folders (family, familj, perhe, paw-patrol) are never copied.
+- Private folders (family, familj, perhe, commercial) are never copied.
 - A photo is only included if it has source details (.sources/<name>.json, saved by
   tools/commons.py). Photos without a source (your own, say) are skipped and listed.
 - A drawing (.png) is only included if it is already in the repository (OpenMoji).
@@ -22,7 +22,7 @@ import cv2
 REPO = Path(__file__).resolve().parent.parent
 DEST = REPO / "content" / "pictures"
 CREDITS = REPO / "content" / "CREDITS-PICTURES.md"
-PRIVATE = {"family", "familj", "familjen", "perhe", "paw-patrol"}
+PRIVATE = {"family", "familj", "familjen", "perhe", "commercial", "paw-patrol"}
 PHOTO = {".jpg", ".jpeg", ".webp"}
 MAX_SIDE = 1280
 
@@ -86,6 +86,21 @@ def main():
         if f.is_file() and rel not in keep and f.name != ".gitkeep" and rel.parts[0].lower() not in PRIVATE:
             f.unlink()
             removed += 1
+
+    # The colours game's list, without the pictures that didn't come along
+    colours = live / "colours.tsv"
+    if colours.exists():
+        rows = []
+        for line in colours.read_text(encoding="utf-8").splitlines():
+            parts = line.split("\t")
+            if len(parts) == 2 and not line.startswith("#"):
+                rel = Path(parts[1].strip())
+                rel = rel.with_suffix(".jpg") if rel.suffix.lower() in PHOTO else rel
+                if rel not in keep:
+                    continue
+                line = f"{parts[0]}\t{rel}"
+            rows.append(line)
+        (DEST / "colours.tsv").write_text("\n".join(rows) + "\n", encoding="utf-8")
 
     lines = ["# Picture credits", "",
              "The photos are from Wikimedia Commons, scaled down (max 1280 px) and renamed, otherwise",

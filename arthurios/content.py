@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import config
-from .lang import ALPHABET, LANGS, NUMBERS
+from .lang import ALPHABET, COLOURS, LANGS, NUMBERS
 
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"}
 SOUND_EXT = (".ogg", ".mp3", ".wav", ".flac")
@@ -64,6 +64,31 @@ class Item:
     def phrase(self) -> str:
         w = self.word
         return LANGS[self.lang].phrase(w.letter, w.word, w.article)
+
+
+@dataclass(frozen=True)
+class ColourItem:
+    """A picture in the colours game: "A red fire engine!"."""
+    picture: Picture
+    lang: str
+    colour: str
+
+    @property
+    def word(self) -> Word:
+        return self.picture.words[self.lang]
+
+    @property
+    def letter(self) -> str:          # the colours game uses the colour where letters go
+        return self.colour
+
+    @property
+    def sound(self):
+        return None
+
+    @property
+    def phrase(self) -> str:
+        w = self.word
+        return LANGS[self.lang].colour_phrase(self.colour, w.word, w.article)
 
 
 def _clean(text: str) -> str:
@@ -138,13 +163,35 @@ def by_letter(pictures, lang: str) -> dict[str, list[Item]]:
     return out
 
 
+def load_colours(root: Path, pictures) -> dict[str, list[Picture]]:
+    """Reads colours.tsv in the picture folder: "red<TAB>vehicles/brandbil = paloauto = fire engine 1.jpg"."""
+    out = {c: [] for c in COLOURS}
+    f = root / "colours.tsv"
+    if not f.is_file():
+        return out
+    by_path = {unicodedata.normalize("NFC", str(p.image.relative_to(root))): p for p in pictures}
+    for line in f.read_text(encoding="utf-8").splitlines():
+        parts = line.split("\t")
+        if line.startswith("#") or len(parts) != 2:
+            continue
+        colour, rel = parts[0].strip(), unicodedata.normalize("NFC", parts[1].strip())
+        p = by_path.get(rel)
+        if colour in out and p is not None and p not in out[colour]:
+            out[colour].append(p)
+    return out
+
+
 def for_numbers(pictures) -> list[Picture]:
     return [p for p in pictures if p.category.lower() not in config.NUMBER_EXCLUDE]
 
 
-def all_phrases(pictures) -> list[tuple[str, str]]:
+def all_phrases(pictures, colours=None) -> list[tuple[str, str]]:
     """Everything the voices may need to say, as (language code, text)."""
     out = []
+    for colour, pics in (colours or {}).items():
+        for code, lang in LANGS.items():
+            out.append((code, lang.colour_text(colour)))
+            out += [(code, ColourItem(p, code, colour).phrase) for p in pics if code in p.words]
     for code, lang in LANGS.items():
         out.append((code, lang.name))
         out += [(code, lang.letter_text(c)) for c in ALPHABET]

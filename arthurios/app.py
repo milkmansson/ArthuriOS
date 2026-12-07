@@ -19,6 +19,7 @@ from .camera import Camera
 from .camera_games import BubbleGame, FallingGame, MaskGame
 from .more_games import PaintGame, PeekabooGame, XylophoneGame
 from .lang import LANGS
+from .colour_game import ColourGame
 from .letter_game import LetterGame
 from .ui import INK, WHITE, clamp01
 
@@ -137,11 +138,12 @@ class App:
         self._cam_surf = None
         self.pictures = content.load(config.PICTURES)
         self.pictures_root = config.PICTURES
-        self.tts_proc = tts.start_background(content.all_phrases(self.pictures))
+        self.colours = content.load_colours(config.PICTURES, self.pictures)
+        self.tts_proc = tts.start_background(content.all_phrases(self.pictures, self.colours))
         self.lang = lang or load_lang()
         self.L = LANGS[self.lang]
 
-        self.modes = ([LetterGame(self)] + [MaskGame(self, m) for m in MASKS]
+        self.modes = ([LetterGame(self), ColourGame(self)] + [MaskGame(self, m) for m in MASKS]
                       + [PeekabooGame(self), BubbleGame(self), PaintGame(self), XylophoneGame(self),
                          FallingGame(self, "snow"), FallingGame(self, "leaves")])
         self.current = 0

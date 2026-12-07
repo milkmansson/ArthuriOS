@@ -21,6 +21,11 @@ while the voice counts.
 
 **Space, Enter or a click** picks a random letter.
 
+**Colours** (the four paint blobs in the icon row). Space, Enter or a click shows the next
+colour as a big blob of paint ("Red!"), then something that colour ("A red fire engine!",
+"Ett rött äpple!"). It goes round red, yellow, blue and green. The pictures for each colour
+are listed in `colours.tsv` in the picture folder (see [Pictures](#pictures)).
+
 **Masks and camera games** (in the row of icons at the bottom; they need a webcam):
 
 | Game | What happens |
@@ -98,6 +103,10 @@ same picture can appear under different letters in different languages.
 - **Own recordings:** the same name as the picture plus `.sv.mp3`, `.fi.mp3` or `.en.mp3`
   (`.ogg` and `.wav` work too). Lovely for family members saying their own names.
 - Pictures in a folder called `family`, `familj` or `perhe` are not used for counting.
+- **Colours:** `colours.tsv` in the picture folder lists the pictures for the colours game, one
+  per line: the colour, a tab, and the picture's path, e.g.
+  `red<TAB>vehicles/brandbil = paloauto = fire engine 4.jpg`. Choose pictures where the thing is
+  clearly that colour. Up/Down in the colours game steps through them with their file names.
 - New pictures show up the next time the app starts. Their speech is made in the
   background, or straight away with:
 
@@ -106,8 +115,9 @@ same picture can appear under different letters in different languages.
 ### Keeping personal pictures private
 
 `.gitignore` keeps folders named `family`, `familj`, `familjen` and `perhe` out of git, as well
-as `paw-patrol` (copyrighted characters), recordings, voices and logs. If you fork this, put
-photos of real people only in those folders.
+as `commercial` (for copyrighted characters from toys and TV shows), recordings, voices and logs.
+If you fork this, put photos of real people only in the family folders, and anything from a
+shop or a TV show only in `commercial`.
 
 `tools/base_pictures.py` refreshes `content/pictures/` from the pictures in use on the
 computer. It only takes photos that have source details (from `tools/commons.py`), scales

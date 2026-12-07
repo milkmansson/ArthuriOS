@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from . import config
 
 ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ"
+COLOURS = ["red", "yellow", "blue", "green"]     # the colours game, in this order
 NUMBERS = "123456789"
 
 
@@ -23,6 +24,8 @@ class Language:
     tiles: dict = None
     # Other things the games say, e.g. {"peekaboo_hidden": "Where are you?"}.
     says: dict = None
+    # Colour names. Swedish has two forms: (for "en" words, for "ett" words).
+    colours: dict = None
 
     def say(self, key: str) -> str:
         return (self.says or {}).get(key, "")
@@ -42,6 +45,28 @@ class Language:
         if self.code == "en":
             return f"{self.letters[letter]} is for {word}!"
         return f"{self.letters[letter]} niin kuin {word}!"
+
+    def colour_word(self, colour: str, article: str = "") -> str:
+        """The colour as it goes before the word: "röd" brandbil, "rött" äpple."""
+        name = self.colours[colour]
+        if isinstance(name, tuple):
+            return name[1] if article == "ett" else name[0]
+        return name
+
+    def colour_text(self, colour: str) -> str:
+        name = self.colour_word(colour)
+        return name[0].upper() + name[1:] + "!"
+
+    def colour_phrase(self, colour: str, word: str, article: str) -> str:
+        """ "En röd brandbil!"  "Punainen paloauto!"  "A red fire engine!" """
+        adj = self.colour_word(colour, article)
+        if self.code == "sv":
+            text = f"{article or 'en'} {adj} {word}"
+        elif self.code == "en":
+            text = f"{'an' if adj[0] in 'aeiou' else 'a'} {adj} {word}"
+        else:
+            text = f"{adj} {word}"
+        return text[0].upper() + text[1:] + "!"
 
     def letter_text(self, letter: str) -> str:
         return self.letters[letter] + "!"
@@ -73,8 +98,10 @@ SV = Language(
     tiles={"abc": "Bokstäver!", "dog": "Hund!", "cat": "Katt!", "lion": "Lejon!",
            "firefighter": "Brandman!", "builder": "Byggarbetare!", "crown": "Krona!",
            "bubbles": "Bubblor!", "police": "Polis!", "snow": "Snö!", "leaves": "Löv!",
-           "peekaboo": "Tittut!", "paint": "Måla!", "xylophone": "Xylofon!"},
+           "peekaboo": "Tittut!", "paint": "Måla!", "xylophone": "Xylofon!", "colours": "Färger!"},
     says={"peekaboo_hidden": "Var är du?", "peekaboo_found": "Tittut!"},
+    colours={"red": ("röd", "rött"), "yellow": ("gul", "gult"), "blue": ("blå", "blått"),
+             "green": ("grön", "grönt")},
 )
 
 FI = Language(
@@ -92,8 +119,9 @@ FI = Language(
     tiles={"abc": "Kirjaimet!", "dog": "Koira!", "cat": "Kissa!", "lion": "Leijona!",
            "firefighter": "Palomies!", "builder": "Rakentaja!", "crown": "Kruunu!",
            "bubbles": "Kuplat!", "police": "Poliisi!", "snow": "Lumi!", "leaves": "Lehdet!",
-           "peekaboo": "Kukkuu!", "paint": "Maalaa!", "xylophone": "Ksylofoni!"},
+           "peekaboo": "Kukkuu!", "paint": "Maalaa!", "xylophone": "Ksylofoni!", "colours": "Värit!"},
     says={"peekaboo_hidden": "Missä sinä olet?", "peekaboo_found": "Kukkuu!"},
+    colours={"red": "punainen", "yellow": "keltainen", "blue": "sininen", "green": "vihreä"},
 )
 
 # British English. For American English, see the README ("US English").
@@ -112,8 +140,9 @@ EN = Language(
     tiles={"abc": "Letters!", "dog": "Dog!", "cat": "Cat!", "lion": "Lion!",
            "firefighter": "Firefighter!", "builder": "Builder!", "crown": "Crown!",
            "bubbles": "Bubbles!", "police": "Police!", "snow": "Snow!", "leaves": "Leaves!",
-           "peekaboo": "Peekaboo!", "paint": "Painting!", "xylophone": "Xylophone!"},
+           "peekaboo": "Peekaboo!", "paint": "Painting!", "xylophone": "Xylophone!", "colours": "Colours!"},
     says={"peekaboo_hidden": "Where are you?", "peekaboo_found": "Peekaboo!"},
+    colours={"red": "red", "yellow": "yellow", "blue": "blue", "green": "green"},
 )
 
 LANGS = {"sv": SV, "fi": FI, "en": EN}
