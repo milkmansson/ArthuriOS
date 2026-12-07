@@ -1,9 +1,9 @@
-"""Masker som ritas på ansiktet: hund, katt, lejon, brandmanshjälm, bygghjälm, krona.
+"""Masks drawn on the face: dog, cat, lion, firefighter helmet, police cap, hard hat, crown.
 
-Allt ritas med pygame-former (inga bildfiler). Måtten är i "ansiktsbredder" (fw)
-räknat från mitten av ansiktet, med positiv y uppåt. Delar som sitter fast på
-huvudet (öron, hjälmar) ritas en gång rakt upp, sparas och vrids efter huvudet.
-Delar som följer nosen eller ansiktskanten ritas direkt varje bild.
+Everything is drawn with pygame shapes (no image files). Measurements are in "face
+widths" (fw) from the middle of the face, with positive y upwards. Parts fixed to the
+head (ears, helmets) are drawn once upright, cached, and rotated with the head.
+Parts that follow the nose or the face outline are drawn directly every frame.
 """
 
 import math
@@ -12,14 +12,14 @@ from collections import OrderedDict
 import pygame
 from pygame.math import Vector2
 
-# MediaPipes punkter runt ansiktskanten
+# MediaPipe's points around the face outline
 OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378,
         400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54,
         103, 67, 109]
 
 
 class Face:
-    """Ett ansikte i skärmkoordinater."""
+    """A face in screen coordinates."""
 
     @classmethod
     def from_landmarks(cls, pts, W, H, jaw=None):
@@ -36,15 +36,15 @@ class Face:
         f.nose = P(1)
         lip_top, lip_bottom = P(13), P(14)
         f.mouth = (lip_top + lip_bottom) / 2
-        # Hur öppen munnen är, 0..1. MediaPipes "jawOpen" fungerar även när huvudet
-        # är vridet; avståndet mellan läpparna är en reserv om den saknas.
+        # How open the mouth is, 0..1. MediaPipe's "jawOpen" works even when the head
+        # is turned; the distance between the lips is a fallback if it is missing.
         f.mouth_open = jaw if jaw is not None else min(1.0, lip_top.distance_to(lip_bottom) / f.fh * 5)
         f.oval = [P(i) for i in OVAL]
         return f
 
     @classmethod
     def synthetic(cls, center, fw, angle=0.0, mouth_open=0.0):
-        """Påhittat ansikte (för ikonerna och för test)."""
+        """A made-up face (for the icons and for tests)."""
         f = cls()
         f.fw, f.fh = fw, fw * 1.25
         f.center = Vector2(center)
@@ -60,14 +60,14 @@ class Face:
         return f
 
     def at(self, a, b):
-        """Punkt a ansiktsbredder åt höger och b uppåt från ansiktets mitt."""
+        """The point a face widths to the right and b upwards from the middle of the face."""
         return self.center + self.right * (a * self.fw) + self.up * (b * self.fw)
 
 
-# ---------- hjälpare för de uppräta delarna ----------
+# ---------- helpers for the upright parts ----------
 
 class Canvas:
-    """En yta 3x3 ansiktsbredder med ansiktets mitt i mitten."""
+    """A surface 3x3 face widths, with the middle of the face in the centre."""
 
     def __init__(self, fw):
         self.fw = fw
@@ -77,7 +77,7 @@ class Canvas:
         return (1.5 * self.fw + a * self.fw, 1.5 * self.fw - b * self.fw)
 
     def r(self, a, b, w, h):
-        """Rektangel med mittpunkt (a, b) och storlek (w, h) i ansiktsbredder."""
+        """Rectangle centred at (a, b) with size (w, h), in face widths."""
         x, y = self.p(a, b)
         return pygame.Rect(x - w * self.fw / 2, y - h * self.fw / 2, w * self.fw, h * self.fw)
 
@@ -123,7 +123,7 @@ def _helmet(c, color, dark, badge=True):
     c.surf.set_clip(clip)
     c.ellipse(color, 0, 0.66, 1.56, 0.22)
     c.ellipse(dark, 0, 0.66, 1.56, 0.22, width=max(2, int(c.fw * 0.02)))
-    c.ellipse(dark, 0, 0.98, 0.10, 0.36)                     # kammen på toppen
+    c.ellipse(dark, 0, 0.98, 0.10, 0.36)                     # the crest on top
     if badge:
         c.poly((245, 195, 40), [(-0.15, 1.00), (0.15, 1.00), (0.15, 0.82), (0, 0.72), (-0.15, 0.82)])
         c.poly((200, 140, 20), [(-0.15, 1.00), (0.15, 1.00), (0.15, 0.82), (0, 0.72), (-0.15, 0.82)],
@@ -141,13 +141,13 @@ def _hardhat(c):
 def _police(c):
     navy, dark, gold = (25, 35, 75), (10, 15, 35), (245, 195, 40)
     w = max(2, int(c.fw * 0.015))
-    c.ellipse(navy, 0, 0.98, 1.30, 0.40)                           # mösskullen uppifrån
+    c.ellipse(navy, 0, 0.98, 1.30, 0.40)                           # the crown of the cap, seen from above
     c.ellipse(dark, 0, 0.98, 1.30, 0.40, width=w)
     band = [(-0.50, 0.64), (0.50, 0.64), (0.56, 0.94), (-0.56, 0.94)]
     c.poly(navy, band)
     c.poly(dark, band, width=w)
-    c.poly((235, 235, 240), [(-0.52, 0.70), (0.52, 0.70), (0.53, 0.76), (-0.53, 0.76)])  # vit rand
-    clip = c.surf.get_clip()                                        # svart skärm (bara undre halvan)
+    c.poly((235, 235, 240), [(-0.52, 0.70), (0.52, 0.70), (0.53, 0.76), (-0.53, 0.76)])  # white band
+    clip = c.surf.get_clip()                                        # black peak (lower half only)
     c.surf.set_clip(pygame.Rect(0, int(c.p(0, 0.66)[1]), c.surf.get_width(), c.surf.get_height()))
     c.ellipse((15, 15, 20), 0, 0.66, 1.00, 0.30)
     c.surf.set_clip(clip)
@@ -167,11 +167,11 @@ def _crown(c):
         c.circle((255, 240, 200), a, 1.15, 0.045)
 
 
-STATIC = {"hund": _dog, "katt": _cat, "lejon": _lion, "brandman": _fire,
-          "bygg": _hardhat, "krona": _crown, "polis": _police}
+STATIC = {"dog": _dog, "cat": _cat, "lion": _lion, "firefighter": _fire,
+          "builder": _hardhat, "crown": _crown, "police": _police}
 
-# Masker som är hattar och kan ramla av när man lutar huvudet.
-HATS = {"brandman", "bygg", "krona", "polis"}
+# Masks that are hats and can fall off when the head tilts.
+HATS = {"firefighter", "builder", "crown", "police"}
 
 _cache: OrderedDict = OrderedDict()
 
@@ -195,7 +195,7 @@ def _static(name, fw, angle):
     return surf
 
 
-# ---------- delar som ritas direkt ----------
+# ---------- parts drawn directly ----------
 
 def _dog_nose(screen, f):
     r = pygame.Rect(0, 0, f.fw * 0.22, f.fw * 0.15)
@@ -236,8 +236,8 @@ def _lion_face(screen, f):
     pygame.draw.polygon(screen, (90, 50, 30), tri)
 
 
-BEFORE = {"lejon": _lion_face}                    # ritas före de uppräta delarna
-AFTER = {"hund": _dog_nose, "katt": _cat_face}    # ritas efter
+BEFORE = {"lion": _lion_face}                    # drawn before the upright parts
+AFTER = {"dog": _dog_nose, "cat": _cat_face}    # drawn after
 
 
 def static_surface(name, fw, angle):
@@ -245,7 +245,7 @@ def static_surface(name, fw, angle):
 
 
 def draw(screen, name, f, hat=True):
-    """Rita masken. hat=False hoppar över hatten (när den har ramlat av)."""
+    """Draw the mask. hat=False skips the hat (when it has fallen off)."""
     if name in BEFORE:
         BEFORE[name](screen, f)
     if hat or name not in HATS:
@@ -256,7 +256,7 @@ def draw(screen, name, f, hat=True):
 
 
 def icon(name, size):
-    """Ikon för raden längst ner: ett tecknat ansikte med masken på."""
+    """Icon for the icon row: a cartoon face wearing the mask."""
     s = pygame.Surface((size, size), pygame.SRCALPHA)
     fw = size * 0.40
     f = Face.synthetic((size / 2, size * 0.60), fw)

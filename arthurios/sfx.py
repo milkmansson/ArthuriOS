@@ -1,7 +1,8 @@
-"""Ljudeffekter som görs med kod (inga ljudfiler): plopp, lejonvrål och siren.
+"""Sound effects made with code (no sound files): pop, chime, xylophone notes, and the
+older synthesised siren and roar (the app now uses recordings for those, see sounds/).
 
-Varje funktion ger en numpy-array med värden -1..1 i den givna samplingstakten.
-Provlyssna:  python -m arthurios.sfx <utmapp>   (skriver wav-filer)
+Each function returns a numpy array of values -1..1 at the given sample rate.
+To listen:  python -m arthurios.sfx <out-folder>   (writes wav files)
 """
 
 import numpy as np
@@ -16,12 +17,12 @@ def _fade(x, rate, t_in=0.01, t_out=0.02):
 
 def pop(rate):
     t = np.arange(int(rate * 0.09)) / rate
-    f = 900 - 5000 * t                          # tonen faller snabbt
+    f = 900 - 5000 * t                          # the pitch drops quickly
     return np.sin(2 * np.pi * np.cumsum(f) / rate) * np.exp(-t * 45) * 0.6
 
 
 def siren(rate, cycles=2, volume=0.30):
-    """Tvåtonssiren "ba-bo" (som europeiska utryckningsfordon), lite mjukare än på riktigt."""
+    """Two-tone "nee-naw" siren (European style), a bit softer than the real thing."""
     tone = 0.45
     parts = []
     for _ in range(cycles):
@@ -34,20 +35,20 @@ def siren(rate, cycles=2, volume=0.30):
 
 
 def roar(rate, seconds=1.4, volume=0.7):
-    """Ett tecknat lejonvrål: ett lågt morrande med brus som stiger och sjunker."""
+    """A cartoon lion roar: a low growl with noise that rises and falls."""
     n = int(rate * seconds)
     t = np.arange(n) / rate
     rng = np.random.default_rng(7)
-    # grundton som först stiger lite och sedan sjunker
+    # base pitch rises a little, then falls
     f0 = 95 + 40 * np.sin(np.pi * np.clip(t / seconds, 0, 1)) - 25 * (t / seconds)
     phase = 2 * np.pi * np.cumsum(f0) / rate
-    buzz = sum(np.sin(k * phase) / k for k in range(1, 12))      # sågtandslikt, "rått"
+    buzz = sum(np.sin(k * phase) / k for k in range(1, 12))      # sawtooth-like, "raw"
     noise = rng.standard_normal(n)
-    kernel = np.ones(12) / 12                                    # dämpa det vassa i bruset
+    kernel = np.ones(12) / 12                                    # soften the noise
     noise = np.convolve(noise, kernel, mode="same")
-    growl = buzz * (0.6 + 0.4 * np.sin(2 * np.pi * 28 * t))      # morr-darr
+    growl = buzz * (0.6 + 0.4 * np.sin(2 * np.pi * 28 * t))      # growl tremble
     x = growl * 0.7 + noise * 1.2 * (0.5 + 0.5 * buzz / np.abs(buzz).max())
-    for _ in range(2):                                           # lågpass: varmare ljud
+    for _ in range(2):                                           # low-pass: warmer sound
         x = np.convolve(x, np.ones(6) / 6, mode="same")
     env = np.minimum(t / 0.12, 1) * np.exp(-np.maximum(t - 0.5, 0) * 2.2)
     x = x * env
@@ -55,7 +56,7 @@ def roar(rate, seconds=1.4, volume=0.7):
 
 
 def bell(rate, freq, seconds=1.2, volume=0.45):
-    """Ett xylofon-/klockspelsliknande slag: grundton och en hög övertom som dör ut fort."""
+    """A xylophone/glockenspiel-like strike: base tone plus a high overtone that dies away fast."""
     t = np.arange(int(rate * seconds)) / rate
     x = (np.sin(2 * np.pi * freq * t) * np.exp(-t * 4.0)
          + 0.35 * np.sin(2 * np.pi * freq * 3.93 * t) * np.exp(-t * 14.0)
@@ -64,7 +65,7 @@ def bell(rate, freq, seconds=1.2, volume=0.45):
 
 
 def tada(rate, volume=0.4):
-    """Glatt litet ackord som går uppåt (C-E-G-C)."""
+    """A happy little rising chord (C-E-G-C)."""
     notes = (523.25, 659.25, 783.99, 1046.5)
     step = int(rate * 0.09)
     out = np.zeros(step * len(notes) + int(rate * 1.0))

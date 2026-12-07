@@ -1,7 +1,7 @@
 #!/bin/sh
-# Inloggningssession för arthuri: bara appen, i kioskfönsterhanteraren cage.
-# När appen avslutas (dörren) tar sessionen slut och datorn går till inloggningsskärmen.
-export XKB_DEFAULT_LAYOUT=se
+# Login session for the child: only the app, in the cage kiosk compositor.
+# When the app ends (the door) the session ends and the computer returns to the login screen.
+export XKB_DEFAULT_LAYOUT=${ARTHURIOS_KEYBOARD:-se}   # keyboard layout
 export SDL_VIDEODRIVER=wayland
-# -d: inga fönsterramar.  (Utan -s går det inte att byta konsol med Ctrl+Alt+F-tangenter.)
+# -d: no window decorations.  (Without -s, Ctrl+Alt+F-keys can't switch console.)
 exec cage -d -- /opt/arthurios/app/system/run-app.sh

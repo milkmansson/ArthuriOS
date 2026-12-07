@@ -1,7 +1,7 @@
-"""Kontaktark för kandidatfoton i en kategorimapp, ett ord per rad.
+"""Contact sheets for candidate photos in a category folder, one word per row.
 
-Användning: python tools/granska.py <kategorimapp> <ut-prefix> [ord per ark] [fil med redan granskade ord]
-Gör <ut-prefix>-1.png, -2.png ... Varje rad: "sv = fi", bilderna numrerade 1..n.
+Usage: python tools/review.py <category-folder> <out-prefix> [words per sheet] [file of words already reviewed]
+Writes <out-prefix>-1.png, -2.png ... Each row: "sv = fi", the photos numbered 1..n.
 """
 import re
 import sys

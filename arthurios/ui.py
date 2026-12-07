@@ -1,4 +1,4 @@
-"""Gemensamma färger, typsnitt och små hjälpfunktioner för ritningen."""
+"""Shared colours, font and small drawing helpers."""
 
 import pygame
 
@@ -37,7 +37,7 @@ def blit_scaled(screen, surf, center, scale):
 
 
 class Mode:
-    """En aktivitet i raden längst ner."""
+    """One activity in the icon row at the bottom."""
     key = ""
     uses_camera = False
     wants_faces = False
@@ -58,7 +58,7 @@ class Mode:
         pass
 
     def background(self):
-        """Bakgrundsfärg, eller None om leken ritar hela skärmen själv."""
+        """Background colour, or None if the game draws the whole screen itself."""
         return IDLE_BG
 
     def draw(self, screen, now):

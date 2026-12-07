@@ -1,16 +1,16 @@
-"""Skärmljusstyrkan (Fn-tangenterna med solen). I kiosksessionen finns ingen GNOME
-som sköter dem, så appen gör det själv. logind låter den inloggade användaren
-ändra bakgrundsbelysningen utan root (Session.SetBrightness via busctl)."""
+"""Screen brightness keys. In the kiosk session there is no GNOME to handle them, so the
+app does it itself. logind lets the logged-in user change the backlight without root
+(Session.SetBrightness via busctl)."""
 
 import os
 import subprocess
 from pathlib import Path
 
-# SDL-scancodes för ljusstyrketangenterna (finns inte som konstanter i pygame).
+# SDL scancodes for the brightness keys (pygame has no constants for them).
 SC_DOWN = {275}
 SC_UP = {276}
 STEP = 0.10
-MIN = 0.05          # aldrig helt svart skärm
+MIN = 0.05          # never a completely black screen
 
 
 def _device():
@@ -20,7 +20,7 @@ def _device():
 
 
 def get():
-    """Ljusstyrka 0.0–1.0, eller None."""
+    """Brightness 0.0-1.0, or None."""
     d = _device()
     try:
         return int((d / "brightness").read_text()) / int((d / "max_brightness").read_text())
@@ -46,7 +46,7 @@ def _set(frac):
 
 
 def handle_scancode(sc):
-    """Utför ljusstyrketangenten. Returnerar True om det var en sådan."""
+    """Act on a brightness key. Returns True if it was one."""
     if sc not in SC_UP and sc not in SC_DOWN:
         return False
     cur = get()

@@ -1,4 +1,4 @@
-"""Inställningar. Alla kan ändras med miljövariabler (bra för test)."""
+"""Settings. Each can be overridden with an environment variable (handy for testing)."""
 
 import os
 from pathlib import Path
@@ -8,25 +8,25 @@ def _path(var: str, default: str) -> Path:
     return Path(os.environ.get(var, default))
 
 
-# Bilderna (startbilder + egna). Läsbar för arthuri, skrivbar för one.
-PICTURES = _path("ARTHURIOS_BILDER", "/srv/arthurios/bilder")
+# The pictures (base pictures + the family's own). Readable by the child, writable by the parent.
+PICTURES = _path("ARTHURIOS_PICTURES", "/srv/arthurios/pictures")
 
-# Sparade röstfiler, så att talsyntesen bara behöver köras en gång per fras.
-TTS_CACHE = _path("ARTHURIOS_LJUDCACHE", "/var/cache/arthurios/tal")
+# Saved speech files, so text-to-speech only has to run once per phrase.
+TTS_CACHE = _path("ARTHURIOS_SPEECH_CACHE", "/var/cache/arthurios/speech")
 
-# Rösterna (Piper): svenska Alma och finska Harri, lite långsammare än normalt.
-VOICES = _path("ARTHURIOS_ROSTER", "/opt/arthurios/voices")
-SPEED = float(os.environ.get("ARTHURIOS_TAKT", "1.4"))   # högre = långsammare
+# The Piper voices (see lang.py). SPEED is Swedish and Finnish; higher = slower.
+VOICES = _path("ARTHURIOS_VOICES", "/opt/arthurios/voices")
+SPEED = float(os.environ.get("ARTHURIOS_SPEED", "1.4"))   # higher = slower
 
-# Bildmappar som inte används till siffrorna (tre mormödrar blir konstigt).
-NUMBER_EXCLUDE = {"familj", "familjen", "perhe"}
+# Picture folders not used for counting (three grannies would be odd).
+NUMBER_EXCLUDE = {"family", "familj", "familjen", "perhe"}
 
-# Här sparas vilket språk som valdes senast.
-STATE_DIR = _path("ARTHURIOS_TILLSTAND", os.path.expanduser("~/.config/arthurios"))
+# Where the last chosen language is saved.
+STATE_DIR = _path("ARTHURIOS_STATE", os.path.expanduser("~/.config/arthurios"))
 
-# Volymknapparna (Fn-tangenterna): steg och högsta tillåtna volym (1.0 = 100 %).
+# Volume keys: step size and the highest allowed volume (1.0 = 100 %).
 VOLUME_STEP = 0.05
-VOLUME_MAX = float(os.environ.get("ARTHURIOS_MAXVOLYM", "1.0"))
+VOLUME_MAX = float(os.environ.get("ARTHURIOS_MAX_VOLUME", "1.0"))
 
-# Så länge dörren måste hållas in för att logga ut (sekunder).
+# How long the door (log out) and the globe (language) must be held, in seconds.
 DOOR_HOLD_SECONDS = 3.0

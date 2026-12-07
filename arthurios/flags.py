@@ -1,8 +1,8 @@
-"""Flaggor för språkväljaren, ritade med kod (inga bildfiler)."""
+"""Flags for the language picker, drawn with code (no image files)."""
 
 import pygame
 
-# språkkod -> flagga
+# language code -> flag
 FLAG_FOR = {"sv": "se", "fi": "fi", "en": "gb"}
 
 
@@ -30,7 +30,7 @@ def _union_jack(surf):
 
 
 def flag(code, size):
-    """Flaggan för ett språk (språkkod), som en yta med storleken (bredd, höjd)."""
+    """The flag for a language code, as a surface of the given (width, height)."""
     s = pygame.Surface(size)
     kind = FLAG_FOR.get(code, code)
     if kind == "se":
@@ -45,7 +45,7 @@ def flag(code, size):
 
 
 def globe(size):
-    """En liten jordglob (knappen för språkväljaren)."""
+    """A small globe (the language picker button)."""
     s = pygame.Surface((size, size), pygame.SRCALPHA)
     r = size // 2 - 1
     c = (size // 2, size // 2)
@@ -59,7 +59,7 @@ def globe(size):
     pygame.draw.ellipse(s, line, (size * 0.30, 1, size * 0.40, size - 2), lw)
     pygame.draw.line(s, line, (1, size // 2), (size - 1, size // 2), lw)
     pygame.draw.circle(s, (40, 80, 150), c, r, max(1, size // 18))
-    mask = pygame.Surface((size, size), pygame.SRCALPHA)        # klipp till cirkeln
+    mask = pygame.Surface((size, size), pygame.SRCALPHA)        # clip to the circle
     pygame.draw.circle(mask, (255, 255, 255, 255), c, r)
     s.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
     return s

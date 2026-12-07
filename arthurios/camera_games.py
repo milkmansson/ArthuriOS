@@ -1,4 +1,4 @@
-"""Kameralekarna: masker som följer ansiktet, och bubblor att smälla med händerna."""
+"""The camera games: masks that follow the face, bubbles to pop, and falling snow and leaves."""
 
 import math
 import time
@@ -51,7 +51,7 @@ class Bubble:
             s = bubble_surface(self.r)
             screen.blit(s, s.get_rect(center=(int(self.pos.x), int(self.pos.y))))
             return
-        t = clamp01((now - self.popped_at) / 0.35)          # liten "plopp"-ring och droppar
+        t = clamp01((now - self.popped_at) / 0.35)          # a small "pop" ring and droplets
         a = int(255 * (1 - t))
         ring = pygame.Surface((int(self.r * 3), int(self.r * 3)), pygame.SRCALPHA)
         c = (ring.get_width() // 2, ring.get_height() // 2)
@@ -72,7 +72,7 @@ class CameraMode(Mode):
         self.bubbles: list[Bubble] = []
         self.last = None
         self.entered = 0.0
-        self.score = 0               # poäng sedan leken valdes (0 = visas inte)
+        self.score = 0               # score since the game was chosen (0 = not shown)
         self.score_shown = 0
         self.score_at = -10.0
         self._score_font = None
@@ -86,7 +86,7 @@ class CameraMode(Mode):
         self.score_shown = 0
 
     def draw_score(self, screen, now):
-        """Poängen i nedre högra hörnet, med lekens ikon. Studsar när den ökar."""
+        """The score in the bottom-right corner, with the game's icon. Bounces when it goes up."""
         value = int(self.score)
         if value <= 0:
             return
@@ -124,7 +124,7 @@ class CameraMode(Mode):
         return dt
 
     def draw_camera(self, screen, now):
-        """Ritar kamerabilden. Returnerar (ansikten, rörelse) eller None om ingen bild än."""
+        """Draw the camera picture. Returns (faces, motion), or None if there is no picture yet."""
         got = self.shell.camera_frame()
         if got is None:
             screen.fill((40, 40, 55))
@@ -146,7 +146,7 @@ class CameraMode(Mode):
         if self.shell.camera.error:
             pygame.draw.line(screen, (230, 50, 50), (cx - u * 2, cy + u * 1.5), (cx + u * 2, cy - u * 1.5), 12)
         else:
-            for i in range(3):        # tre prickar som "väntar"
+            for i in range(3):        # three "waiting" dots
                 on = int(now * 3) % 3 == i
                 pygame.draw.circle(screen, (255, 255, 255) if on else (110, 110, 130),
                                    (cx - u + i * u, cy + u * 1.8), u * 0.18)
@@ -155,10 +155,10 @@ class CameraMode(Mode):
         return True
 
 
-MOUTH_OPEN = 0.35      # käken så här öppen räknas som öppen mun (0..1)
-MOUTH_CLOSED = 0.20    # ... och under detta som stängd igen
-TILT_FALL = 28         # grader: lutar man mer än så ramlar hatten av
-SOUND_FOR = {"lejon": "roar", "brandman": "siren", "polis": "siren"}
+MOUTH_OPEN = 0.35      # a jaw this open counts as an open mouth (0..1)
+MOUTH_CLOSED = 0.20    # ... and below this as closed again
+TILT_FALL = 28         # degrees: tilt more than this and the hat falls off
+SOUND_FOR = {"lion": "roar", "firefighter": "siren", "police": "siren"}
 
 
 class FallingHat:
@@ -189,11 +189,11 @@ class MaskGame(CameraMode):
         super().__init__(shell)
         self.key = name
         self.puff_until = 0.0
-        self.mouth_was_open = {}      # ansikte nr -> bool
+        self.mouth_was_open = {}      # face number -> bool
         self.sound_until = 0.0
         self.lights_until = 0.0
-        self.tilt_since = {}          # ansikte nr -> när lutningen började
-        self.hat_off_until = {}       # ansikte nr -> hatten är borta till dess
+        self.tilt_since = {}          # face number -> when the tilt started
+        self.hat_off_until = {}       # face number -> the hat is off until then
         self.falling: list[FallingHat] = []
 
     def enter(self, now):
@@ -204,7 +204,7 @@ class MaskGame(CameraMode):
 
     def handle(self, ev, now):
         if ev.type == pygame.KEYDOWN and ev.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_KP_ENTER):
-            self.puff_until = now + 0.6          # en pust med bubblor
+            self.puff_until = now + 0.6          # a puff of bubbles
             self.make_sound(now)
 
     def make_sound(self, now):
@@ -235,7 +235,7 @@ class MaskGame(CameraMode):
                         hat_on = False
                 else:
                     self.tilt_since.pop(i, None)
-            # hatten "poppar" tillbaka: rita den bara när den är på
+            # the hat "pops" back: only draw it while it is on
             masks.draw(screen, self.key, f, hat=hat_on)
             was = self.mouth_was_open.get(i, False)
             is_open = f.mouth_open > (MOUTH_CLOSED if was else MOUTH_OPEN)
@@ -258,12 +258,12 @@ class MaskGame(CameraMode):
             self.draw_lights(screen, now)
 
     def draw_lights(self, screen, now):
-        """Blåljus som blinkar växelvis i vänster och höger kant."""
+        """Blue lights flashing in turn at the left and right edges."""
         W, H = self.shell.W, self.shell.H
         side = int(now * 4) % 2
         glow = pygame.Surface((int(W * 0.22), H), pygame.SRCALPHA)
         gw = glow.get_width()
-        for x in range(0, gw, 4):          # mjuk övergång från kanten och inåt
+        for x in range(0, gw, 4):          # soft fade from the edge inwards
             a = int(200 * (1 - x / gw) ** 1.6)
             pygame.draw.rect(glow, (30, 90, 255, a), (x, 0, 4, H))
         if side:
@@ -275,8 +275,8 @@ class MaskGame(CameraMode):
 
 
 class BubbleGame(CameraMode):
-    """Bubblor flyger upp över kamerabilden. Vifta med händerna för att smälla dem."""
-    key = "bubblor"
+    """Bubbles float up over the camera picture. Wave your hands to pop them."""
+    key = "bubbles"
 
     def __init__(self, shell):
         super().__init__(shell)
@@ -345,7 +345,7 @@ def _snowflake(r):
     for k in range(6):
         d = Vector2(0, -r).rotate(k * 60)
         pygame.draw.line(s, (255, 255, 255, 235), c, c + d, w)
-        for t in (0.55,):                                 # små grenar
+        for t in (0.55,):                                 # small branches
             base = c + d * t
             for sgn in (-1, 1):
                 pygame.draw.line(s, (255, 255, 255, 220), base, base + d.rotate(sgn * 45) * 0.3, max(1, w - 1))
@@ -381,14 +381,14 @@ class Flake:
         self.kicked = False
 
 
-COVER_SECONDS = 25     # så lång tid tar det ungefär innan snön täcker hela bilden
+COVER_SECONDS = 25     # roughly how long until the snow covers the whole picture
 
 
 class SnowCover:
-    """Frost som långsamt lägger sig över kamerabilden; där det rör sig torkas den bort.
+    """Frost that slowly settles over the camera picture; wherever something moves it is wiped away.
 
-    Körs i kameratråden (OpenCV släpper Pythons lås), så skärmen hackar inte.
-    Bilden blir 640x360 här; den skalas ändå upp till hela skärmen.
+    Runs in the camera thread (OpenCV releases Python's lock), so the screen doesn't stutter.
+    The picture becomes 640x360 here; it is scaled up to the full screen anyway.
     """
     SIZE = (640, 360)
 
@@ -396,15 +396,15 @@ class SnowCover:
         import numpy as np
         rng = np.random.default_rng()
         self.cover = np.zeros((90, 160), np.float32)
-        rows = np.linspace(0.35, 1.6, 90, dtype=np.float32)[:, None]   # fortast längst ner, som en driva
+        rows = np.linspace(0.35, 1.6, 90, dtype=np.float32)[:, None]   # fastest at the bottom, like a drift
         self.growth = rows * rng.uniform(0.7, 1.3, (90, 160)).astype(np.float32) / COVER_SECONDS
         self.started = time.monotonic()
         self.last = self.started
-        self.wiped = 0.0          # hur mycket snö som torkats bort, i "hela skärmar"
+        self.wiped = 0.0          # how much snow has been wiped away, in "whole screens"
         import cv2
         noise = cv2.resize(rng.uniform(0, 1, (45, 80)).astype(np.float32), self.SIZE)
         snow = np.empty((self.SIZE[1], self.SIZE[0], 3), np.float32)
-        for c, (base, var) in enumerate(((236, 14), (242, 10), (255, 0))):    # blåaktigt vitt
+        for c, (base, var) in enumerate(((236, 14), (242, 10), (255, 0))):    # bluish white
             snow[:, :, c] = base + var * noise
         self.snow = snow
 
@@ -429,17 +429,17 @@ class SnowCover:
 
 
 class FallingGame(CameraMode):
-    """Snö eller löv faller över kamerabilden. Rör man sig där de är så virvlar de iväg.
+    """Snow or leaves fall over the camera picture. Move where they are and they swirl away.
 
-    I snöleken lägger sig snön dessutom som frost över bilden tills man inte syns,
-    och där man viftar med händerna torkas den bort.
+    In the snow game the snow also settles as frost until you can't be seen,
+    and waving your hands wipes it away.
     """
 
     def __init__(self, shell, key):
         super().__init__(shell)
         self.key = key
         H = shell.H
-        if key == "sno":
+        if key == "snow":
             self.kinds = [_snowflake(int(H * f)) for f in (0.015, 0.022, 0.03, 0.04)]
             self.count, self.fall, self.sway = 70, (50, 110), 25
         else:
@@ -453,12 +453,12 @@ class FallingGame(CameraMode):
         surf = random.choice(self.kinds)
         y = -surf.get_height() if top else random.uniform(0, H)
         return Flake(surf, (random.uniform(0, W), y), (random.uniform(-15, 15), random.uniform(*self.fall)),
-                     random.uniform(-60, 60) if self.key == "lov" else random.uniform(-20, 20))
+                     random.uniform(-60, 60) if self.key == "leaves" else random.uniform(-20, 20))
 
     def enter(self, now):
         super().enter(now)
         self.items = [self.new_item(top=False) for _ in range(self.count)]
-        if self.key == "sno":
+        if self.key == "snow":
             self.cover = SnowCover()
             self.shell.camera.overlay = self.cover.apply
 
@@ -469,7 +469,7 @@ class FallingGame(CameraMode):
 
     def handle(self, ev, now):
         if ev.type == pygame.KEYDOWN and ev.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_KP_ENTER):
-            for it in self.items:                  # en vindpust åt sidan
+            for it in self.items:                  # a gust of wind to the side
                 it.vel += Vector2(random.uniform(150, 350) * random.choice((-1, 1)), -random.uniform(50, 200))
                 it.spin += random.uniform(-200, 200)
 
@@ -493,11 +493,11 @@ class FallingGame(CameraMode):
                         it.vel = Vector2(push * random.uniform(250, 500), -random.uniform(250, 450))
                         it.kicked = True
                         it.spin = random.uniform(-400, 400)
-            # tillbaka mot lugnt fallande
+            # back towards calm falling
             target = Vector2(math.sin(now * 1.3 + it.phase) * self.sway, sum(self.fall) / 2)
             it.vel += (target - it.vel) * min(1.0, 1.6 * dt)
             if it.kicked:
-                # poäng: sekunder som något löv hålls uppe i luften (tills det faller lugnt igen)
+                # score: seconds that some leaf is kept up in the air (until it falls calmly again)
                 if it.vel.y < sum(self.fall) / 2 * 0.8:
                     flying = True
                 else:
@@ -507,19 +507,19 @@ class FallingGame(CameraMode):
             it.spin *= 1 - min(1.0, 0.8 * dt)
             if it.pos.y > H + 60 or it.pos.x < -100 or it.pos.x > W + 100:
                 it.__dict__.update(self.new_item().__dict__)
-            s = pygame.transform.rotate(it.surf, it.angle) if self.key == "lov" else it.surf
+            s = pygame.transform.rotate(it.surf, it.angle) if self.key == "leaves" else it.surf
             screen.blit(s, s.get_rect(center=(int(it.pos.x), int(it.pos.y))))
-        if flying and self.key == "lov":
+        if flying and self.key == "leaves":
             self.score += dt
         if self.cover is not None:
-            self.score = self.cover.wiped * 100      # 100 = en hel skärm full med snö bortsopad
+            self.score = self.cover.wiped * 100      # 100 = a whole screen of snow wiped away
         self.draw_score(screen, now)
 
     def icon(self, size):
         s = pygame.Surface((size, size), pygame.SRCALPHA)
-        bg = (90, 140, 210) if self.key == "sno" else (110, 170, 90)
+        bg = (90, 140, 210) if self.key == "snow" else (110, 170, 90)
         pygame.draw.rect(s, bg, s.get_rect().inflate(-size * 0.1, -size * 0.1), border_radius=int(size * 0.15))
-        if self.key == "sno":
+        if self.key == "snow":
             for x, y, r in ((0.35, 0.38, 0.20), (0.68, 0.62, 0.15), (0.30, 0.72, 0.09), (0.70, 0.28, 0.08)):
                 f = _snowflake(int(r * size))
                 s.blit(f, f.get_rect(center=(x * size, y * size)))

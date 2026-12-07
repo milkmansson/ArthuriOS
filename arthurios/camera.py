@@ -1,12 +1,12 @@
-"""Webbkameran. Läser bilder i en egen tråd, så att skärmen inte hackar.
+"""The webcam. Frames are read in a thread of their own, so the screen doesn't stutter.
 
-För masklekarna körs MediaPipes ansiktsigenkänning (~23 ms per bild på den
-här datorn). För bubbelleken räknas bara ut var det rör sig i bilden.
-Kameran är bara på medan en kameralek är vald.
+The face games run MediaPipe's face landmarker (~23 ms per frame on an i3-5005U).
+The motion games only work out where in the picture something moves.
+The camera is only on while a camera game is selected.
 
-Den inbyggda kameran ger en blek, grå bild i vanlig inomhusbelysning (svart blir
-mörkgrått, vitt blir ljusgrått). Därför sträcks nivåerna ut per färgkanal (då rättas
-också det gulgröna sticket från lampljus), med en uppslagstabell som tar ~6 ms.
+Cheap built-in webcams give a pale, grey picture in ordinary room light (black comes
+out dark grey, white light grey). So the levels are stretched per colour channel
+(which also corrects the yellow-green cast of lamp light), with a lookup table (~6 ms).
 """
 
 import sys
@@ -25,14 +25,14 @@ class Camera:
         self.landmarker = None
         self.last_ts = 0
         self.error = None
-        self.frame = None        # numpy RGB, spegelvänd
-        self.faces = []          # per ansikte: (punkter [(x, y) 0..1], hur öppen käken är 0..1)
-        self.motion = None       # numpy bool, 90x160: var det rör sig
+        self.frame = None        # numpy RGB, mirrored
+        self.faces = []          # per face: (points [(x, y) 0..1], how open the jaw is 0..1)
+        self.motion = None       # numpy bool, 90x160: where something moves
         self.frame_id = 0
-        self.shapes = []         # per ansikte: {"blink": 0..1 (båda ögonen stängda/skymda)}
-        self.levels = None       # (lo, hi) per färgkanal, mjukt uppdaterade
+        self.shapes = []         # per face: {"blink": 0..1 (both eyes closed/covered)}
+        self.levels = None       # (lo, hi) per colour channel, smoothly updated
         self.stats = {}
-        self.overlay = None      # valfri funktion (rgb, rörelse) -> rgb, körs i kameratråden
+        self.overlay = None      # optional function (rgb, motion) -> rgb, run in the camera thread
 
     def start(self, faces: bool):
         self.want_faces = faces
@@ -63,16 +63,16 @@ class Camera:
             return self.shapes
 
     def _auto_levels(self, frame, small, n):
-        """Sträck ut ljusnivåerna (per kanal) så att bilden får riktigt svart och vitt."""
+        """Stretch the levels (per channel) so the picture gets real black and white."""
         import cv2
         import numpy as np
         if self.levels is None or n % 5 == 0:
             lo = np.percentile(small.reshape(-1, 3), 1, axis=0)
             hi = np.percentile(small.reshape(-1, 3), 99.5, axis=0)
-            # bara delvis per kanal: annars kan en färgad vägg bli grå
+            # only partly per channel: otherwise a coloured wall can turn grey
             lo = 0.5 * lo + 0.5 * lo.mean()
             hi = 0.6 * hi + 0.4 * hi.mean()
-            hi = np.maximum(hi, lo + 60)       # i mörker: förstärk inte bruset för mycket
+            hi = np.maximum(hi, lo + 60)       # in the dark: don't amplify the noise too much
             if self.levels is None:
                 self.levels = (lo, hi)
             else:
@@ -104,10 +104,10 @@ class Camera:
         cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
         cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
         cap.set(cv2.CAP_PROP_FPS, 30)
-        cap.set(cv2.CAP_PROP_CONTRAST, 60)       # standard 50; lite mer kontrast och färg
+        cap.set(cv2.CAP_PROP_CONTRAST, 60)       # default 50; a little more contrast and colour
         cap.set(cv2.CAP_PROP_SATURATION, 62)
         if not cap.isOpened():
-            self.error = "Ingen kamera"
+            self.error = "No camera"
             self.running = False
             return
         prev = None
@@ -121,7 +121,7 @@ class Camera:
                 if not ok:
                     fails += 1
                     if fails > 50:
-                        self.error = "Kameran svarar inte"
+                        self.error = "Camera not responding"
                         break
                     time.sleep(0.05)
                     continue
@@ -130,11 +130,11 @@ class Camera:
                 frame = cv2.flip(frame, 1)
                 small_c = cv2.resize(frame, (160, 90), interpolation=cv2.INTER_AREA)
                 frame = self._auto_levels(frame, small_c, n)
-                if time.monotonic() - t_stats > 60:        # en rad i loggen per minut
+                if time.monotonic() - t_stats > 60:        # one log line a minute
                     fps = n / (time.monotonic() - t_stats)
                     lo, hi = self.levels
                     self.stats = {"fps": round(fps, 1), "lo": lo.round().tolist(), "hi": hi.round().tolist()}
-                    print("Kamera:", self.stats, file=sys.stderr, flush=True)
+                    print("Camera:", self.stats, file=sys.stderr, flush=True)
                     n, t_stats = 0, time.monotonic()
                 rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
                 faces, shapes = [], []
@@ -148,14 +148,14 @@ class Camera:
                     try:
                         rgb = overlay(rgb, motion)
                     except Exception as e:
-                        print("Overlay-fel:", e, file=sys.stderr)
+                        print("Overlay error:", e, file=sys.stderr)
                         self.overlay = None
                 with self.lock:
                     self.frame, self.faces, self.motion, self.shapes = rgb, faces, motion, shapes
                     self.frame_id += 1
-        except Exception as e:     # kameran får aldrig krascha hela appen
-            print("Kamerafel:", e, file=sys.stderr)
-            self.error = "Kamerafel"
+        except Exception as e:     # the camera must never crash the whole app
+            print("Camera error:", e, file=sys.stderr)
+            self.error = "Camera error"
         finally:
             cap.release()
             self.running = False

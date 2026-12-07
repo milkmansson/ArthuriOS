@@ -1,10 +1,11 @@
-"""Hämta kandidatfoton från Wikimedia Commons (fritt licensierade).
+"""Fetch candidate photos from Wikimedia Commons (freely licensed only).
 
-Användning:
-  python tools/commons.py <utmapp> <antal> "sökord" ...       -> <utmapp>/<sökord>/<n>.jpg
-  python tools/commons.py --lista <ordlista.tsv> <utmapp> <antal>
-      -> <utmapp>/<kategori>/<sv = fi n>.jpg, källa/licens i <kategori>/.kallor/<samma>.json
-Ordlistan har kolumnerna: kategori, svenska, suomi, sökord. Redan hämtade ord hoppas över.
+Usage:
+  python tools/commons.py <out-dir> <count> "search words" ...   -> <out-dir>/<search words>/<n>.jpg
+  python tools/commons.py --list <words.tsv> <out-dir> <count>
+      -> <out-dir>/<category>/<sv = fi n>.jpg, source/license in <category>/.sources/<same>.json
+The word list has the columns: category, Swedish, Finnish, search words (see photo_words.tsv).
+Words already fetched are skipped. Add the English word afterwards with tools/add_words.py.
 """
 import json
 import re
@@ -15,7 +16,7 @@ import urllib.request
 from pathlib import Path
 
 API = "https://commons.wikimedia.org/w/api.php"
-UA = "kids-letter-app/0.1 (personal, non-commercial picture fetcher)"
+UA = "ArthuriOS/1.0 (https://github.com/milkmansson/ArthuriOS; picture fetcher)"
 BAD_WORDS = re.compile(r"dead|death|blood|kill|hunt|carcass|corpse|meat|slaughter|skull|skelet|"
                        r"injur|wound|attack|prey|eating|fight|mating|taxiderm|stuffed|crash|accident|"
                        r"fire\b.*burn|burning|wreck|logo|map|diagram|stamp", re.I)
@@ -68,19 +69,19 @@ def from_list(tsv, out, n):
             continue
         kat, sv, fi, query = line.split("\t")
         d = out / kat
-        meta = d / ".kallor"
+        meta = d / ".sources"
         meta.mkdir(parents=True, exist_ok=True)
         name = f"{sv} = {fi}"
         if list(d.glob(f"{name} *.jpg")):
-            print("finns redan:", name)
+            print("already there:", name)
             continue
         try:
             results = search(query, n)
             if len(results) < n:
                 titles = {r["title"] for r in results}
                 results += [r for r in search(query, n, quality=False) if r["title"] not in titles]
-        except Exception as e:  # nätverksfel: fortsätt med nästa ord
-            print("FEL", name, e)
+        except Exception as e:  # network error: go on with the next word
+            print("ERROR", name, e)
             continue
         k = 0
         for r in results:
@@ -91,7 +92,7 @@ def from_list(tsv, out, n):
             try:
                 (d / f"{name} {k}.jpg").write_bytes(get(r["thumb"]))
             except Exception as e:
-                print("FEL", name, k, e)
+                print("ERROR", name, k, e)
                 k -= 1
                 continue
             (meta / f"{name} {k}.json").write_text(json.dumps(r, ensure_ascii=False, indent=1))
@@ -100,7 +101,7 @@ def from_list(tsv, out, n):
 
 
 def main():
-    if sys.argv[1] == "--lista":
+    if sys.argv[1] in ("--list", "--lista"):
         return from_list(sys.argv[2], Path(sys.argv[3]), int(sys.argv[4]))
     out = Path(sys.argv[1])
     n = int(sys.argv[2])

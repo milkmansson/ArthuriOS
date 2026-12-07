@@ -1,4 +1,4 @@
-"""Fler kameralekar: tittut, måla med kroppen och luftxylofon."""
+"""More camera games: peekaboo, painting with your body, and an air xylophone."""
 
 import math
 import random
@@ -13,15 +13,15 @@ from . import sfx
 from .camera_games import CameraMode
 from .ui import FONT, clamp01, ease_out_back
 
-# ---------------------------------------------------------------- tittut
+# ---------------------------------------------------------------- peekaboo
 
-HIDE_AFTER = 0.5        # sek utan synligt ansikte (eller med skymda/stängda ögon) = gömd
-FOUND_AFTER = 0.15      # sek synlig igen = hittad
-ASK_AFTER = 1.2         # sek gömd innan rösten frågar "Var är du?"
-GIVE_UP = 25.0          # sek gömd: han har nog gått iväg, börja om i tysthet
-BLINK_HIDDEN = 0.55     # båda ögonen "stängda" enligt MediaPipe (händer för ögonen ger ofta det)
+HIDE_AFTER = 0.5        # s without a visible face (or with covered/closed eyes) = hidden
+FOUND_AFTER = 0.15      # s visible again = found
+ASK_AFTER = 1.2         # s hidden before the voice asks "Where are you?"
+GIVE_UP = 25.0          # s hidden: probably walked off, quietly start over
+BLINK_HIDDEN = 0.55     # both eyes "closed" according to MediaPipe (hands over the eyes often give this)
 
-# Ögon och kinder i MediaPipes ansiktsnät.
+# Eyes and cheeks in MediaPipe's face mesh.
 EYES = (33, 133, 159, 145, 362, 263, 386, 374)
 BROWS = (105, 334)
 CHEEKS = (50, 280)
@@ -65,10 +65,10 @@ class Particle:
 
 
 def eye_darkness(frame, pts):
-    """Hur mörka ögonen är jämfört med kinderna (0..1, högre = ljusare/skymt).
+    """How dark the eyes are compared with the cheeks (0..1, higher = lighter/covered).
 
-    Öppna ögon, ögonbryn och glasögon har mörka partier. En hand för ögonen har
-    det inte, där blir det ungefär lika ljust som kinden.
+    Open eyes, eyebrows and glasses have dark parts. A hand over the eyes doesn't;
+    there it is about as light as the cheek.
     """
     import numpy as np
     h, w = frame.shape[:2]
@@ -92,8 +92,8 @@ def eye_darkness(frame, pts):
 
 
 class PeekabooGame(CameraMode):
-    """Tittut! Göm ansiktet (händer för ögonen, eller gå undan) och kom fram igen."""
-    key = "tittut"
+    """Peekaboo! Hide your face (hands over your eyes, or step away) and come back."""
+    key = "peekaboo"
     wants_faces = True
 
     def __init__(self, shell):
@@ -103,7 +103,7 @@ class PeekabooGame(CameraMode):
 
     def reset(self):
         self.state = "seen"
-        self.hist = deque()           # (tid, antal synliga ansikten)
+        self.hist = deque()           # (time, number of visible faces)
         self.change_since = None
         self.expected = 0
         self.hidden_at = 0.0
@@ -111,7 +111,7 @@ class PeekabooGame(CameraMode):
         self.found_at = -10.0
         self.particles: list[Particle] = []
         self.dim = 0.0
-        self.base = {}                # ansikte nr -> vanlig ögonmörkhet
+        self.base = {}                # face number -> normal eye darkness
         self.last_log = 0.0
         self.last_faces = []
 
@@ -124,7 +124,7 @@ class PeekabooGame(CameraMode):
             self.found(now, [], real=False)
 
     def open_faces(self, faces, now):
-        """Räkna ansikten som syns med öppna, oskymda ögon."""
+        """Count the faces that can be seen with open, uncovered eyes."""
         shapes = self.shell.camera.latest_shapes()
         _, frame, _, _ = self.shell.camera.latest()
         n = 0
@@ -137,7 +137,7 @@ class PeekabooGame(CameraMode):
             if dark is not None:
                 if base is None:
                     base = dark
-                # tröskel mitt emellan "vanligt" och "lika ljust som kinden"
+                # threshold halfway between "normal" and "as light as the cheek"
                 covered = dark > base + max(0.12, 0.5 * (0.95 - base))
                 if not covered and blink < 0.3:
                     self.base[i] = base * 0.97 + dark * 0.03
@@ -148,9 +148,9 @@ class PeekabooGame(CameraMode):
                          None if base is None else round(base, 2), hidden))
             if not hidden:
                 n += 1
-        if now - self.last_log > 3.0:      # för att kunna ställa in trösklarna (app.log)
+        if now - self.last_log > 3.0:      # for tuning the thresholds (app.log)
             self.last_log = now
-            print("Tittut:", self.state, "ansikten", info, file=sys.stderr, flush=True)
+            print("Peekaboo:", self.state, "faces", info, file=sys.stderr, flush=True)
         return n
 
     def found(self, now, faces, real=True):
@@ -161,7 +161,7 @@ class PeekabooGame(CameraMode):
         self.hist.clear()
         self.change_since = None
         L = self.shell.L
-        self.shell.sounds.speak(self.shell.lang, L.say("tittut_hittad"))
+        self.shell.sounds.speak(self.shell.lang, L.say("peekaboo_found"))
         self.shell.sounds.synth("tada", sfx.tada)
         W, H = self.shell.W, self.shell.H
         centers = []
@@ -171,7 +171,7 @@ class PeekabooGame(CameraMode):
             centers = [(W / 2, H * 0.45)]
         for c in centers:
             self.particles += [Particle(c, now, H * 0.9) for _ in range(70)]
-        print("Tittut: hittad", file=sys.stderr, flush=True)
+        print("Peekaboo: found", file=sys.stderr, flush=True)
 
     def update_state(self, faces, now):
         n = self.open_faces(faces, now)
@@ -188,7 +188,7 @@ class PeekabooGame(CameraMode):
                     self.hidden_at = now
                     self.asked = False
                     self.change_since = None
-                    print("Tittut: gömd", file=sys.stderr, flush=True)
+                    print("Peekaboo: hidden", file=sys.stderr, flush=True)
             else:
                 self.change_since = None
         else:
@@ -201,7 +201,7 @@ class PeekabooGame(CameraMode):
                 self.change_since = None
                 if not self.asked and now - self.hidden_at > ASK_AFTER:
                     self.asked = True
-                    self.shell.sounds.speak(self.shell.lang, self.shell.L.say("tittut_borta"))
+                    self.shell.sounds.speak(self.shell.lang, self.shell.L.say("peekaboo_hidden"))
                 if now - self.hidden_at > GIVE_UP:
                     self.state = "seen"
                     self.hist.clear()
@@ -226,8 +226,8 @@ class PeekabooGame(CameraMode):
         self.particles = [p for p in self.particles if now - p.born < 2.5 and p.pos.y < H + 50]
         t = now - self.found_at
         if t < 1.8:
-            text = self.big.render(self.shell.L.say("tittut_hittad"), True, (255, 255, 255))
-            shadow = self.big.render(self.shell.L.say("tittut_hittad"), True, (230, 80, 120))
+            text = self.big.render(self.shell.L.say("peekaboo_found"), True, (255, 255, 255))
+            shadow = self.big.render(self.shell.L.say("peekaboo_found"), True, (230, 80, 120))
             sc = ease_out_back(clamp01(t / 0.4)) * (1 + 0.04 * math.sin(t * 12))
             alpha = int(255 * clamp01((1.8 - t) / 0.4))
             for surf, off in ((shadow, H * 0.008), (text, 0)):
@@ -242,7 +242,7 @@ class PeekabooGame(CameraMode):
         pygame.draw.circle(s, (250, 205, 170), c, size * 0.36)
         pygame.draw.arc(s, (120, 60, 60), pygame.Rect(size * 0.36, size * 0.56, size * 0.28, size * 0.18),
                         math.pi, 2 * math.pi, max(2, size // 20))
-        for sgn in (-1, 1):                       # två händer för ögonen
+        for sgn in (-1, 1):                       # two hands over the eyes
             hand = pygame.Rect(0, 0, size * 0.30, size * 0.24)
             hand.center = (size / 2 + sgn * size * 0.15, size * 0.42)
             pygame.draw.ellipse(s, (235, 175, 135), hand)
@@ -250,12 +250,12 @@ class PeekabooGame(CameraMode):
         return s
 
 
-# ---------------------------------------------------------------- måla
+# ---------------------------------------------------------------- paint
 
 class PaintLayer:
-    """Färg som hamnar där man rör sig och sakta bleknar. Körs i kameratråden."""
+    """Paint that lands wherever you move and slowly fades. Runs in the camera thread."""
     SIZE = (640, 360)
-    FADE = 5.0        # sek tills färgen nästan är borta
+    FADE = 5.0        # s until the paint has almost gone
 
     def __init__(self):
         import numpy as np
@@ -277,7 +277,7 @@ class PaintLayer:
         self.alpha *= math.exp(-dt * 3 / self.FADE)
         if motion is not None and now - self.started > 1.0:
             m = cv2.dilate(motion.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
-            hue = (now * 40) % 180                     # regnbåge som skiftar med tiden
+            hue = (now * 40) % 180                     # a rainbow that shifts over time
             hsv = np.uint8([[[hue, 230, 255]]])
             c = cv2.cvtColor(hsv, cv2.COLOR_HSV2RGB)[0, 0].astype(np.float32)
             self.color[m] = self.color[m] * 0.3 + c * 0.7
@@ -290,8 +290,8 @@ class PaintLayer:
 
 
 class PaintGame(CameraMode):
-    """Rör dig, så målas det i regnbågens färger där du rör dig. Mellanslag suddar."""
-    key = "mala"
+    """Move, and rainbow colours are painted wherever you move. Space wipes it clean."""
+    key = "paint"
 
     def __init__(self, shell):
         super().__init__(shell)
@@ -324,17 +324,17 @@ class PaintGame(CameraMode):
         return s
 
 
-# ---------------------------------------------------------------- xylofon
+# ---------------------------------------------------------------- xylophone
 
-# C-dur, C5 till C6: åtta stavar i regnbågens färger
+# C major, C5 to C6: eight bars in rainbow colours
 NOTES = [523.25, 587.33, 659.25, 698.46, 783.99, 880.0, 987.77, 1046.5]
 BAR_COLORS = [(230, 60, 60), (245, 140, 40), (245, 210, 40), (110, 200, 70),
               (50, 180, 170), (60, 130, 230), (130, 90, 220), (210, 80, 180)]
 
 
 class XylophoneGame(CameraMode):
-    """Åtta färgade stavar hänger överst. Vifta med handen vid en stav så spelar den."""
-    key = "xylofon"
+    """Eight coloured bars hang along the top. Wave a hand at a bar and it plays."""
+    key = "xylophone"
     COOLDOWN = 0.35
 
     def __init__(self, shell):
@@ -345,12 +345,12 @@ class XylophoneGame(CameraMode):
         bw = (W - 2 * margin - gap * (n - 1)) / n
         self.bars = []
         for i in range(n):
-            h = H * (0.30 - i * 0.015)               # höga toner = kortare stavar
+            h = H * (0.30 - i * 0.015)               # higher notes = shorter bars
             self.bars.append(pygame.Rect(int(margin + i * (bw + gap)), int(H * 0.03), int(bw), int(h)))
         self.hit_at = [-10.0] * n
         self.hits = [0] * n
         self.count_font = pygame.font.Font(FONT, int(H * 0.05))
-        self.notes = []      # (x, y, tid, färg) – noter som flyger iväg
+        self.notes = []      # (x, y, time, colour) - notes flying away
         self.note_font = pygame.font.SysFont("dejavusans", int(H * 0.06))
 
     def enter(self, now):
@@ -365,7 +365,7 @@ class XylophoneGame(CameraMode):
         self.hit_at[i] = now
         if count:
             self.hits[i] += 1
-        self.shell.sounds.synth(f"ton{i}", lambda rate, f=NOTES[i]: sfx.bell(rate, f))
+        self.shell.sounds.synth(f"note{i}", lambda rate, f=NOTES[i]: sfx.bell(rate, f))
         r = self.bars[i]
         self.notes.append((r.centerx, r.bottom, now, BAR_COLORS[i]))
 
@@ -410,9 +410,9 @@ class XylophoneGame(CameraMode):
                 screen.blit(gs, glow)
             pygame.draw.rect(screen, col, rr, border_radius=int(rr.w * 0.25))
             pygame.draw.rect(screen, (255, 255, 255), rr, width=max(2, rr.w // 25), border_radius=int(rr.w * 0.25))
-            for fy in (0.15, 0.85):                          # "spikarna" som håller staven
+            for fy in (0.15, 0.85):                          # the "pins" holding the bar
                 pygame.draw.circle(screen, (90, 90, 100), (rr.centerx, rr.top + rr.h * fy), max(3, rr.w // 14))
-            if self.hits[i]:                                  # hur många gånger staven slagits
+            if self.hits[i]:                                  # how many times the bar has been hit
                 num = self.count_font.render(str(self.hits[i]), True, (255, 255, 255))
                 sh = self.count_font.render(str(self.hits[i]), True, (40, 40, 60))
                 c = (rr.centerx, rr.top + rr.h * 0.5)

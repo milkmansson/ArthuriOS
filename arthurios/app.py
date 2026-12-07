@@ -1,9 +1,9 @@
-"""ArthuriOS: ramen runt lekarna.
+"""ArthuriOS: the frame around the games.
 
-Längst ner finns en rad med ikoner (bokstäver, kameramasker, bubblor).
-Pil vänster/höger byter lek direkt, och rösten säger vad det är. Musen funkar också.
-Flaggorna uppe till höger byter språk. Dörren uppe till vänster: håll inne i
-3 sekunder för att logga ut.
+Along the bottom is a row of icons (letters, camera masks, camera games).
+Left/right arrows switch game straight away, and the voice says which it is. The mouse works too.
+The globe at the top right: hold it for 3 seconds to choose the language.
+The door at the top left: hold it for 3 seconds to log out.
 """
 
 import math
@@ -22,10 +22,10 @@ from .lang import LANGS
 from .letter_game import LetterGame
 from .ui import INK, WHITE, clamp01
 
-BAR = 0.06            # ikonradens höjd, andel av skärmhöjden (ikonerna svävar, ingen bakgrund)
-MASKS = ["hund", "katt", "lejon", "brandman", "polis", "bygg", "krona"]
-SOUNDS = Path(__file__).resolve().parent / "ljud"
-EFFECTS = {"roar": ["lejon1.wav", "lejon2.wav"], "siren": ["siren.wav"]}
+BAR = 0.06            # icon row height, share of the screen height (the icons float, no background)
+MASKS = ["dog", "cat", "lion", "firefighter", "police", "builder", "crown"]
+SOUNDS = Path(__file__).resolve().parent / "sounds"
+EFFECTS = {"roar": ["lion1.wav", "lion2.wav"], "siren": ["siren.wav"]}
 
 
 class Sounds:
@@ -36,17 +36,17 @@ class Sounds:
         try:
             pygame.mixer.init()
         except pygame.error as e:
-            print("Inget ljud:", e, file=sys.stderr)
+            print("No sound:", e, file=sys.stderr)
             self.ok = False
 
     def play(self, path) -> float:
-        """Spela en ljudfil (avbryter det som låter). Returnerar längden i sek."""
+        """Play a sound file (stops whatever is playing). Returns its length in seconds."""
         if not self.ok or path is None or not path.exists():
             return 0.0
         try:
             snd = pygame.mixer.Sound(str(path))
         except pygame.error as e:
-            print("Kunde inte spela", path, e, file=sys.stderr)
+            print("Could not play", path, e, file=sys.stderr)
             return 0.0
         pygame.mixer.stop()
         snd.play()
@@ -56,7 +56,7 @@ class Sounds:
         return self.play(tts.cache_file(lang, text))
 
     def effect(self, kind) -> float:
-        """Spela en ljudeffekt (lejonvrål, siren) utan att stoppa rösten. Returnerar längden."""
+        """Play a sound effect (lion roar, siren) without stopping the voice. Returns its length."""
         if not self.ok:
             return 0.0
         name = random.choice(EFFECTS[kind])
@@ -64,15 +64,15 @@ class Sounds:
             try:
                 self._effects[name] = pygame.mixer.Sound(str(SOUNDS / name))
             except (pygame.error, FileNotFoundError) as e:
-                print("Kunde inte läsa", name, e, file=sys.stderr)
+                print("Could not read", name, e, file=sys.stderr)
                 return 0.0
         snd = self._effects[name]
         snd.play()
         return snd.get_length()
 
     def synth(self, key, make):
-        """Spela ett ljud som görs med kod (sfx), sparat efter första gången.
-        `make(rate)` ger en numpy-array -1..1. Avbryter inte rösten."""
+        """Play a sound made with code (sfx), kept after the first time.
+        `make(rate)` returns a numpy array -1..1. Does not stop the voice."""
         if not self.ok:
             return
         snd = self._effects.get(key)
@@ -82,13 +82,13 @@ class Sounds:
                 freq, _, ch = pygame.mixer.get_init()
                 snd = pygame.sndarray.make_sound(sfx.to_int16(make(freq), ch))
             except Exception as e:
-                print("Kunde inte göra ljud", key, e, file=sys.stderr)
+                print("Could not make sound", key, e, file=sys.stderr)
                 return
             self._effects[key] = snd
         snd.play()
 
     def pop(self):
-        """Ett kort "plopp" (görs med kod, ingen ljudfil). Avbryter inte rösten."""
+        """A short "pop" (made with code, no sound file). Does not stop the voice."""
         if not self.ok or self._pop is False:
             return
         if self._pop is None:
@@ -96,14 +96,14 @@ class Sounds:
                 import numpy as np
                 freq, _, ch = pygame.mixer.get_init()
                 t = np.arange(int(freq * 0.09)) / freq
-                f = 900 - 5000 * t                     # tonen faller snabbt
+                f = 900 - 5000 * t                     # the pitch drops quickly
                 wave = np.sin(2 * np.pi * np.cumsum(f) / freq) * np.exp(-t * 45) * 0.6
                 data = (wave * 32767).astype(np.int16)
                 if ch == 2:
                     data = np.column_stack([data, data])
                 self._pop = pygame.sndarray.make_sound(np.ascontiguousarray(data))
             except Exception as e:
-                print("Inget ploppljud:", e, file=sys.stderr)
+                print("No pop sound:", e, file=sys.stderr)
                 self._pop = False
                 return
         self._pop.play()
@@ -111,7 +111,7 @@ class Sounds:
 
 def load_lang() -> str:
     try:
-        code = (config.STATE_DIR / "sprak").read_text().strip()
+        code = (config.STATE_DIR / "language").read_text().strip()
         return code if code in LANGS else "sv"
     except OSError:
         return "sv"
@@ -120,9 +120,9 @@ def load_lang() -> str:
 def save_lang(code):
     try:
         config.STATE_DIR.mkdir(parents=True, exist_ok=True)
-        (config.STATE_DIR / "sprak").write_text(code)
+        (config.STATE_DIR / "language").write_text(code)
     except OSError as e:
-        print("Kunde inte spara språk:", e, file=sys.stderr)
+        print("Could not save language:", e, file=sys.stderr)
 
 
 class App:
@@ -143,7 +143,7 @@ class App:
 
         self.modes = ([LetterGame(self)] + [MaskGame(self, m) for m in MASKS]
                       + [PeekabooGame(self), BubbleGame(self), PaintGame(self), XylophoneGame(self),
-                         FallingGame(self, "sno"), FallingGame(self, "lov")])
+                         FallingGame(self, "snow"), FallingGame(self, "leaves")])
         self.current = 0
         self.mode = self.modes[0]
         self.mode.enter(0.0)
@@ -152,11 +152,11 @@ class App:
         s = int(H * 0.045)
         self.door_rect = pygame.Rect(m, m, s, s)
         self.door_hold_start = None
-        # Jordgloben uppe till höger: håll inne i 3 s för att välja språk (som dörren).
+        # The globe at the top right: hold for 3 s to choose the language (like the door).
         self.globe_rect = pygame.Rect(self.W - m - s, m, s, s)
         self.globe_icon = flags.globe(s)
         self.globe_hold_start = None
-        self.picker_open_at = None       # språkväljaren är öppen sedan denna tid
+        self.picker_open_at = None       # the language picker has been open since this time
         self.picker_sel = 0
         self.tile = int(self.bar_h * 0.80)
         gap = int(self.tile * 0.22)
@@ -172,7 +172,7 @@ class App:
         self.vol_state = None
         volume.clamp_to_max()
 
-    # ---------- språk och lekar ----------
+    # ---------- languages and games ----------
 
     def switch_lang(self, code, now):
         if code == self.lang:
@@ -201,7 +201,7 @@ class App:
         self.sounds.speak(self.lang, self.L.tiles[new.key])
 
     def camera_frame(self):
-        """(kamerabild skalad till skärmen, ansikten, rörelse) eller None."""
+        """(camera picture scaled to the screen, faces, motion) or None."""
         fid, frame, faces, motion = self.camera.latest()
         if frame is None:
             return None
@@ -212,7 +212,7 @@ class App:
             self._cam_id = fid
         return self._cam_surf, faces, motion
 
-    # ---------- ritning ----------
+    # ---------- drawing ----------
 
     def draw(self, now):
         bg = self.mode.background()
@@ -227,7 +227,7 @@ class App:
 
     @staticmethod
     def shadow_of(icon):
-        """Mjuk mörk skugga av ikonen, så att den syns även mot kamerabilden."""
+        """A soft dark shadow of the icon, so it shows up against the camera picture too."""
         sh = icon.copy()
         sh.fill((0, 0, 0, 255), special_flags=pygame.BLEND_RGBA_MIN)
         sh.fill((255, 255, 255, 70), special_flags=pygame.BLEND_RGBA_MULT)
@@ -257,7 +257,7 @@ class App:
     def draw_globe(self, now):
         r = self.globe_rect
         self.screen.blit(self.globe_icon, r)
-        # liten flagga för språket som gäller nu, i globens hörn
+        # a small flag for the current language, in the globe's corner
         fw = int(r.w * 0.55)
         f = flags.flag(self.lang, (fw, int(fw * 0.62)))
         fr = f.get_rect(bottomright=(r.right + r.w * 0.15, r.bottom + r.h * 0.12))
@@ -270,7 +270,7 @@ class App:
             else:
                 self.draw_hold_ring(r, self.globe_hold_start, now)
 
-    # ---------- språkväljaren ----------
+    # ---------- the language picker ----------
 
     def picker_rects(self):
         codes = list(LANGS)
@@ -291,7 +291,7 @@ class App:
     def draw_picker(self, now):
         if self.picker_open_at is None:
             return
-        if now - self.picker_open_at > 20:            # ingen valde något: stäng
+        if now - self.picker_open_at > 20:            # nobody chose anything: close
             self.close_picker()
             return
         shade = pygame.Surface((self.W, self.H), pygame.SRCALPHA)
@@ -307,7 +307,7 @@ class App:
                                  border_radius=8)
 
     def picker_handle(self, ev, now):
-        """Händelser medan språkväljaren är öppen (allt annat är pausat)."""
+        """Events while the language picker is open (everything else is paused)."""
         codes = list(LANGS)
         if ev.type == pygame.KEYDOWN:
             if ev.key in (pygame.K_LEFT, pygame.K_UP):
@@ -325,7 +325,7 @@ class App:
                     self.close_picker()
                     self.switch_lang(code, now)
                     return
-            self.close_picker()                         # klick bredvid: stäng
+            self.close_picker()                         # click outside: close
 
     def draw_door(self, now):
         r = self.door_rect
@@ -366,7 +366,7 @@ class App:
             pygame.draw.rect(self.screen, (40, 160, 70), fill, border_radius=bar.h // 2)
 
     def draw_sun_panel(self, panel, cx, cy, u, level):
-        """Samma panel som för volymen, men med en sol (skärmens ljusstyrka)."""
+        """The same panel as for volume, but with a sun (screen brightness)."""
         sun = (240, 170, 20)
         pygame.draw.circle(self.screen, sun, (cx, cy), u * 0.9)
         for k in range(8):
@@ -385,13 +385,13 @@ class App:
                 or self.globe_hold_start is not None or self.picker_open_at is not None
                 or now - self.vol_shown_at < 2.0 or now - self.switched_at < 0.5)
 
-    # ---------- händelser ----------
+    # ---------- events ----------
 
     def handle(self, ev, now):
-        """Returnerar True om appen ska avslutas (utloggning)."""
+        """Returns True if the app should end (log out)."""
         if ev.type == pygame.QUIT:
-            # Kommer t.ex. när processen stoppas utifrån. Det ska INTE logga ut,
-            # så vi avslutar med en annan kod och run-app.sh startar om appen.
+            # Comes e.g. when the process is stopped from outside. That must NOT log out,
+            # so exit with another code and run-app.sh restarts the app.
             self.camera.stop()
             sys.exit(3)
         if ev.type == pygame.KEYDOWN:
@@ -409,8 +409,8 @@ class App:
             if self.picker_open_at is not None:
                 self.picker_handle(ev, now)
                 return False
-            if ev.scancode >= 200:       # hjälper att hitta koder för nya specialtangenter (app.log)
-                print("Okänd specialtangent, scancode", ev.scancode, file=sys.stderr)
+            if ev.scancode >= 200:       # helps find the codes of new special keys (app.log)
+                print("Unknown special key, scancode", ev.scancode, file=sys.stderr)
             if ev.key == pygame.K_RIGHT:
                 self.select(self.current + 1, now)
                 return False
@@ -470,7 +470,7 @@ def main():
             app.mode.update(now)
             app.draw(now)
             pygame.display.flip()
-            # Full fart bara när något rör sig, annars spara på datorn.
+            # Full speed only while something moves; otherwise go easy on the computer.
             clock.tick(30 if app.animating(now) else 8)
     finally:
         app.camera.stop()

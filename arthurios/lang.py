@@ -1,4 +1,4 @@
-"""Språken: svenska (sv) och finska (fi)."""
+"""The languages: Swedish (sv), Finnish (fi) and British English (en)."""
 
 from dataclasses import dataclass
 
@@ -11,17 +11,17 @@ NUMBERS = "123456789"
 @dataclass(frozen=True)
 class Language:
     code: str
-    name: str                 # sägs när man byter språk
-    voice: str                # Piper-röst (filnamn utan .onnx)
-    speed: float              # högre = långsammare
-    letters: dict             # bokstav -> hur rösten säger den
-    numbers: dict             # siffra -> räkneord
+    name: str                 # said when switching to this language
+    voice: str                # Piper voice (file name without .onnx)
+    speed: float              # higher = slower
+    letters: dict             # letter -> how the voice says it
+    numbers: dict             # digit -> number word
     idle_text: str
-    # Texter som ska sägas med annan takt (t.ex. ord skrivna med ljudskrift).
+    # Texts to say at a different speed (e.g. words written in phonemes).
     slow: dict = None
-    # Namnen på aktiviteterna i raden längst ner (sägs när man väljer dem).
+    # Names of the activities in the icon row (said when one is chosen).
     tiles: dict = None
-    # Övriga saker lekarna säger, t.ex. {"tittut_borta": "Var är du?"}.
+    # Other things the games say, e.g. {"peekaboo_hidden": "Where are you?"}.
     says: dict = None
 
     def say(self, key: str) -> str:
@@ -32,13 +32,15 @@ class Language:
 
     @staticmethod
     def _end(word: str, mark: str) -> str:
-        # Ljudskrift ([[ ... ]]) får inget skiljetecken efter sig.
+        # Phonemes ([[ ... ]]) get no punctuation after them.
         return word if word.startswith("[[") else word + mark
 
     def phrase(self, letter: str, word, article: str) -> str:
         if self.code == "sv":
             middle = f"{article} {word}" if article else word
             return f"{self.letters[letter]} som {middle}!"
+        if self.code == "en":
+            return f"{self.letters[letter]} is for {word}!"
         return f"{self.letters[letter]} niin kuin {word}!"
 
     def letter_text(self, letter: str) -> str:
@@ -51,8 +53,8 @@ class Language:
         return self._end(self.numbers[str(n)], ".")
 
 
-# Talsyntesen säger "sju" otydligt; ljudskrift med ʂ (valt av familjen, 2026-12-06).
-# Kan ersättas med en egen inspelning senare.
+# The voice says "sju" (seven) unclearly; phonemes with ʂ instead (chosen by the family).
+# Could be replaced by a recording later.
 SJU = "[[ ʂˈʉː ]]"
 
 SV = Language(
@@ -68,11 +70,11 @@ SV = Language(
              "6": "Sex", "7": SJU, "8": "Åtta", "9": "Nio"},
     idle_text="Tryck på en bokstav!",
     slow={SJU: 1.8},
-    tiles={"abc": "Bokstäver!", "hund": "Hund!", "katt": "Katt!", "lejon": "Lejon!",
-           "brandman": "Brandman!", "bygg": "Byggarbetare!", "krona": "Krona!",
-           "bubblor": "Bubblor!", "polis": "Polis!", "sno": "Snö!", "lov": "Löv!",
-           "tittut": "Tittut!", "mala": "Måla!", "xylofon": "Xylofon!"},
-    says={"tittut_borta": "Var är du?", "tittut_hittad": "Tittut!"},
+    tiles={"abc": "Bokstäver!", "dog": "Hund!", "cat": "Katt!", "lion": "Lejon!",
+           "firefighter": "Brandman!", "builder": "Byggarbetare!", "crown": "Krona!",
+           "bubbles": "Bubblor!", "police": "Polis!", "snow": "Snö!", "leaves": "Löv!",
+           "peekaboo": "Tittut!", "paint": "Måla!", "xylophone": "Xylofon!"},
+    says={"peekaboo_hidden": "Var är du?", "peekaboo_found": "Tittut!"},
 )
 
 FI = Language(
@@ -87,11 +89,31 @@ FI = Language(
     numbers={"1": "Yksi", "2": "Kaksi", "3": "Kolme", "4": "Neljä", "5": "Viisi",
              "6": "Kuusi", "7": "Seitsemän", "8": "Kahdeksan", "9": "Yhdeksän"},
     idle_text="Paina kirjainta!",
-    tiles={"abc": "Kirjaimet!", "hund": "Koira!", "katt": "Kissa!", "lejon": "Leijona!",
-           "brandman": "Palomies!", "bygg": "Rakentaja!", "krona": "Kruunu!",
-           "bubblor": "Kuplat!", "polis": "Poliisi!", "sno": "Lumi!", "lov": "Lehdet!",
-           "tittut": "Kukkuu!", "mala": "Maalaa!", "xylofon": "Ksylofoni!"},
-    says={"tittut_borta": "Missä sinä olet?", "tittut_hittad": "Kukkuu!"},
+    tiles={"abc": "Kirjaimet!", "dog": "Koira!", "cat": "Kissa!", "lion": "Leijona!",
+           "firefighter": "Palomies!", "builder": "Rakentaja!", "crown": "Kruunu!",
+           "bubbles": "Kuplat!", "police": "Poliisi!", "snow": "Lumi!", "leaves": "Lehdet!",
+           "peekaboo": "Kukkuu!", "paint": "Maalaa!", "xylophone": "Ksylofoni!"},
+    says={"peekaboo_hidden": "Missä sinä olet?", "peekaboo_found": "Kukkuu!"},
 )
 
-LANGS = {"sv": SV, "fi": FI}
+# British English. For American English, see the README ("US English").
+EN = Language(
+    code="en", name="English!", voice="en_GB-alba-medium", speed=1.25,
+    letters={
+        "A": "A", "B": "Bee", "C": "See", "D": "Dee", "E": "Ee", "F": "Eff",
+        "G": "Gee", "H": "Aitch", "I": "Eye", "J": "Jay", "K": "Kay", "L": "Ell",
+        "M": "Em", "N": "En", "O": "Oh", "P": "Pee", "Q": "Queue", "R": "Ar",
+        "S": "Ess", "T": "Tee", "U": "You", "V": "Vee", "W": "Double you", "X": "Ex",
+        "Y": "Why", "Z": "Zed", "Å": "Aw", "Ä": "Air", "Ö": "Er",
+    },
+    numbers={"1": "One", "2": "Two", "3": "Three", "4": "Four", "5": "Five",
+             "6": "Six", "7": "Seven", "8": "Eight", "9": "Nine"},
+    idle_text="Press a letter!",
+    tiles={"abc": "Letters!", "dog": "Dog!", "cat": "Cat!", "lion": "Lion!",
+           "firefighter": "Firefighter!", "builder": "Builder!", "crown": "Crown!",
+           "bubbles": "Bubbles!", "police": "Police!", "snow": "Snow!", "leaves": "Leaves!",
+           "peekaboo": "Peekaboo!", "paint": "Painting!", "xylophone": "Xylophone!"},
+    says={"peekaboo_hidden": "Where are you?", "peekaboo_found": "Peekaboo!"},
+)
+
+LANGS = {"sv": SV, "fi": FI, "en": EN}

@@ -1,5 +1,5 @@
-"""Volymknapparna. I kiosksessionen finns ingen GNOME som sköter dem, så appen
-gör det själv via PipeWire (wpctl)."""
+"""Volume keys. In the kiosk session there is no GNOME to handle them, so the app
+does it itself through PipeWire (wpctl)."""
 
 import re
 import subprocess
@@ -8,7 +8,7 @@ from . import config
 
 SINK = "@DEFAULT_AUDIO_SINK@"
 
-# SDL-scancodes för volymtangenterna (finns inte som konstanter i pygame).
+# SDL scancodes for the volume keys (pygame has no constants for them).
 SC_MUTE = {127, 262}
 SC_UP = {128}
 SC_DOWN = {129}
@@ -23,7 +23,7 @@ def _wpctl(*args) -> str:
 
 
 def get():
-    """(volym 0.0–1.0, tyst?) eller None om det inte gick att läsa."""
+    """(volume 0.0-1.0, muted?) or None if it could not be read."""
     out = _wpctl("get-volume", SINK)
     m = re.search(r"Volume:\s*([\d.]+)", out)
     if not m:
@@ -32,7 +32,7 @@ def get():
 
 
 def handle_scancode(sc):
-    """Utför volymtangenten. Returnerar True om det var en volymtangent."""
+    """Act on a volume key. Returns True if it was one."""
     if sc in SC_UP:
         _wpctl("set-mute", SINK, "0")
         _wpctl("set-volume", "-l", str(config.VOLUME_MAX), SINK,
@@ -47,7 +47,7 @@ def handle_scancode(sc):
 
 
 def clamp_to_max():
-    """Sänk volymen om den är över taket (t.ex. inställd i GNOME tidigare)."""
+    """Lower the volume if it is above the cap (e.g. set earlier in GNOME)."""
     v = get()
     if v and v[0] > config.VOLUME_MAX:
         _wpctl("set-volume", SINK, str(config.VOLUME_MAX))

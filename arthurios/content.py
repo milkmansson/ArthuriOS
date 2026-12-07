@@ -1,13 +1,15 @@
-"""Läser in bilderna och räknar ut ord, bokstav och vad rösten ska säga.
+"""Loads the pictures and works out the word, the letter and what the voice should say.
 
-Filnamnet innehåller ordet på svenska och finska, med " = " emellan:
-  brandbil = paloauto.jpg     -> sv: "Be som en brandbil"   fi: "Pee niin kuin paloauto"
-  ett lejon = leijona.png     -> sv: "Ell som ett lejon"     (ett-ord skrivs med "ett ")
-  Mormor = Mummi.jpg          -> stor bokstav = namn, ingen artikel
-  brandbil = paloauto 2.jpg   -> en till bild (siffran i slutet tas bort)
-  brandbil.jpg                -> bara på svenska
-  = paloauto.jpg              -> bara på finska
-Egna inspelningar: samma namn + .sv.mp3 eller .fi.mp3 (eller .ogg/.wav).
+The file name holds the word in Swedish, Finnish and English, separated by " = ":
+  brandbil = paloauto = fire engine.jpg  -> sv: "Be som en brandbil"  fi: "Pee niin kuin paloauto"
+                                            en: "Eff is for fire engine!"
+  ett lejon = leijona = lion.png         -> sv: "Ell som ett lejon"   (Swedish "ett" words start with "ett ")
+  Mormor = Mummi = Granny.jpg            -> capital letter = a name, no article
+  brandbil = paloauto 2.jpg              -> another picture (the trailing number is dropped); no English
+  brandbil.jpg                           -> Swedish only
+  = paloauto.jpg                         -> Finnish only
+  = = fire engine.jpg                    -> English only
+Own recordings: the same name + .sv.mp3, .fi.mp3 or .en.mp3 (or .ogg/.wav).
 """
 
 import re
@@ -24,8 +26,8 @@ SOUND_EXT = (".ogg", ".mp3", ".wav", ".flac")
 
 @dataclass(frozen=True)
 class Word:
-    word: str       # det som visas, t.ex. "brandbil" eller "Mormor"
-    article: str    # "en", "ett" eller "" (namn, och alltid på finska)
+    word: str       # what is shown, e.g. "brandbil" or "Mormor"
+    article: str    # "en", "ett" or "" (names, and always in Finnish/English)
 
     @property
     def letter(self) -> str:
@@ -36,13 +38,13 @@ class Word:
 class Picture:
     image: Path
     category: str
-    words: dict          # språkkod -> Word
-    sounds: dict         # språkkod -> egen inspelning (Path)
+    words: dict          # language code -> Word
+    sounds: dict         # language code -> own recording (Path)
 
 
 @dataclass(frozen=True)
 class Item:
-    """En bild sedd på ett visst språk."""
+    """A picture seen in one language."""
     picture: Picture
     lang: str
 
@@ -85,11 +87,11 @@ def _parse_fi(text: str):
 
 
 def parse_name(stem: str) -> dict:
-    """Filnamn (utan ändelse) -> {språkkod: Word}."""
+    """File name (without extension) -> {language code: Word}."""
     name = unicodedata.normalize("NFC", stem)
     name = re.sub(r"[\s_-]*\d+$", "", name.strip())       # "brandbil 2" -> "brandbil"
-    sv, _, fi = name.partition("=")
-    words = {"sv": _parse_sv(sv), "fi": _parse_fi(fi)}
+    parts = name.split("=") + ["", ""]
+    words = {"sv": _parse_sv(parts[0]), "fi": _parse_fi(parts[1]), "en": _parse_fi(parts[2])}
     return {k: w for k, w in words.items() if w and w.letter in ALPHABET}
 
 
@@ -101,7 +103,7 @@ def _sounds(image: Path) -> dict:
             if p.is_file():
                 found[code] = p
                 break
-    if "sv" not in found:                      # äldre namn: brandbil.mp3 = svenska
+    if "sv" not in found:                      # older naming: brandbil.mp3 = Swedish
         for ext in SOUND_EXT:
             p = image.with_suffix(ext)
             if p.is_file():
@@ -141,7 +143,7 @@ def for_numbers(pictures) -> list[Picture]:
 
 
 def all_phrases(pictures) -> list[tuple[str, str]]:
-    """Allt rösterna kan behöva säga, som (språkkod, text)."""
+    """Everything the voices may need to say, as (language code, text)."""
     out = []
     for code, lang in LANGS.items():
         out.append((code, lang.name))

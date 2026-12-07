@@ -1,6 +1,6 @@
-"""Gör ett kontaktark (en bild med många numrerade kandidatfoton) för att välja bilder.
+"""Make a contact sheet (one image with many numbered candidate photos) for picking photos.
 
-Användning: python tools/kontaktark.py <kandidatmapp> <ut.png> [sökord ...]
+Usage: python tools/contact_sheet.py <candidate-folder> <out.png> [search words ...]
 """
 import sys
 from pathlib import Path

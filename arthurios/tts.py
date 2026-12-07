@@ -1,7 +1,7 @@
-"""Talsyntes med Piper. Varje fras sparas som en wav-fil i en cache.
+"""Text-to-speech with Piper. Every phrase is saved as a wav file in a cache.
 
-Själva syntesen körs i en egen process (python -m arthurios.tts), så att
-appen inte behöver hålla röstmodellerna (~170 MB styck) i minnet hela tiden.
+The synthesis runs in its own process (python -m arthurios.tts), so the app
+doesn't have to keep the voice models (~60-170 MB each) in memory all the time.
 """
 
 import hashlib
@@ -26,11 +26,11 @@ def missing(pairs) -> list[tuple[str, str]]:
 
 
 def synthesize(pairs) -> int:
-    """Skapa wav-filer för alla (språk, text) som saknas. Returnerar antalet nya."""
+    """Make wav files for every (language, text) that is missing. Returns how many were made."""
     todo = missing(pairs)
     if not todo:
         return 0
-    from piper import PiperVoice, SynthesisConfig   # laddas bara här
+    from piper import PiperVoice, SynthesisConfig   # only loaded here
 
     config.TTS_CACHE.mkdir(parents=True, exist_ok=True)
     for code in LANGS:
@@ -52,7 +52,7 @@ def synthesize(pairs) -> int:
 
 
 def start_background(pairs) -> subprocess.Popen | None:
-    """Starta en bakgrundsprocess som skapar saknade ljud."""
+    """Start a background process that makes any missing speech."""
     if not missing(pairs):
         return None
     return subprocess.Popen([sys.executable, "-W", "ignore", "-m", "arthurios.tts"],
@@ -63,7 +63,7 @@ def start_background(pairs) -> subprocess.Popen | None:
 def main():
     pictures = content.load(config.PICTURES)
     n = synthesize(content.all_phrases(pictures))
-    print(f"{n} nya ljud skapade i {config.TTS_CACHE}")
+    print(f"{n} new speech files made in {config.TTS_CACHE}")
 
 
 if __name__ == "__main__":

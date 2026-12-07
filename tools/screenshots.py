@@ -1,6 +1,6 @@
-"""Rita appens skärmar till png-filer utan riktig skärm eller kamera (för att kolla layouten).
+"""Render the app's screens to png files without a real screen or camera (to check the layout).
 
-Användning: SDL_VIDEODRIVER=offscreen python tools/skarmbilder.py <utmapp> [sv:B fi:P sv:3 mask:hund ...]
+Usage: SDL_VIDEODRIVER=offscreen python tools/screenshots.py <out-dir> [sv:B fi:P en:C sv:3 mask:dog ...]
 """
 import math
 import sys
@@ -33,10 +33,10 @@ class NoSound:
 
 
 def fake_face(cx=0.5, cy=0.45, fw=0.16, tilt=12, mouth=0.1):
-    """478 punkter där bara de som maskerna använder är vettiga."""
+    """478 points, of which only the ones the masks use make sense."""
     pts = [(cx, cy)] * 478
     a = math.radians(tilt)
-    def put(i, dx, dy):    # dx, dy i ansiktsbredder (dy nedåt), skärmen är 16:9
+    def put(i, dx, dy):    # dx, dy in face widths (dy downwards), the screen is 16:9
         x = dx * math.cos(a) - dy * math.sin(a)
         y = dx * math.sin(a) + dy * math.cos(a)
         pts[i] = (cx + x * fw, cy + y * fw * 16 / 9)
@@ -113,4 +113,4 @@ for arg in sys.argv[2:] or ["sv:B"]:
     app.draw(t + 15)
     pygame.image.save(screen, out / f"{code}-{key}-3.png")
     t += 30
-print("klart", out)
+print("done", out)

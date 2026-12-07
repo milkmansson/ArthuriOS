@@ -231,23 +231,25 @@ venv/
 
 # --- Personliga bilder och ljud: får ALDRIG hamna i git ---
 # Familjebilder och egna inspelningar (t.ex. "Mamma = Äiti.jpg", "hund.sv.mp3")
-innehall/bilder/familj/
-innehall/bilder/familjen/
-innehall/bilder/perhe/
+content/pictures/family/
+content/pictures/familj/
+content/pictures/familjen/
+content/pictures/perhe/
+**/family/
 **/familj/
 **/perhe/
 # Upphovsrättsskyddade figurer (läggs in av föräldrarna själva)
-innehall/bilder/paw-patrol/*
-!innehall/bilder/paw-patrol/.gitkeep
+content/pictures/paw-patrol/*
+!content/pictures/paw-patrol/.gitkeep
 # Egna inspelningar (t.ex. "hund.sv.mp3") och foton utan källuppgifter hör inte hemma här.
-# Grundfotona (med källa i innehall/CREDITS-BILDER.md) läggs in med tools/grundbilder.py.
-innehall/**/*.mp3
-innehall/**/*.m4a
-innehall/**/*.ogg
-innehall/**/*.wav
-innehall/**/*.heic
-innehall/**/*.jpeg
-innehall/**/*.JPG
+# Grundfotona (med källa i content/CREDITS-PICTURES.md) läggs in med tools/base_pictures.py.
+content/**/*.mp3
+content/**/*.m4a
+content/**/*.ogg
+content/**/*.wav
+content/**/*.heic
+content/**/*.jpeg
+content/**/*.JPG
 
 # Saker som laddas ner eller skapas när appen installeras/körs
 *.onnx

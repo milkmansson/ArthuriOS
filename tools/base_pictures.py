@@ -1,16 +1,14 @@
-"""Gör grundbilderna i repot (innehall/bilder/) till en kopia av de bilder som används
-på datorn just nu, och skriv bildkällorna i innehall/CREDITS-BILDER.md.
+"""Make the repository's base pictures (content/pictures/) a copy of the pictures in use
+on the computer right now, and write the picture credits to content/CREDITS-PICTURES.md.
 
-    python tools/grundbilder.py [/srv/arthurios/bilder]
+    python tools/base_pictures.py [/srv/arthurios/pictures]
 
-- Personliga mappar (familj, perhe, paw-patrol) kopieras aldrig.
-- Ett foto kommer bara med om det har källuppgifter (.kallor/<namn>.json, sparade av
-  tools/commons.py). Foton utan källa (t.ex. egna) hoppas över och listas.
-- En teckning (.png) kommer bara med om den redan finns i repot (OpenMoji).
-- Foton skalas ner till högst 1280 px (det räcker för skärmen och håller repot litet).
-- Bilder som har tagits bort på datorn tas bort ur repot också.
-
-Builds the repository's base pictures from the live picture folder, with credits.
+- Personal folders (family, familj, perhe, paw-patrol) are never copied.
+- A photo is only included if it has source details (.sources/<name>.json, saved by
+  tools/commons.py). Photos without a source (your own, say) are skipped and listed.
+- A drawing (.png) is only included if it is already in the repository (OpenMoji).
+- Photos are scaled down to at most 1280 px (enough for the screen, and keeps the repo small).
+- Pictures deleted on the computer are deleted from the repository too.
 """
 
 import json
@@ -22,9 +20,9 @@ from pathlib import Path
 import cv2
 
 REPO = Path(__file__).resolve().parent.parent
-DEST = REPO / "innehall" / "bilder"
-CREDITS = REPO / "innehall" / "CREDITS-BILDER.md"
-PRIVATE = {"familj", "familjen", "perhe", "paw-patrol"}
+DEST = REPO / "content" / "pictures"
+CREDITS = REPO / "content" / "CREDITS-PICTURES.md"
+PRIVATE = {"family", "familj", "familjen", "perhe", "paw-patrol"}
 PHOTO = {".jpg", ".jpeg", ".webp"}
 MAX_SIDE = 1280
 
@@ -41,9 +39,9 @@ def license_url(name):
 
 
 def shrink(src, dst):
-    img = cv2.imread(str(src), cv2.IMREAD_COLOR)        # följer EXIF-rotationen, tar bort EXIF
+    img = cv2.imread(str(src), cv2.IMREAD_COLOR)        # follows the EXIF rotation, drops EXIF
     if img is None:
-        raise ValueError(f"kan inte läsa {src}")
+        raise ValueError(f"cannot read {src}")
     h, w = img.shape[:2]
     f = MAX_SIDE / max(h, w)
     if f < 1:
@@ -53,9 +51,9 @@ def shrink(src, dst):
 
 
 def main():
-    live = Path(sys.argv[1] if len(sys.argv) > 1 else "/srv/arthurios/bilder")
-    keep = set()          # relativa sökvägar i DEST som ska finnas kvar
-    credits = []          # (kategori, filnamn, källuppgifter)
+    live = Path(sys.argv[1] if len(sys.argv) > 1 else "/srv/arthurios/pictures")
+    keep = set()          # relative paths in DEST to keep
+    credits = []          # (category, file name, source details)
     skipped = []
     for src in sorted(live.rglob("*")):
         rel = src.relative_to(live)
@@ -65,14 +63,14 @@ def main():
             continue
         ext = src.suffix.lower()
         if ext in PHOTO:
-            meta = src.parent / ".kallor" / (src.stem + ".json")
+            meta = src.parent / ".sources" / (src.stem + ".json")
             if not meta.exists():
                 skipped.append(str(rel))
                 continue
             out = DEST / rel.with_suffix(".jpg")
             if not out.exists() or out.stat().st_mtime < src.stat().st_mtime:
                 shrink(src, out)
-            mdst = DEST / rel.parts[0] / ".kallor" / meta.name
+            mdst = DEST / rel.parts[0] / ".sources" / meta.name
             mdst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(meta, mdst)
             keep |= {out.relative_to(DEST), mdst.relative_to(DEST)}
@@ -89,10 +87,7 @@ def main():
             f.unlink()
             removed += 1
 
-    lines = ["# Bildkällor / Picture credits", "",
-             "Fotona kommer från Wikimedia Commons. De är nedskalade (högst 1280 px) och har fått nya",
-             "filnamn, annars är de oförändrade. Varje foto har sin egen licens, se listan.",
-             "",
+    lines = ["# Picture credits", "",
              "The photos are from Wikimedia Commons, scaled down (max 1280 px) and renamed, otherwise",
              "unchanged. Each photo keeps its own license, listed below. The drawings (.png) are from",
              "OpenMoji (https://openmoji.org), CC BY-SA 4.0.", ""]
@@ -105,12 +100,12 @@ def main():
         lic = m.get("license", "?")
         url = license_url(lic)
         lic_txt = f"[{lic}]({url})" if url else lic
-        author = (m.get("author") or "okänd / unknown").replace("|", "/")
+        author = (m.get("author") or "unknown").replace("|", "/")
         lines.append(f"- `{name}`: [{title}]({m.get('page', '')}), {author}, {lic_txt}")
     CREDITS.write_text("\n".join(lines) + "\n")
-    print(f"{len(credits)} foton med källa, {removed} borttagna ur repot, källor i {CREDITS.relative_to(REPO)}")
+    print(f"{len(credits)} photos with sources, {removed} removed from the repo, credits in {CREDITS.relative_to(REPO)}")
     if skipped:
-        print(f"Hoppade över {len(skipped)} bilder utan källuppgifter:")
+        print(f"Skipped {len(skipped)} pictures without source details:")
         for s in skipped:
             print("  ", s)
 

@@ -1,10 +1,10 @@
-"""Bokstavsleken: tryck på en bokstav, se den stort, se något som börjar på
-den bokstaven och hör vad det är. Tryck på en siffra och räkna saker.
+"""The letter game: press a letter, see it big, see something starting with that
+letter and hear what it is. Press a digit and count things.
 
-Tangenter:  bokstav = den bokstaven,  siffra 1–9 = räkna,
-            mellanslag/enter/klick = slumpad bokstav.
-            pil upp/ner = bläddra genom alla bilder i ordning (för att gå igenom dem).
-            Filnamnet står svagt i hörnet, så att man kan skriva upp dåliga bilder.
+Keys:  a letter = that letter,  digit 1-9 = count,
+       space/enter/click = a random letter,
+       up/down arrows = step through all pictures in order (for checking them).
+       The file name is shown faintly at the top, so bad pictures can be noted down.
 """
 
 import math
@@ -19,16 +19,16 @@ from .lang import ALPHABET, NUMBERS
 from .letters import colors
 from .ui import FONT, INK, IDLE_BG, WHITE, Mode, blit_scaled, ease_out_back, lerp, smooth
 
-LETTER_POP = 0.45      # sek, bokstaven "poppar" fram
-ITEM_DELAY_MIN = 1.3   # sek innan bilden kommer
-MOVE_TIME = 0.5        # sek, bokstaven flyttar åt sidan
-INPUT_LOCK = 0.8       # sek innan nästa tryckning räknas
-COUNT_STEP = 0.9       # sek, minsta tid mellan varje sak när vi räknar
-COUNT_GAP = 0.3        # sek paus efter varje räkneord innan nästa
-IMAGE_BOX = 0.70       # bildens höjd, andel av ytan
-BROWSE_LOCK = 0.25     # sek mellan bilder när man bläddrar med pil upp/ner
+LETTER_POP = 0.45      # s, the letter "pops" up
+ITEM_DELAY_MIN = 1.3   # s before the picture appears
+MOVE_TIME = 0.5        # s, the letter moves aside
+INPUT_LOCK = 0.8       # s before the next key press counts
+COUNT_STEP = 0.9       # s, shortest time between things when counting
+COUNT_GAP = 0.3        # s pause after each number word before the next
+IMAGE_BOX = 0.70       # picture height, share of the area
+BROWSE_LOCK = 0.25     # s between pictures when stepping with up/down
 
-# Hur många saker per rad när vi räknar.
+# How many things per row when counting.
 COUNT_ROWS = {1: [1], 2: [2], 3: [3], 4: [2, 2], 5: [3, 2], 6: [3, 3],
               7: [4, 3], 8: [4, 4], 9: [3, 3, 3]}
 
@@ -38,7 +38,7 @@ class LetterGame(Mode):
 
     def __init__(self, shell):
         self.shell = shell
-        self.W, self.H = shell.W, shell.area_h     # ytan ovanför ikonraden
+        self.W, self.H = shell.W, shell.area_h     # the area above the icon row
         H = self.H
         self.font_letter = pygame.font.Font(FONT, int(H * 0.66))
         self.font_word = pygame.font.Font(FONT, int(H * 0.15))
@@ -53,11 +53,11 @@ class LetterGame(Mode):
 
     def reset(self):
         self.state = "idle"        # idle | letter | item | number | count
-        self.letter = None         # bokstaven eller siffran som visas
+        self.letter = None         # the letter or digit being shown
         self.item = None
         self.count_picture = None
         self.count_said = 0
-        self.count_times = []      # när varje sak dök upp
+        self.count_times = []      # when each thing appeared
         self.next_count_at = 0.0
         self.t_letter = 0.0
         self.t_item = 0.0
@@ -68,7 +68,7 @@ class LetterGame(Mode):
 
     def set_lang(self):
         self.items = content.by_letter(self.shell.pictures, self.shell.lang)
-        # alla bilder i ordning (mapp, sedan filnamn), för att bläddra med pil upp/ner
+        # all pictures in order (folder, then file name), for stepping with up/down
         self.browse_list = [content.Item(p, self.shell.lang) for p in self.shell.pictures
                             if self.shell.lang in p.words and p.words[self.shell.lang].letter in ALPHABET]
         self.browse_pos = -1
@@ -78,7 +78,7 @@ class LetterGame(Mode):
     def enter(self, now):
         self.reset()
 
-    # ---------- val av bokstav och sak ----------
+    # ---------- choosing a letter and a thing ----------
 
     def next_item(self, letter):
         lst = self.items.get(letter) or []
@@ -88,7 +88,7 @@ class LetterGame(Mode):
         if not q:
             q = lst[:]
             random.shuffle(q)
-            # samma sak två gånger i rad känns som att inget hände
+            # the same thing twice in a row feels like nothing happened
             if len(q) > 1 and q[-1] == self.item:
                 q.insert(0, q.pop())
             self.queues[letter] = q
@@ -122,10 +122,10 @@ class LetterGame(Mode):
         self.label_surf = self.render_label(item, pos) if item else None
 
     def image_box(self):
-        return (self.W * 0.62, self.H * IMAGE_BOX)     # (bredd, höjd) som bilden får plats i
+        return (self.W * 0.62, self.H * IMAGE_BOX)     # (width, height) the picture must fit in
 
     def browse(self, step, now):
-        """Pil upp/ner: nästa/förra bilden i ordning, direkt utan bokstavsfasen."""
+        """Up/down: next/previous picture in order, straight away without the letter step."""
         if not self.browse_list or (self.state != "idle" and now - self.t_letter < BROWSE_LOCK):
             return
         self.browse_pos = (self.browse_pos + step) % len(self.browse_list)
@@ -134,7 +134,7 @@ class LetterGame(Mode):
         self.letter = item.letter
         self.state = "item"
         self.t_letter = now
-        self.t_item = now - MOVE_TIME          # bokstaven står redan på plats
+        self.t_item = now - MOVE_TIME          # the letter is already in place
         self.show_item(item, self.browse_pos)
         if item.sound:
             self.shell.sounds.play(item.sound)
@@ -181,8 +181,8 @@ class LetterGame(Mode):
             self.t_item = now
             self.next_count_at = now
         if self.state == "count" and self.count_said < int(self.letter) and now >= self.next_count_at:
-            # Nästa sak dyker upp och rösten räknar. Nästa räkneord väntar tills
-            # det här är färdigsagt, så att inget klipps av.
+            # The next thing pops up and the voice counts. The next number word waits
+            # until this one has been said, so nothing gets cut off.
             self.count_said += 1
             self.count_times.append(now)
             dur = self.say(L.count_text(self.count_said))
@@ -197,10 +197,10 @@ class LetterGame(Mode):
             return self.count_said < int(self.letter) or now - self.count_times[-1] < 1.0
         return False
 
-    # ---------- bilder och text ----------
+    # ---------- pictures and text ----------
 
     def glyph_surf(self, glyph):
-        """Bokstaven som "B b", eller siffran som "3"."""
+        """The letter as "B b", or the digit as "3"."""
         if glyph not in self.glyph_surfs:
             color = colors(glyph)[0]
             if glyph in NUMBERS:
@@ -240,7 +240,7 @@ class LetterGame(Mode):
         try:
             img = pygame.image.load(str(path))
         except (pygame.error, FileNotFoundError) as e:
-            print("Kunde inte läsa bild", path, e, file=sys.stderr)
+            print("Could not read picture", path, e, file=sys.stderr)
             return None
         has_alpha = img.get_flags() & pygame.SRCALPHA or img.get_colorkey() is not None
         img = img.convert_alpha()
@@ -249,7 +249,7 @@ class LetterGame(Mode):
         img = pygame.transform.smoothscale(img, (max(1, int(img.get_width() * f)),
                                                  max(1, int(img.get_height() * f))))
         if pad:
-            # foton får en vit "kortram" med rundade hörn
+            # photos get a white "card" frame with rounded corners
             card = pygame.Surface((img.get_width() + 2 * pad, img.get_height() + 2 * pad),
                                   pygame.SRCALPHA)
             pygame.draw.rect(card, WHITE, card.get_rect(), border_radius=pad * 2)
@@ -260,7 +260,7 @@ class LetterGame(Mode):
             self.img_cache.popitem(last=False)
         return img
 
-    # ---------- ritning ----------
+    # ---------- drawing ----------
 
     def background(self):
         return IDLE_BG if self.state == "idle" else colors(self.letter)[1]
@@ -325,7 +325,7 @@ class LetterGame(Mode):
             y = H * 0.62 + math.sin(now * 2.5 + i * 0.9) * H * 0.02
             screen.blit(s, s.get_rect(center=(x0 + i * H * 0.18 * 1.1, y)))
 
-    # ---------- händelser ----------
+    # ---------- events ----------
 
     def handle(self, ev, now):
         if ev.type == pygame.TEXTINPUT:
