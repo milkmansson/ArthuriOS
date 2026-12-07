@@ -299,10 +299,10 @@ class App:
         self.draw_bar(now)
         self.draw_globe(now)
         self.draw_door(now)
-        self.draw_volume(now)
         self.draw_picker(now)
         self.draw_notices(now)
         self.draw_admin(now)
+        self.draw_volume(now)            # last: it only shows for a moment after a key press
         if self.dim_start is not None:
             shade = pygame.Surface(self.screen.get_size())
             shade.set_alpha(int(255 * clamp01((now - self.dim_start) / self.FADE)))
