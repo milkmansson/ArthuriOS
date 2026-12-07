@@ -36,7 +36,8 @@ def lines(source):
 
 def clean(text):
     text = (text or "").strip()
-    if not text or any(c in text for c in "()[]{}<>|=;/\t\n") or len(text) > 40:
+    if (not text or any(c in text for c in "()[]{}<>|=;:/\t\n") or len(text) > 40
+            or text.lower().startswith("see ")):           # "see Thesaurus:..." cross-references
         return ""
     return text
 
