@@ -44,8 +44,10 @@ are listed in `colours.tsv` in the picture folder (see [Pictures](#pictures)).
 - **Door** (bottom right): hold for 3 seconds to log out.
 - **Volume and brightness keys** work and show a bar.
 - **Up / Down arrows** in the letter game step through every picture in order. Handy for
-  checking which photos make sense to a small child. See [Removing a picture](#removing-a-picture).
-  Any picture shown also has its file name in small print at the top.
+  checking which photos make sense to a small child. Any picture shown also has its file name
+  in small print at the top.
+- **Ctrl + Shift + Delete** while a picture is on screen asks "Remove this picture?".
+  **Enter** removes it, **Esc** (or any other key) keeps it. See [Removing a picture](#removing-a-picture).
 
 ## Requirements
 
@@ -115,7 +117,13 @@ same picture can appear under different letters in different languages.
 
 ### Removing a picture
 
-Every picture on screen has its file name in small, faint print at the top, with its folder,
+The easy way, with no computer needed: while a picture you don't want is on screen (in the letter,
+number or colours game), press **Ctrl + Shift + Delete**, then **Enter**. It disappears straight
+away. Nothing is really deleted: the picture, its source details and any own recordings are
+moved to `/srv/arthurios/archive/removed/` (same folder layout), and `removed.log` there lists
+what was removed and when. To bring one back, move it back to `/srv/arthurios/pictures/`.
+
+To remove pictures from a terminal instead: every picture on screen has its file name in small, faint print at the top, with its folder,
 for example `vehicles/bil = auto = car 6.jpg`. Up / Down in the letter game step through all
 the pictures, and also show the number, e.g. `(312/844)`. Write down the names of pictures you
 don't want, then delete those files from `/srv/arthurios/pictures/`:

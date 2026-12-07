@@ -14,14 +14,14 @@ from pathlib import Path
 
 import pygame
 
-from . import brightness, config, content, flags, tts, volume
+from . import brightness, config, content, flags, remove, tts, volume
 from .camera import Camera
 from .camera_games import BubbleGame, FallingGame, MaskGame
 from .more_games import PaintGame, PeekabooGame, XylophoneGame
 from .lang import LANGS
 from .colour_game import ColourGame
 from .letter_game import LetterGame
-from .ui import INK, WHITE, clamp01
+from .ui import FONT, INK, WHITE, clamp01
 
 BAR = 0.06            # icon row height, share of the screen height (the icons float, no background)
 MASKS = ["dog", "cat", "lion", "firefighter", "police", "builder", "crown"]
@@ -159,6 +159,10 @@ class App:
         self.globe_icon = flags.globe(s)
         self.globe_hold_start = None
         self.picker_open_at = None       # the language picker has been open since this time
+        self.remove_ask = None           # (picture, time) while asking "Remove this picture?"
+        self.notice = None               # (text, time): a short message for grown-ups
+        self.font_notice = pygame.font.Font(FONT, max(14, int(self.H * 0.03)))
+        self.font_notice_small = pygame.font.Font(FONT, max(11, int(self.H * 0.018)))
         self.picker_sel = 0
         self.tile = int(self.bar_h * 0.80)
         gap = int(self.tile * 0.22)
@@ -226,6 +230,7 @@ class App:
         self.draw_door(now)
         self.draw_volume(now)
         self.draw_picker(now)
+        self.draw_remove(now)
 
     @staticmethod
     def shadow_of(icon):
@@ -329,6 +334,57 @@ class App:
                     return
             self.close_picker()                         # click outside: close
 
+    # ---------- removing a picture (Ctrl+Shift+Delete, then Enter) ----------
+
+    def ask_remove(self, now):
+        get = getattr(self.mode, "current_picture", None)
+        picture = get() if get else None
+        if picture is not None:
+            self.remove_ask = (picture, now)
+            self.notice = None
+
+    def confirm_remove(self, now):
+        picture, _ = self.remove_ask
+        self.remove_ask = None
+        if remove.remove_picture(picture, self.pictures_root) is None:
+            self.notice = (self.L.admin["remove_failed"], now)
+            return
+        self.pictures = [p for p in self.pictures if p is not picture]
+        for pics in self.colours.values():
+            if picture in pics:
+                pics.remove(picture)
+        for md in self.modes:
+            if hasattr(md, "forget"):
+                md.forget()
+        self.notice = (self.L.admin["removed"] + ":  " + picture.image.name, now)
+
+    def draw_remove(self, now):
+        if self.remove_ask and now - self.remove_ask[1] > 15:      # nobody answered
+            self.remove_ask = None
+        if self.notice and now - self.notice[1] > 4:
+            self.notice = None
+        if self.remove_ask:
+            lines = [(self.font_notice, self.L.admin["remove_ask"]),
+                     (self.font_notice_small, self.remove_ask[0].image.name)]
+            color = (190, 40, 40)
+        elif self.notice:
+            lines = [(self.font_notice, self.notice[0])]
+            color = INK
+        else:
+            return
+        surfs = [f.render(t, True, color if i == 0 else INK) for i, (f, t) in enumerate(lines)]
+        pad = int(self.H * 0.02)
+        w = max(s.get_width() for s in surfs) + 2 * pad
+        h = sum(s.get_height() for s in surfs) + 2 * pad
+        box = pygame.Rect(0, 0, w, h)
+        box.midtop = (self.W // 2, int(self.H * 0.05))
+        pygame.draw.rect(self.screen, WHITE, box, border_radius=pad)
+        pygame.draw.rect(self.screen, color, box, width=3, border_radius=pad)
+        y = box.top + pad
+        for s in surfs:
+            self.screen.blit(s, s.get_rect(midtop=(box.centerx, y)))
+            y += s.get_height()
+
     def draw_door(self, now):
         r = self.door_rect
         door = r.inflate(-r.w * 0.42, -r.h * 0.16)
@@ -385,6 +441,7 @@ class App:
     def animating(self, now):
         return (self.mode.animating(now) or self.door_hold_start is not None
                 or self.globe_hold_start is not None or self.picker_open_at is not None
+                or self.remove_ask is not None or self.notice is not None
                 or now - self.vol_shown_at < 2.0 or now - self.switched_at < 0.5)
 
     # ---------- events ----------
@@ -411,6 +468,17 @@ class App:
             if self.picker_open_at is not None:
                 self.picker_handle(ev, now)
                 return False
+            if self.remove_ask is not None:
+                # Enter removes the picture; any other key (Esc, or a child's key press) cancels.
+                if ev.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                    self.confirm_remove(now)
+                else:
+                    self.remove_ask = None
+                return False
+            mods = ev.mod
+            if ev.key == pygame.K_DELETE and mods & pygame.KMOD_CTRL and mods & pygame.KMOD_SHIFT:
+                self.ask_remove(now)
+                return False
             if ev.scancode >= 200:       # helps find the codes of new special keys (app.log)
                 print("Unknown special key, scancode", ev.scancode, file=sys.stderr)
             if ev.key == pygame.K_RIGHT:
@@ -419,6 +487,10 @@ class App:
             if ev.key == pygame.K_LEFT:
                 self.select(self.current - 1, now)
                 return False
+        if self.remove_ask is not None and ev.type in (pygame.MOUSEBUTTONDOWN, pygame.TEXTINPUT):
+            if ev.type == pygame.MOUSEBUTTONDOWN:
+                self.remove_ask = None
+            return False
         if self.picker_open_at is not None and ev.type in (pygame.MOUSEBUTTONDOWN, pygame.TEXTINPUT):
             if ev.type == pygame.MOUSEBUTTONDOWN:
                 self.picker_handle(ev, now)

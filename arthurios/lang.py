@@ -26,6 +26,8 @@ class Language:
     says: dict = None
     # Colour names. Swedish has two forms: (for "en" words, for "ett" words).
     colours: dict = None
+    # Texts for grown-ups, shown but never said (e.g. when removing a picture).
+    admin: dict = None
 
     def say(self, key: str) -> str:
         return (self.says or {}).get(key, "")
@@ -100,6 +102,8 @@ SV = Language(
            "bubbles": "Bubblor!", "police": "Polis!", "snow": "Snö!", "leaves": "Löv!",
            "peekaboo": "Tittut!", "paint": "Måla!", "xylophone": "Xylofon!", "colours": "Färger!"},
     says={"peekaboo_hidden": "Var är du?", "peekaboo_found": "Tittut!"},
+    admin={"remove_ask": "Ta bort bilden?  Enter = ja,  Esc = nej",
+           "removed": "Borttagen (sparad i arkivet)", "remove_failed": "Kunde inte ta bort bilden"},
     colours={"red": ("röd", "rött"), "yellow": ("gul", "gult"), "blue": ("blå", "blått"),
              "green": ("grön", "grönt")},
 )
@@ -121,6 +125,8 @@ FI = Language(
            "bubbles": "Kuplat!", "police": "Poliisi!", "snow": "Lumi!", "leaves": "Lehdet!",
            "peekaboo": "Kukkuu!", "paint": "Maalaa!", "xylophone": "Ksylofoni!", "colours": "Värit!"},
     says={"peekaboo_hidden": "Missä sinä olet?", "peekaboo_found": "Kukkuu!"},
+    admin={"remove_ask": "Poistetaanko kuva?  Enter = kyllä,  Esc = ei",
+           "removed": "Poistettu (tallessa arkistossa)", "remove_failed": "Kuvaa ei voitu poistaa"},
     colours={"red": "punainen", "yellow": "keltainen", "blue": "sininen", "green": "vihreä"},
 )
 
@@ -142,6 +148,8 @@ EN = Language(
            "bubbles": "Bubbles!", "police": "Police!", "snow": "Snow!", "leaves": "Leaves!",
            "peekaboo": "Peekaboo!", "paint": "Painting!", "xylophone": "Xylophone!", "colours": "Colours!"},
     says={"peekaboo_hidden": "Where are you?", "peekaboo_found": "Peekaboo!"},
+    admin={"remove_ask": "Remove this picture?  Enter = yes,  Esc = no",
+           "removed": "Removed (kept in the archive)", "remove_failed": "Could not remove the picture"},
     colours={"red": "red", "yellow": "yellow", "blue": "blue", "green": "green"},
 )
 

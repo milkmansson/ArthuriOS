@@ -78,6 +78,21 @@ class LetterGame(Mode):
     def enter(self, now):
         self.reset()
 
+    def current_picture(self):
+        """The picture on screen right now, if any (for removing it)."""
+        if self.state == "item" and self.item:
+            return self.item.picture
+        if self.state == "count" and self.count_picture:
+            return self.count_picture
+        return None
+
+    def forget(self):
+        """A picture was removed: rebuild the lists, but keep the place when stepping through."""
+        pos = self.browse_pos
+        self.number_pictures = content.for_numbers(self.shell.pictures)
+        self.set_lang()
+        self.browse_pos = pos - 1 if pos >= 0 else -1
+
     # ---------- choosing a letter and a thing ----------
 
     def next_item(self, letter):

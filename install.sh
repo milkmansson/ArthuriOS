@@ -36,6 +36,12 @@ install -d -o "$OWNER" -g "$OWNER" -m 755 /srv/arthurios /srv/arthurios/pictures
 if [ "${1:-}" = "--pictures" ] || [ "${1:-}" = "--bilder" ] || [ -z "$(find /srv/arthurios/pictures -type f -not -path '*/.*' -print -quit)" ]; then
     sudo -u "$OWNER" rsync -a --ignore-existing "$REPO/content/pictures/" /srv/arthurios/pictures/
 fi
+# The child's account may move pictures to the archive (Ctrl+Shift+Delete in the app), so the
+# picture folders belong to the child's group too; new files there get that group as well.
+install -d -o "$OWNER" -g "$CHILD" -m 2775 /srv/arthurios/archive /srv/arthurios/archive/removed
+chgrp -R "$CHILD" /srv/arthurios/pictures /srv/arthurios/archive/removed
+chmod -R g+w /srv/arthurios/pictures /srv/arthurios/archive/removed
+find /srv/arthurios/pictures /srv/arthurios/archive/removed -type d -exec chmod g+s {} +
 # The colours game's picture list (added in a later version, so copied if it's missing)
 [ -f /srv/arthurios/pictures/colours.tsv ] || sudo -u "$OWNER" cp "$REPO/content/pictures/colours.tsv" /srv/arthurios/pictures/
 cp "$REPO/content/CREDITS.md" /srv/arthurios/pictures/.CREDITS.md 2>/dev/null || true

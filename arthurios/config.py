@@ -11,6 +11,9 @@ def _path(var: str, default: str) -> Path:
 # The pictures (base pictures + the family's own). Readable by the child, writable by the parent.
 PICTURES = _path("ARTHURIOS_PICTURES", "/srv/arthurios/pictures")
 
+# Where removed pictures go (Ctrl+Shift+Delete in the app), so nothing is lost by mistake.
+ARCHIVE = _path("ARTHURIOS_ARCHIVE", "/srv/arthurios/archive")
+
 # Saved speech files, so text-to-speech only has to run once per phrase.
 TTS_CACHE = _path("ARTHURIOS_SPEECH_CACHE", "/var/cache/arthurios/speech")
 
