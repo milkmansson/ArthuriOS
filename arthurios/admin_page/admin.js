@@ -240,6 +240,8 @@ function drawTree() {
         <div class="actions">
           <label class="btn small">+ Add more photos of this <input type="file" accept="image/*" multiple hidden data-upload="${esc(key)}"></label>
           <button class="btn small" data-editword="${esc(w.id)}">Edit names</button>
+          ${!w.pictures.length && !w.also_from.length ? `<button class="btn small" data-removeword="${esc(key)}"
+            title="It has no pictures: remove the word (and its names) altogether">Remove this empty word</button>` : ""}
           <button class="btn small" data-record="${esc(key)}" title="Record your own voice saying it (opens a secure page)">🎙 Record</button>
         </div>
       </details>`;
@@ -249,7 +251,8 @@ function drawTree() {
         ${c.private ? '<span class="count">(gitignored)</span>' : ""}</summary>
       ${words}
       <div class="actions"><label class="btn small">+ Add new photos to ${esc(c.name)}
-        <input type="file" accept="image/*" multiple hidden data-uploadnew="${esc(c.name)}"></label></div>
+        <input type="file" accept="image/*" multiple hidden data-uploadnew="${esc(c.name)}"></label>
+        ${!c.words.length ? `<button class="btn small" data-removecat="${esc(c.name)}">Remove this empty category</button>` : ""}</div>
     </details>`;
   }).join("");
   $("#picfound").textContent = !q ? "" : found ? `${found} word${found === 1 ? "" : "s"} found` : "Nothing found";
@@ -275,6 +278,18 @@ $("#tree").addEventListener("toggle", e => {
 
 $("#tree").addEventListener("click", async e => {
   const t = e.target;
+  if (t.dataset.removeword || t.dataset.removecat) {
+    const word = t.dataset.removeword, cat = t.dataset.removecat;
+    const what = word ? `the word "${word.split("/")[1]}" (it has no pictures)` : `the category "${cat}" (it has no words)`;
+    if (!confirm(`Remove ${what}?`)) return;
+    try {
+      await api(word ? "/api/word/remove" : "/api/category/remove", word ? { word } : { name: cat });
+      openNodes.delete(word || cat);
+      toast("Removed");
+      load();
+    } catch (err) { fail(err); }
+    return;
+  }
   if (t.dataset.say) { e.preventDefault(); return play(t.dataset.say, t.dataset.text); }
   const card = t.closest(".pic");
   if (t.tagName === "IMG" && card) {          // tap = show it on the laptop, as the child would see it

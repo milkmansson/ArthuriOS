@@ -738,6 +738,53 @@ class Admin:
             (self.root / cat).mkdir(exist_ok=True)
             self.touch()
 
+    def _archive_away(self, folder: Path, what: str):
+        """An emptied word or category folder goes: removed, or (if something is left in it, like
+        a recording) moved to the archive. Logged in removed.log like a removed picture."""
+        archive = config.ARCHIVE / "removed"
+        rel = folder.relative_to(self.root)
+        if any(folder.iterdir()):
+            dest = archive / rel
+            if dest.exists():
+                dest = dest.with_name(f"{dest.name} {time.strftime('%Y%m%d-%H%M%S')}")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(folder), str(dest))
+        else:
+            folder.rmdir()
+        archive.mkdir(parents=True, exist_ok=True)
+        with open(archive / "removed.log", "a", encoding="utf-8") as f:
+            f.write(f"{time.strftime('%Y-%m-%d %H:%M')}\t{rel}/ ({what})\n")
+
+    def remove_word(self, word: str):
+        """Removes a word that has no pictures left: its folder and its row in words.csv."""
+        with self.lock:
+            folder = self._folder(word)
+            if content.images_in(folder):
+                raise ValueError("it still has pictures")
+            wid = folder.name
+            pics = content.read_picture_settings(self.root)
+            users = [rel for rel, v in pics.items() if wid in content.also_ids(v.get("also", ""))]
+            if users:
+                raise ValueError(f"{len(users)} photo(s) filed under other words also show it "
+                                 "(Also shows): take it off them first")
+            self._archive_away(folder, "empty word")
+            if not any(w == wid for _, w, _ in content.word_folders(self.root)):
+                langs, words = content.read_words(self.root)
+                if words.pop(wid, None) is not None:
+                    content.write_words(self.root, langs, words)
+            self.touch()
+
+    def remove_category(self, name: str):
+        """Removes a category that has no words left."""
+        with self.lock:
+            folder = self.picture_path(name)
+            if not folder.is_dir() or folder.parent != self.root.resolve() or folder.name.startswith("."):
+                raise ValueError("no such category")
+            if any(not p.name.startswith(".") for p in folder.iterdir()):
+                raise ValueError("it still has words or pictures in it")
+            self._archive_away(folder, "empty category")
+            self.touch()
+
     def next_name(self, folder: Path) -> Path:
         """The number after the highest in the folder. Gaps (moved or removed pictures) are not
         filled, so a file name never comes to mean a different picture while the page is open."""
@@ -1069,6 +1116,12 @@ class Handler(BaseHTTPRequestHandler):
                                                    d.get("names") or {}, str(d.get("word", ""))))
             if path == "/api/category":
                 a.save_category(d.get("name", ""))
+                return self.send(200, {"ok": True})
+            if path == "/api/word/remove":
+                a.remove_word(str(d.get("word", "")))
+                return self.send(200, {"ok": True})
+            if path == "/api/category/remove":
+                a.remove_category(str(d.get("name", "")))
                 return self.send(200, {"ok": True})
             if path == "/api/remove":
                 a.check(d["path"], d.get("v"))

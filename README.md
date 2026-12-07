@@ -380,6 +380,11 @@ dot by a word switches all its pictures, and **Only switched-off pictures** list
 The app and the page share one setting (the `hidden` column in `pictures.csv`, `yes`), so it
 doesn't matter where you switch a picture off.
 
+A word with no pictures left gets a **Remove this empty word** button (it also goes from
+`words.csv`; not while another photo still "also shows" it), and a category with no words left
+gets **Remove this empty category**. Anything still in the folder, such as a recording, is moved
+to the archive like a removed picture.
+
 **Removing** is for good: **Remove** on the grown-ups' page. Even then nothing is really
 deleted: the picture and its source details are moved to `/srv/arthurios/archive/removed/`
 (same folder layout), and `removed.log` there lists what was removed and when. To bring one back,
