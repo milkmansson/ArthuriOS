@@ -10,6 +10,7 @@ on Linux, free, on laptops too old for Windows 11 or the latest macOS (see [Why 
 
 It speaks **Swedish**, **Finnish**, **British English** and **German**. Adding another
 language is one data file and a voice (see [Adding a language](#adding-a-language)).
+Questions, ideas and bugs: [Issues](https://github.com/milkmansson/ArthuriOS/issues).
 
 ![The same picture in the four languages: G for grävmaskin, K for kaivinkone, D for digger, B for Bagger](docs/languages-digger.png)
 
@@ -511,6 +512,12 @@ The layout can be checked without a screen or camera:
 
     SDL_VIDEODRIVER=offscreen ARTHURIOS_PICTURES=content/pictures ARTHURIOS_SPEECH_CACHE=/tmp/speech \
       /opt/arthurios/venv/bin/python tools/screenshots.py /tmp/screens sv:B fi:P en:C sv:3 mask:dog
+
+## Questions, ideas and bugs
+
+Found a bug, a picture that shows the wrong thing, or have an idea for a game? Please open an
+issue: [github.com/milkmansson/ArthuriOS/issues](https://github.com/milkmansson/ArthuriOS/issues).
+Never attach screenshots or recordings that show a child.
 
 ## Credits and license
 
