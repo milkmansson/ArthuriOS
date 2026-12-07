@@ -251,7 +251,8 @@ What you need before you start:
 - A way to start the laptop from the USB stick: usually a key pressed right after switching
   on (often F12, F2, Esc or a small button beside the power button; the guide and the
   laptop's manual say which). Secure Boot can stay on.
-- At least 4 GB of RAM and 25 GB of disk is comfortable (see Requirements below).
+- Enough for Ubuntu itself: its guide asks for about 4 GB of RAM and 25 GB of disk. ArthuriOS
+  needs only about 1 GB more (see Requirements below).
 
 During the installation, create **your own account** (the grown-up's, with a password and
 admin rights). The child's account comes later, in [Installing](#installing).
