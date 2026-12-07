@@ -329,6 +329,7 @@ def all_phrases(pictures, colours=None) -> list[tuple[str, str]]:
         out += [(code, lang.letter_text(c)) for c in ALPHABET]
         out += [(code, lang.number_text(d)) for d in NUMBERS]
         out += [(code, lang.count_text(int(d))) for d in NUMBERS]
+        out += [(code, lang.count_text(int(n))) for n in lang.counting]
         out += [(code, t) for t in (lang.tiles or {}).values()]
         out += [(code, t) for t in (lang.says or {}).values()]
     for p in pictures:

@@ -341,6 +341,7 @@ BAR_COLORS = [(230, 60, 60), (245, 140, 40), (245, 210, 40), (110, 200, 70),
 class XylophoneGame(CameraMode):
     """Eight coloured bars hang along the top. Wave a hand at a bar and it plays."""
     key = "xylophone"
+    motion_fine = True
     COOLDOWN = 0.3
     REACH = 0.04         # every bar's zone reaches this far (of the screen) below the longest bar
     CELLS = 4            # a bar plays when this many cells of its zone moved (motion map 160x90)
@@ -368,7 +369,6 @@ class XylophoneGame(CameraMode):
         self.hit_at = [-10.0] * len(NOTES)
         self.hits = [0] * len(NOTES)
         self.notes = []
-        self.ripples = []    # (x, y, time): where movement was seen (the "show_motion" setting)
 
     def play(self, i, now, count=True):
         if now - self.hit_at[i] < self.COOLDOWN:
@@ -433,8 +433,6 @@ class XylophoneGame(CameraMode):
                     runs.append([i])
             for run in runs:
                 self.play(min(run, key=lambda i: (tops[i], -counts[i])), now)
-            if (getattr(self.shell, "settings", None) or {}).get("show_motion"):
-                self.add_ripples(motion, now)
             self.peak = [max(a, b) for a, b in zip(getattr(self, "peak", counts), counts)]
             if now - getattr(self, "logged", 0) > 3 and any(self.peak):
                 print("Xylophone:", self.peak, file=sys.stderr, flush=True)    # for tuning CELLS
@@ -460,8 +458,6 @@ class XylophoneGame(CameraMode):
                 c = (rr.centerx, rr.top + rr.h * 0.5)
                 screen.blit(sh, sh.get_rect(center=(c[0] + 2, c[1] + 2)))
                 screen.blit(num, num.get_rect(center=c))
-        if getattr(self, "ripples", None):
-            self.draw_motion(screen, now)
         alive = []
         for x, y, t0, colr in self.notes:
             t = now - t0
@@ -473,42 +469,11 @@ class XylophoneGame(CameraMode):
             screen.blit(s, s.get_rect(center=(x + math.sin(t * 5) * H * 0.02, y + t * H * 0.25)))
         self.notes = alive
 
-    # ---------- "show movement" (a setting on the page, for testing) ----------
-
-    def add_ripples(self, motion, now):
-        """A ripple at each patch of movement the camera saw."""
-        import cv2
-        import numpy as np
-        n, _, stats, centres = cv2.connectedComponentsWithStats(motion.astype(np.uint8), connectivity=8)
-        mh, mw = motion.shape
-        blobs = sorted(range(1, n), key=lambda k: -stats[k, cv2.CC_STAT_AREA])[:12]
-        for k in blobs:
-            if stats[k, cv2.CC_STAT_AREA] >= 2:
-                cx, cy = centres[k]
-                self.ripples.append(((cx + 0.5) / mw * self.shell.W, (cy + 0.5) / mh * self.shell.H, now))
-        self.ripples = self.ripples[-80:]
-
-    def draw_motion(self, screen, now):
-        W, H = self.shell.W, self.shell.H
-        bottom = (max(r.bottom for r in self.bars) / H + self.REACH) * H
-        for r in self.bars:                     # where each bar listens
-            pygame.draw.rect(screen, (255, 255, 255), (r.left, r.top, r.w, bottom - r.top), width=1)
-        alive = []
-        for x, y, t0 in self.ripples:
-            t = now - t0
-            if t > 0.6:
-                continue
-            alive.append((x, y, t0))
-            for k in (0, 0.2):                  # two rings, one after the other
-                tt = t - k
-                if tt > 0:
-                    a = int(255 * (1 - tt / 0.4)) if tt < 0.4 else 0
-                    if a > 0:
-                        rad = int(6 + tt * H * 0.12)
-                        ring = pygame.Surface((rad * 2 + 4, rad * 2 + 4), pygame.SRCALPHA)
-                        pygame.draw.circle(ring, (255, 255, 255, a), (rad + 2, rad + 2), rad, width=3)
-                        screen.blit(ring, (x - rad - 2, y - rad - 2))
-        self.ripples = alive
+    def debug_zones(self, screen):
+        """For "show movement" (a setting): where each bar listens."""
+        bottom = (max(r.bottom for r in self.bars) / self.shell.H + self.REACH) * self.shell.H
+        for r in self.bars:
+            pygame.draw.rect(screen, (255, 255, 255), (r.left, r.top, r.w, bottom - r.top), width=2)
 
     def icon(self, size):
         s = pygame.Surface((size, size), pygame.SRCALPHA)

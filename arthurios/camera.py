@@ -30,7 +30,7 @@ class Camera:
         self.frame = None        # numpy RGB, mirrored
         self.faces = []          # per face: (points [(x, y) 0..1], how open the jaw is 0..1)
         self.motion = None       # numpy bool, 90x160: where something moves
-        self.motion_acc = None   # ... in any frame since take_motion() was last called
+        self.motion_acc = {}     # name -> (fine?, where something moved since take_motion(name))
         self.frame_id = 0
         self.shapes = []         # per face: {"blink": 0..1 (both eyes closed/covered)}
         self.levels = None       # (lo, hi) per colour channel, smoothly updated
@@ -56,14 +56,16 @@ class Camera:
             self.frame = None
             self.faces = []
             self.motion = None
-            self.motion_acc = None
+            self.motion_acc = {}
 
-    def take_motion(self):
-        """Where something moved in any camera frame since the last call (or None): no frame is
-        missed when the screen is drawn more slowly than the camera delivers."""
+    def take_motion(self, name="game", fine=True):
+        """Where something moved in any camera frame since the last call with this name (or None):
+        no frame is missed when the screen is drawn more slowly than the camera delivers.
+        fine: the more sensitive map (MOTION_FINE) instead of the one the older games use."""
         with self.lock:
-            m, self.motion_acc = self.motion_acc, None
-        return m
+            is_fine, m = self.motion_acc.get(name, (fine, None))
+            self.motion_acc[name] = (fine, None)
+        return m if is_fine == fine else None
 
     def latest(self):
         with self.lock:
@@ -168,7 +170,9 @@ class Camera:
                 with self.lock:
                     self.frame, self.faces, self.motion, self.shapes = rgb, faces, motion, shapes
                     if fine is not None:
-                        self.motion_acc = fine if self.motion_acc is None else self.motion_acc | fine
+                        for name, (is_fine, acc) in list(self.motion_acc.items()):
+                            m = fine if is_fine else motion
+                            self.motion_acc[name] = (is_fine, m if acc is None else acc | m)
                     self.frame_id += 1
         except Exception as e:     # the camera must never crash the whole app
             print("Camera error:", e, file=sys.stderr)

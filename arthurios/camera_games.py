@@ -64,8 +64,52 @@ class Bubble:
         screen.blit(ring, ring.get_rect(center=(int(self.pos.x), int(self.pos.y))))
 
 
+class MotionView:
+    """The "show movement" setting (for grown-ups testing a game): rings where the camera sees
+    movement (the same movement the game reacts to), dots on the faces it finds, and the game's
+    own areas (debug_zones)."""
+
+    def __init__(self, shell):
+        self.shell = shell
+        self.ripples = []         # (x, y, time)
+
+    def draw(self, screen, mode, now):
+        import cv2
+        import numpy as np
+        W, H = self.shell.W, self.shell.H
+        motion = self.shell.camera.take_motion("show", fine=mode.motion_fine)
+        if motion is not None and motion.mean() < 0.5:
+            n, _, stats, centres = cv2.connectedComponentsWithStats(motion.astype(np.uint8), connectivity=8)
+            mh, mw = motion.shape
+            for k in sorted(range(1, n), key=lambda k: -stats[k, cv2.CC_STAT_AREA])[:12]:
+                if stats[k, cv2.CC_STAT_AREA] >= 2:
+                    cx, cy = centres[k]
+                    self.ripples.append(((cx + 0.5) / mw * W, (cy + 0.5) / mh * H, now))
+            self.ripples = self.ripples[-80:]
+        alive = []
+        for x, y, t0 in self.ripples:
+            t = now - t0
+            if t > 0.6:
+                continue
+            alive.append((x, y, t0))
+            for k in (0, 0.2):                  # two rings, one after the other
+                tt = t - k
+                if 0 < tt < 0.4:
+                    rad = int(6 + tt * H * 0.12)
+                    ring = pygame.Surface((rad * 2 + 4, rad * 2 + 4), pygame.SRCALPHA)
+                    pygame.draw.circle(ring, (255, 255, 255, int(255 * (1 - tt / 0.4))), (rad + 2, rad + 2), rad, width=3)
+                    screen.blit(ring, (x - rad - 2, y - rad - 2))
+        self.ripples = alive
+        if mode.wants_faces:
+            for pts, _ in self.shell.camera.latest()[2]:
+                for x, y in pts[::12]:
+                    pygame.draw.circle(screen, (90, 255, 140), (x * W, y * H), 3)
+        mode.debug_zones(screen)
+
+
 class CameraMode(Mode):
     uses_camera = True
+    motion_fine = False      # which motion map the game uses (see camera.take_motion)
 
     def __init__(self, shell):
         self.shell = shell
@@ -153,6 +197,9 @@ class CameraMode(Mode):
 
     def animating(self, now):
         return True
+
+    def debug_zones(self, screen):
+        """For "show movement": draw where the game listens (if that's somewhere particular)."""
 
 
 MOUTH_OPEN = 0.35      # a jaw this open counts as an open mouth (0..1)

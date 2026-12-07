@@ -16,7 +16,8 @@ import pygame
 
 from . import admin, brightness, config, content, flags, game_lines, screenshots, settings, tts, volume
 from .camera import Camera
-from .camera_games import BubbleGame, FallingGame, MaskGame
+from .camera_games import BubbleGame, FallingGame, MaskGame, MotionView
+from .moles import MoleGame
 from .more_games import PaintGame, PeekabooGame, XylophoneGame
 from .lang import LANGS, apply_voices
 from .colour_game import ColourGame
@@ -154,9 +155,10 @@ class App:
         self.L = LANGS[self.lang]
 
         everything = ([LetterGame(self), ColourGame(self)] + [MaskGame(self, m) for m in MASKS]
-                      + [PeekabooGame(self), BubbleGame(self), PaintGame(self), XylophoneGame(self),
+                      + [PeekabooGame(self), BubbleGame(self), PaintGame(self), XylophoneGame(self), MoleGame(self),
                          FallingGame(self, "snow"), FallingGame(self, "leaves")])
         self.everything = everything
+        self.motion_view = MotionView(self)
         by_key = {md.key: md for md in everything}
         self.modes = [by_key[k] for k in self.settings["games"] if k in by_key]   # chosen on the page
         self.current = 0
@@ -241,6 +243,8 @@ class App:
         if bg is not None:
             self.screen.fill(bg)
         self.mode.draw(self.screen, now)
+        if self.mode.uses_camera and self.settings.get("show_motion") and self.camera.running:
+            self.motion_view.draw(self.screen, self.mode, now)
         self.draw_bar(now)
         self.draw_globe(now)
         self.draw_door(now)

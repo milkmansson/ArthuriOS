@@ -24,6 +24,8 @@
   },
   "numbers": {"1": "Eins", "2": "Zwei", "3": "Drei", "4": "Vier", "5": "Fünf",
               "6": "Sechs", "7": "Sieben", "8": "Acht", "9": "Neun"},
+  "counting": {"10": "Zehn", "11": "Elf", "12": "Zwölf", "13": "Dreizehn", "14": "Vierzehn", "15": "Fünfzehn",
+               "16": "Sechzehn", "17": "Siebzehn", "18": "Achtzehn", "19": "Neunzehn", "20": "Zwanzig"},
 
   "colours": {
     "red": {"": "rot", "der": "roter", "die": "rote", "das": "rotes"},
@@ -39,8 +41,8 @@
   "tiles": {"abc": "Buchstaben!", "dog": "Hund!", "cat": "Katze!", "lion": "Löwe!",
             "firefighter": "Feuerwehrmann!", "builder": "Bauarbeiter!", "crown": "Krone!",
             "bubbles": "Seifenblasen!", "police": "Polizei!", "snow": "Schnee!", "leaves": "Blätter!",
-            "peekaboo": "Kuckuck!", "paint": "Malen!", "xylophone": "Xylofon!", "colours": "Farben!"},
-  "says": {"peekaboo_hidden": "Wo bist du?", "peekaboo_found": "Kuckuck!"},
+            "peekaboo": "Kuckuck!", "paint": "Malen!", "xylophone": "Xylofon!", "colours": "Farben!", "moles": "Maulwürfe!"},
+  "says": {"peekaboo_hidden": "Wo bist du?", "peekaboo_found": "Kuckuck!", "moles_done": "Du hast sie alle!"},
   "admin": {"hidden": "Ausgeblendet  (Strg+Umschalt+Entf zeigt es wieder)",
             "not_loaded": "Das Bild ist neu: gleich noch einmal versuchen",
             "no_name": "Das Wort hat keinen Namen in dieser Sprache", "screenshot": "Bildschirmfoto gespeichert",

@@ -411,6 +411,7 @@ class Admin:
                       for g in settings.GAMES],
             "max_volume": st["max_volume"],
             "show_motion": st["show_motion"],
+            "moles": st["moles"],
             "voices": self.voice_state(),
             "game_lines": self.game_lines_state(),
             "lang_info": {c: {"help": L.word_help, "example": L.example} for c, L in LANGS.items()},

@@ -51,6 +51,7 @@ class Language:
         self.phrase_template = data["phrase"]
         self.letters = data["letters"]                 # letter -> how the voice says it
         self.numbers = data["numbers"]                 # digit -> number word
+        self.counting = data.get("counting", {})       # "10".."20" -> number word, for counting up
         self.slow = data.get("slow", {})               # texts to say at another speed
         self.colours = data["colours"]                 # colour -> {article: form, "": plain}
         self.colour_template = data.get("colour_phrase", "{colour} {word}!")
@@ -123,7 +124,8 @@ class Language:
         return self._end(self.numbers[digit], "!")
 
     def count_text(self, n: int) -> str:
-        return self._end(self.numbers[str(n)], ".")
+        word = self.numbers.get(str(n)) or self.counting.get(str(n))
+        return self._end(word, ".") if word else str(n)
 
 
 def load_languages(folder: Path = LANG_DIR) -> dict:

@@ -75,6 +75,15 @@ def tada(rate, volume=0.4):
     return out / np.abs(out).max() * volume
 
 
+def boing(rate, volume=0.5):
+    """A cartoon "boing": a springy tone that wobbles up and dies away."""
+    t = np.arange(int(rate * 0.55)) / rate
+    f = 220 + 380 * (1 - np.exp(-t * 9)) + 40 * np.sin(2 * np.pi * 14 * t) * np.exp(-t * 3)
+    x = np.sin(2 * np.pi * np.cumsum(f) / rate) * np.exp(-t * 6)
+    x += 0.3 * np.sin(4 * np.pi * np.cumsum(f) / rate) * np.exp(-t * 10)
+    return _fade(x / np.abs(x).max() * volume, rate, 0.003, 0.05)
+
+
 def to_int16(x, channels):
     data = (np.clip(x, -1, 1) * 32767).astype(np.int16)
     if channels == 2:

@@ -175,6 +175,11 @@
         record your own (🎙, e.g. "Where is Arthuri?" in your own voice) or upload a sound file.
         Without texts of your own, the standard one (in grey) is used.
       </div>
+      <fieldset><legend>Moles <span class="savedmark" id="saved-moles"></span></legend>
+        <label>Moles up at the same time <select id="molesatonce"></select></label>
+        <label style="margin-left:1rem">Bonk this many to win <select id="molesgoal"></select></label>
+        <p class="muted small">The voice counts each one; at the end there's a little party, and it starts again.</p>
+      </fieldset>
       <div id="gamelines"></div>
     </section>
 
@@ -186,8 +191,9 @@
         <span id="maxvoltxt"></span>
       </fieldset>
       <fieldset><legend>For testing <span class="savedmark" id="saved-show_motion"></span></legend>
-        <label class="check"><input type="checkbox" id="showmotion"> Show movement in the xylophone
-          <span class="muted small">(rings where the camera sees movement, and the area each bar listens to)</span></label>
+        <label class="check"><input type="checkbox" id="showmotion"> Show movement in the camera games
+          <span class="muted small">(rings where the camera sees movement, green dots on the faces it finds, and
+          the areas a game listens to: the xylophone's bars, the moles' heads)</span></label>
       </fieldset>
       <fieldset><legend>Voices</legend>
         <p class="muted small">The voice and speed for each language (higher speed number = slower).

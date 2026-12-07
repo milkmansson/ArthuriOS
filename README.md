@@ -45,6 +45,7 @@ are chosen on the grown-ups' page (see [The grown-ups' page](#the-grown-ups-page
 | Peekaboo | "Where are you?" when the child hides (or covers their eyes), "Peekaboo!" when they come back. Counts the finds. |
 | Painting | Anything that moves leaves colour behind on the screen. |
 | Xylophone | Coloured bars over the camera picture; a hand moving over one plays its note. Counts the hits per bar. |
+| Moles | Moles dig holes all over the camera picture (never over a face), peek out, look around for the child and pop up; a wave over one bonks it, and the voice counts. At the goal (set on the Games tab, 3–20; how many come up at once, 1–6) there's a party and it starts again. |
 
 **Grown-up controls**
 
@@ -135,6 +136,14 @@ The alternatives, if the warning is a problem: install the laptop's certificate 
 as trusted (Settings → certificates; fiddly, and different on every phone), or give the laptop
 a real domain name and a Let's Encrypt certificate (needs a domain and some setup). Uploading a
 sound file works without HTTPS.
+
+### Testing the camera games
+
+Settings → **For testing** → **Show movement in the camera games** draws, over any camera game,
+rings where the camera sees movement (the same movement the game reacts to), green dots on the
+faces it finds, and the areas the game listens to (the xylophone's bars, the moles' heads, and
+the face areas moles stay away from). Handy for seeing why something did or didn't react.
+Switch it off again for the child.
 
 ### What the games say
 

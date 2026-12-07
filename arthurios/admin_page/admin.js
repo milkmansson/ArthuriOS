@@ -562,6 +562,11 @@ const GAME_NAMES = { peekaboo: "Peekaboo" };
 const openGameLangs = new Set();
 
 function drawGames() {
+  const mo = S.moles || { at_once: 3, goal: 10 };
+  const opts = (lo, hi, v) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + i)
+    .map(n => `<option ${n === v ? "selected" : ""}>${n}</option>`).join("");
+  $("#molesatonce").innerHTML = opts(1, 6, mo.at_once);
+  $("#molesgoal").innerHTML = opts(3, 20, mo.goal);
   const G = S.game_lines || {};
   const langs = [...S.languages].sort((a, b) => b.on - a.on);
   $("#gamelines").innerHTML = Object.entries(G).map(([game, g]) => `
@@ -759,6 +764,8 @@ $("#setlangs").addEventListener("change", e => {
 $("#setgames").addEventListener("change", () =>
   saveSetting("games", [...document.querySelectorAll("#setgames input:checked")].map(i => i.dataset.game)));
 $("#maxvol").addEventListener("change", e => saveSetting("max_volume", parseFloat(e.target.value)));
+for (const id of ["#molesatonce", "#molesgoal"]) $(id).addEventListener("change", () =>
+  saveSetting("moles", { at_once: +$("#molesatonce").value, goal: +$("#molesgoal").value }));
 $("#showmotion").addEventListener("change", e => saveSetting("show_motion", e.target.checked));
 
 // ---------- screenshots ----------

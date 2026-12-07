@@ -8,7 +8,8 @@
                                          language file's (speed: higher = slower, 0.6-2.5)
    "game_lines": {"peekaboo": {"sv": {"hidden": ["Var är Arthuri?"]}}}}
                                          what the games say, several versions (game_lines.py)
-   "show_motion": true}                  for testing: the xylophone shows where it sees movement
+   "show_motion": true,                  for testing: the camera games show where they see movement
+   "moles": {"at_once": 3, "goal": 10}}  moles up at the same time (1-6), and how many to bonk (3-20)
 
 Anything missing falls back to the defaults below.
 """
@@ -21,12 +22,13 @@ from . import config
 from .lang import LANGS
 
 GAMES = ["abc", "colours", "dog", "cat", "lion", "firefighter", "police", "builder", "crown",
-         "peekaboo", "bubbles", "paint", "xylophone", "snow", "leaves"]
+         "peekaboo", "bubbles", "paint", "xylophone", "moles", "snow", "leaves"]
 
 
 def defaults() -> dict:
     return {"languages": list(LANGS), "games": list(GAMES), "max_volume": config.VOLUME_MAX,
-            "voices": {}, "game_lines": {}, "show_motion": False}
+            "voices": {}, "game_lines": {}, "show_motion": False,
+            "moles": {"at_once": 3, "goal": 10}}
 
 
 VOICE_NAME = re.compile(r"^[a-z]{2,3}_[A-Z]{2}-[A-Za-z0-9_]+-(x_low|low|medium|high)$")
@@ -44,6 +46,12 @@ def clean(data: dict) -> dict:
     except (TypeError, ValueError):
         pass
     out["show_motion"] = data.get("show_motion") is True
+    moles = data.get("moles") if isinstance(data.get("moles"), dict) else {}
+    for key, lo, hi in (("at_once", 1, 6), ("goal", 3, 20)):
+        try:
+            out["moles"][key] = min(hi, max(lo, int(moles[key])))
+        except (KeyError, TypeError, ValueError):
+            pass
     from . import game_lines
     out["game_lines"] = game_lines.clean(data.get("game_lines"))
     voices = data.get("voices") if isinstance(data.get("voices"), dict) else {}
