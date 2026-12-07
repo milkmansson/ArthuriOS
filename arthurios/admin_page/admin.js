@@ -859,6 +859,8 @@ function drawSettings() {
   drawVoices();
   $("#maxvol").value = S.max_volume;
   $("#showmotion").checked = !!S.show_motion;
+  fillMinutes("#dimmin", [0, 5, 10, 15, 20, 30, 45, 60, 90, 120], S.dim_minutes);
+  fillMinutes("#quitmin", [0, 15, 30, 45, 60, 90, 120, 180, 240, 360, 480], S.quit_minutes);
   $("#maxvoltxt").textContent = Math.round(S.max_volume * 100) + " %";
 }
 // ---------- voices ----------
@@ -954,6 +956,15 @@ $("#setgames").addEventListener("change", () =>
   saveSetting("games", [...document.querySelectorAll("#setgames input:checked")].map(i => i.dataset.game)));
 $("#maxvol").addEventListener("change", e => saveSetting("max_volume", parseFloat(e.target.value)));
 $("#showmotion").addEventListener("change", e => saveSetting("show_motion", e.target.checked));
+$("#dimmin").addEventListener("change", e => saveSetting("dim_minutes", parseInt(e.target.value)));
+$("#quitmin").addEventListener("change", e => saveSetting("quit_minutes", parseInt(e.target.value)));
+
+function fillMinutes(sel, choices, value) {
+  if (!choices.includes(value)) choices = [...choices, value].sort((a, b) => a - b);
+  $(sel).innerHTML = choices.map(m => `<option value="${m}"${m === value ? " selected" : ""}>` +
+    (m === 0 ? "never" : m < 60 || m % 60 ? m + " minutes" : (m / 60) + (m === 60 ? " hour" : " hours")) +
+    "</option>").join("");
+}
 
 // ---------- screenshots ----------
 

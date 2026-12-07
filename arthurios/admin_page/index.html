@@ -195,6 +195,14 @@
         <input type="range" id="maxvol" min="0.2" max="1" step="0.05" style="width:16rem">
         <span id="maxvoltxt"></span>
       </fieldset>
+      <fieldset><legend>When nobody plays <span class="savedmark" id="saved-dim_minutes"></span>
+          <span class="savedmark" id="saved-quit_minutes"></span></legend>
+        <label>Screen goes dark after <select id="dimmin"></select></label><br>
+        <label>Logs out after <select id="quitmin"></select></label>
+        <p class="muted small">"Nobody plays" means no key, touch or click, and no movement in front of the
+          camera in a camera game. A touch or key wakes the screen (and does nothing else).
+          While the screen is dark the camera is off.</p>
+      </fieldset>
       <fieldset><legend>For testing <span class="savedmark" id="saved-show_motion"></span></legend>
         <label class="check"><input type="checkbox" id="showmotion"> Show movement in the camera games
           <span class="muted small">(rings where the camera sees movement, green dots on the faces it finds, and

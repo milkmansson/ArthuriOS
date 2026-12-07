@@ -189,6 +189,15 @@ class App:
         self.vol_shown_at = -10.0
         self.vol_state = None
         volume.clamp_to_max()
+        # Nobody playing (settings dim_minutes / quit_minutes): the screen fades to black, then
+        # the app logs out. Against burn-in, and so it isn't left on all day.
+        self.last_active = None          # the last key, touch, click (or movement in a camera game)
+        self.dim_start = None            # fading to black since this time
+        self.dark = False                # completely dark: camera off, backlight down
+        self.bright_before = None        # the backlight to go back to
+        self.woke_at = -10.0
+        self._idle_fid = -1
+        self._idle_checked = 0.0
 
     # ---------- languages and games ----------
 
@@ -275,6 +284,9 @@ class App:
     # ---------- drawing ----------
 
     def draw(self, now):
+        if self.dark:
+            self.screen.fill((0, 0, 0))
+            return
         bg = self.mode.background()
         if bg is not None:
             self.screen.fill(bg)
@@ -291,6 +303,10 @@ class App:
         self.draw_picker(now)
         self.draw_notices(now)
         self.draw_admin(now)
+        if self.dim_start is not None:
+            shade = pygame.Surface(self.screen.get_size())
+            shade.set_alpha(int(255 * clamp01((now - self.dim_start) / self.FADE)))
+            self.screen.blit(shade, (0, 0))
 
     @staticmethod
     def shadow_of(icon):
@@ -502,6 +518,69 @@ class App:
                 self.select(0, now)
         print(f"Reloaded after changes on the page: {len(self.pictures)} pictures", file=sys.stderr)
 
+    # ---------- nobody playing: dark screen, then log out ----------
+
+    INPUT = (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN, pygame.MOUSEMOTION, pygame.MOUSEWHEEL,
+             pygame.FINGERDOWN, pygame.FINGERMOTION)
+    FADE = 4.0                           # seconds to fade to black
+    MOVING = 0.004                       # share of the camera's motion map that counts as playing
+
+    def active(self, now):
+        """Someone is playing: start counting again, and wake the screen if it is dimming."""
+        self.last_active = now
+        if self.dim_start is not None:
+            self.wake(now)
+            return True
+        return False
+
+    def wake(self, now):
+        was_dark = self.dark
+        self.dim_start = None
+        self.dark = False
+        self.woke_at = now
+        self.restore_brightness()
+        if was_dark and self.mode.uses_camera:
+            self.camera.start(faces=self.mode.wants_faces)
+            self._cam_id = -1
+        print("Awake again", file=sys.stderr)
+
+    def restore_brightness(self):
+        if self.bright_before is not None:
+            brightness.set_level(self.bright_before)
+            self.bright_before = None
+
+    def idle_tick(self, now) -> bool:
+        """Dims the screen, or says it is time to log out (True), when nobody has played for a while."""
+        if self.last_active is None:
+            self.last_active = now
+        # In the camera games, playing is moving: check the camera's movement once a second.
+        if not self.dark and self.mode.uses_camera and self.camera.running and now - self._idle_checked >= 1:
+            self._idle_checked = now
+            fid, _, _, motion = self.camera.latest()
+            if fid != self._idle_fid:
+                self._idle_fid = fid
+                if motion is not None and motion.mean() > self.MOVING:
+                    self.active(now)
+        idle = now - self.last_active
+        quit_after, dim_after = self.settings["quit_minutes"] * 60, self.settings["dim_minutes"] * 60
+        page = now - self.admin.last_used if self.admin.running else idle    # a grown-up on the page
+        if quit_after and min(idle, page) >= quit_after:
+            print(f"Nobody has played for {idle / 60:.0f} minutes: logging out", file=sys.stderr)
+            self.restore_brightness()
+            return True
+        if dim_after and idle >= dim_after and self.dim_start is None:
+            self.dim_start = now
+            print(f"Nobody has played for {idle / 60:.0f} minutes: screen dark", file=sys.stderr)
+        if self.dim_start is not None and not self.dark and now - self.dim_start >= self.FADE:
+            self.dark = True
+            self.bright_before = brightness.get()
+            if self.bright_before is not None:
+                brightness.set_level(0)
+            if self.camera.running:
+                self.camera.stop()
+                self._cam_id = -1
+        return False
+
     def take_screenshot(self, now):
         """Saves what is on the screen (called after drawing, before the notice shows)."""
         self.shot_wanted = False
@@ -510,6 +589,7 @@ class App:
             self.notice = (self.L.admin["screenshot"] + ":  " + f.name, now)
 
     def show_from_page(self, rel, word_id, now):
+        self.active(now)
         image = self.pictures_root / rel
         found = [p for p in self.pictures if p.image == image]
         picture = next((p for p in found if p.word_id == word_id), found[0] if found else None)
@@ -647,7 +727,7 @@ class App:
     def animating(self, now):
         return (self.mode.animating(now) or self.door_hold_start is not None
                 or self.globe_hold_start is not None or self.picker_open_at is not None
-                or self.notice is not None
+                or self.notice is not None or (self.dim_start is not None and not self.dark)
                 or now - self.vol_shown_at < 2.0 or now - self.switched_at < 0.5)
 
     # ---------- events ----------
@@ -659,6 +739,11 @@ class App:
             # so exit with another code and run-app.sh restarts the app.
             self.camera.stop()
             sys.exit(3)
+        if ev.type in self.INPUT:
+            if self.active(now):
+                return False             # the touch that wakes the screen does nothing else
+        elif ev.type in (pygame.TEXTINPUT, pygame.KEYUP, pygame.MOUSEBUTTONUP) and now - self.woke_at < 0.5:
+            return False
         if ev.type == pygame.KEYDOWN:
             if volume.handle_scancode(ev.scancode):
                 self.vol_state = volume.get()
@@ -745,8 +830,11 @@ def main():
                     return 0
             if app.door_done(now):
                 return 0
+            if app.idle_tick(now):
+                return 0                 # nobody played for a long time: log out
             app.admin_tick(now)
-            app.run_game("update", now, now)
+            if not app.dark:
+                app.run_game("update", now, now)
             app.draw(now)
             if app.shot_wanted:
                 app.take_screenshot(now)
@@ -754,6 +842,7 @@ def main():
             # Full speed only while something moves; otherwise go easy on the computer.
             clock.tick(30 if app.animating(now) else 8)
     finally:
+        app.restore_brightness()
         app.camera.stop()
         app.admin.stop()
 

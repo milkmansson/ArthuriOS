@@ -415,6 +415,8 @@ class Admin:
             "game_problems": [f"{where}: {what.strip().splitlines()[-1]}" for where, what in games.problems],
             "max_volume": st["max_volume"],
             "show_motion": st["show_motion"],
+            "dim_minutes": st["dim_minutes"],
+            "quit_minutes": st["quit_minutes"],
             "voices": self.voice_state(),
             "game_lines": self.game_lines_state(),
             "lang_info": {c: {"help": L.word_help, "example": L.example} for c, L in LANGS.items()},

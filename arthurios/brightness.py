@@ -45,6 +45,11 @@ def _set(frac):
         pass
 
 
+def set_level(frac):
+    """Sets the brightness (0.0-1.0; never below MIN)."""
+    _set(frac)
+
+
 def handle_scancode(sc):
     """Act on a brightness key. Returns True if it was one."""
     if sc not in SC_UP and sc not in SC_DOWN:
