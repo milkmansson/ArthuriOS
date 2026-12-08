@@ -394,8 +394,14 @@
         <p class="muted small" style="margin:.5rem 0 0">Speed: a higher number is slower. After a change, the laptop makes the
           speech again for that language in the background (a few minutes; words not made yet are silent until then).</p>
       </fieldset>
-      <fieldset><legend>For testing <span class="savedmark" id="saved-show_motion"></span></legend>
-        <label class="check"><input type="checkbox" id="showmotion"> Show movement in the camera games</label>
+      <fieldset><legend>For checking and testing</legend>
+        <label class="check"><input type="checkbox" id="browsehidden"> Up / Down also show switched-off pictures
+          <span class="savedmark" id="saved-browse_hidden"></span></label>
+        <p class="muted small" style="margin:.2rem 0 .6rem">The arrow keys on the laptop step through every picture in order,
+          with its file name at the top. With this on, switched-off ones come up too (marked "Hidden" in red), so you can
+          switch one on again with Ctrl+Shift+Delete; off, they're skipped (find them with <b>Switched off</b> on Pictures).</p>
+        <label class="check"><input type="checkbox" id="showmotion"> Show movement in the camera games
+          <span class="savedmark" id="saved-show_motion"></span></label>
         <p class="muted small" style="margin:.2rem 0 0">Rings where the camera sees movement, dots on the faces and hands it
           finds, and the areas a game listens to (the xylophone's bars, the moles' heads).</p>
       </fieldset>

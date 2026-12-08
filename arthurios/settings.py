@@ -9,6 +9,7 @@
    "game_lines": {"peekaboo": {"sv": {"hidden": ["Var är Arthuri?"]}}}}
                                          what the games say, several versions (game_lines.py)
    "show_motion": true,                  for testing: the camera games show where they see movement
+   "browse_hidden": true,                Up / Down in the app also step through switched-off pictures
    "options": {"moles": {"goal": 10}},   each game's own options (the Games tab)
    "dim_minutes": 10,                    nobody playing for this long: the screen goes dark (0 = never)
    "quit_minutes": 60}                   ... and after this long the app logs out (0 = never)
@@ -29,7 +30,7 @@ GAME_KEY = re.compile(r"^[a-z][a-z0-9_]{0,30}$")     # the games themselves: gam
 def defaults() -> dict:
     # games: None = all of them (games.chosen() works out the list)
     return {"languages": list(LANGS), "games": None, "max_volume": config.VOLUME_MAX,
-            "voices": {}, "game_lines": {}, "show_motion": False, "options": {},
+            "voices": {}, "game_lines": {}, "show_motion": False, "browse_hidden": True, "options": {},
             "dim_minutes": 10, "quit_minutes": 60}
 
 
@@ -49,6 +50,7 @@ def clean(data: dict) -> dict:
     except (TypeError, ValueError):
         pass
     out["show_motion"] = data.get("show_motion") is True
+    out["browse_hidden"] = data.get("browse_hidden", True) is not False
     for key, top in (("dim_minutes", 120), ("quit_minutes", 600)):
         try:
             out[key] = min(top, max(0, int(data.get(key, out[key]))))

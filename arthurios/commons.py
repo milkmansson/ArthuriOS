@@ -82,6 +82,18 @@ def details(title: str) -> dict:
     return r
 
 
+def license_url(name: str) -> str | None:
+    """Where a license's text is (for the CC licenses and CC0), e.g. "CC BY-SA 4.0"."""
+    n = name.strip()
+    if n.upper() in ("CC0", "CC0 1.0"):
+        return "https://creativecommons.org/publicdomain/zero/1.0/"
+    m = re.fullmatch(r"CC (BY(?:-SA)?) (\d\.\d)(?: (\w\w))?", n, re.I)
+    if not m:
+        return None
+    kind, ver, port = m.group(1).lower(), m.group(2), m.group(3)
+    return f"https://creativecommons.org/licenses/{kind}/{ver}/" + (f"{port.lower()}/" if port else "")
+
+
 def source_record(r: dict) -> dict:
     """What's kept in .sources/<n>.json (the same fields tools/commons.py has always written)."""
     return {k: r[k] for k in ("title", "page", "thumb", "license", "author")}

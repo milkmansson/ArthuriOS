@@ -22,6 +22,7 @@ import cv2
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from arthurios import content  # noqa: E402
+from arthurios.commons import license_url  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 DEST = REPO / "content" / "pictures"
@@ -29,17 +30,6 @@ CREDITS = REPO / "content" / "CREDITS-PICTURES.md"
 PRIVATE = {"family", "familj", "familjen", "perhe", "commercial", "paw-patrol"}
 PHOTO = {".jpg", ".jpeg", ".webp"}
 MAX_SIDE = 1280
-
-
-def license_url(name):
-    n = name.strip()
-    if n.upper() in ("CC0", "CC0 1.0"):
-        return "https://creativecommons.org/publicdomain/zero/1.0/"
-    m = re.fullmatch(r"CC (BY(?:-SA)?) (\d\.\d)(?: (\w\w))?", n, re.I)
-    if not m:
-        return None
-    kind, ver, port = m.group(1).lower(), m.group(2), m.group(3)
-    return f"https://creativecommons.org/licenses/{kind}/{ver}/" + (f"{port.lower()}/" if port else "")
 
 
 def shrink(src, dst):

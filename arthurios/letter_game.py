@@ -206,7 +206,7 @@ class LetterGame(Mode):
     def go_back(self, now):
         """Backspace: the picture before the one on screen (up to HISTORY back), straight away,
         e.g. to switch it off with Ctrl+Shift+Delete. Pictures moved, removed or switched off since
-        are skipped (Up / Down still show switched-off ones, marked, to switch them on again)."""
+        are skipped (Up / Down can still show switched-off ones, marked: the browse_hidden setting)."""
         if self.state != "idle" and now - self.t_letter < BROWSE_LOCK:
             return
         hidden = getattr(self.shell, "hidden", set())
@@ -244,7 +244,15 @@ class LetterGame(Mode):
                 if it.picture is shown:
                     self.browse_pos = i
                     break
-        self.browse_pos = (self.browse_pos + step) % len(self.browse_list)
+        # Switched-off pictures too (marked "Hidden", to switch them on again), unless the
+        # setting says not to.
+        hidden = set() if self.shell.settings.get("browse_hidden", True) else getattr(self.shell, "hidden", set())
+        for _ in range(len(self.browse_list)):
+            self.browse_pos = (self.browse_pos + step) % len(self.browse_list)
+            if self.browse_list[self.browse_pos].picture.image not in hidden:
+                break
+        else:
+            return                      # every picture is switched off
         item = self.browse_list[self.browse_pos]
         self.remember(item)
         self.show_now(item, self.browse_pos, now)

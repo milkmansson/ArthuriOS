@@ -116,7 +116,8 @@ On the page:
   **Tap a picture to open it**: big, with everything you can do to it in one panel. **▶ Show on
   the laptop** shows it exactly as the child would find it (the letter first, then the picture and
   its word, spoken); switch it off or on, give it a colour for the colours game, say what else it
-  shows, move it to another word, or remove it (moved to the archive, not deleted). Everything else
+  shows, move it to another word, or remove it (moved to the archive, not deleted). It also shows
+  the photo's credit: its Commons page, who took it and its license. Everything else
   for a word or a category is in its **⋯** menu. Add photos straight from the phone's camera or
   gallery (they are made smaller and turned the right way up). The bar at the top has the search,
   **All / Switched off / Removed**, **Import photos** and **+ New category**; what each mark means
@@ -391,7 +392,8 @@ elsewhere that also show it, with **Not for this word** to undo.
 (in the letter, number or colours game), press **Ctrl + Shift + Delete**. The picture stays where
 it is, marked "Hidden" in small red letters under the file name, so you can carry on with
 Up / Down, or press Ctrl + Shift + Delete again if it was a mistake. It won't come up again in
-the games. Up / Down still step through hidden pictures, so you can find one and show it again.
+the games. Up / Down still step through hidden pictures, so you can find one and show it again
+(untick **Up / Down also show switched-off pictures** in Settings to skip them there too).
 On the grown-ups' page it's the dot by each picture: a green dot means it comes up, tap it and it
 turns into a red ✕ (switched off, the picture looks faded), tap again to switch it back on. The
 dot by a word switches all its pictures, and **Switched off** at the top lists the ✕ ones.

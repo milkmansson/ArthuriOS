@@ -482,6 +482,7 @@ class Admin:
             "game_problems": [f"{where}: {what.strip().splitlines()[-1]}" for where, what in games.problems],
             "max_volume": st["max_volume"],
             "show_motion": st["show_motion"],
+            "browse_hidden": st["browse_hidden"],
             "can_translate": dictionary.available(),
             "dim_minutes": st["dim_minutes"],
             "quit_minutes": st["quit_minutes"],
@@ -923,6 +924,21 @@ class Admin:
 
     # ---- photos from Wikimedia Commons ----
 
+    def source(self, rel: str) -> dict:
+        """Who made a picture and its license, for the photo panel: from .sources/<n>.json, or the
+        OpenMoji license for a drawing; {} for your own photo."""
+        img = self.picture_path(rel)
+        meta = img.parent / ".sources" / (img.stem + ".json")
+        if meta.is_file():
+            m = json.loads(meta.read_text())
+            lic = m.get("license", "")
+            return {"title": m.get("title", "").removeprefix("File:"), "page": m.get("page", ""),
+                    "author": m.get("author", ""), "license": lic, "license_url": commons.license_url(lic) or ""}
+        if img.suffix.lower() == ".png":
+            return {"title": "OpenMoji", "page": "https://openmoji.org", "author": "OpenMoji",
+                    "license": "CC BY-SA 4.0", "license_url": commons.license_url("CC BY-SA 4.0")}
+        return {}
+
     def commons_have(self) -> dict:
         """Commons file name -> where that photo is here (pictures, and those waiting to be sorted)."""
         have = {}
@@ -1229,6 +1245,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/voice-sample":
                 f = self.admin.voice_sample(q.get("lang", ""), q.get("voice", ""), q.get("speed", 1))
                 return self.send(200, f.read_bytes(), "audio/wav")
+            if path == "/api/source":
+                return self.send(200, self.admin.source(q.get("p", "")))
             if path == "/api/commons/search":
                 return self.send(200, self.admin.commons_search(q.get("q", ""), q.get("quality", "1") == "1",
                                                                 int(q.get("offset", 0) or 0)))

@@ -501,12 +501,26 @@ function drawPhoto() {
         <div>${p.also.map(id => `<span class="chip">${esc(labels[id] || id)}<button data-pact="unalso" data-id="${esc(id)}" title="Not for this word">×</button></span>`).join(" ") || '<span class="small muted">Nothing else.</span>'}</div>
         <select class="pick" data-pact="also">${alsoOptions(p, where.w.id)}</select></div>
       <label class="field"><span>Move to another word</span><select class="pick" data-pact="move">${moveOptions(key)}</select></label>
-      <div class="field"><span>Source</span><span class="small muted">${p.source ? "Credited (it's in the repository's credits)" : "Your own photo: stays on the laptop"}</span></div>
+      <div class="field"><span>Credit</span><span class="small muted" id="photocredit">…</span></div>
       <div class="btnrow bottom">
         <button class="btn danger" data-pact="remove">🗑 Remove</button>
         <button class="btn" data-pact="close">Close</button>
       </div>
     </div></div>`;
+  drawCredit(rel);
+}
+
+// Who made the photo and its license, as the credits list on GitHub has it.
+async function drawCredit(rel) {
+  let html;
+  try {
+    const c = await api(`/api/source?p=${encodeURIComponent(rel)}`);
+    html = !c.license ? "Your own photo: it stays on the laptop (never copied to GitHub)."
+      : `<a href="${esc(c.page)}" target="_blank" rel="noopener noreferrer">${esc(c.title)}</a><br>
+         by ${esc(c.author || "unknown")}, ${c.license_url
+           ? `<a href="${esc(c.license_url)}" target="_blank" rel="noopener noreferrer">${esc(c.license)}</a>` : esc(c.license)}`;
+  } catch { html = "(couldn't read the source details)"; }
+  if (photoOpen === rel && $("#photocredit")) $("#photocredit").innerHTML = html;
 }
 
 async function refreshPhoto() {
@@ -1189,6 +1203,7 @@ function drawSettings() {
   drawVoices();
   $("#maxvol").value = S.max_volume;
   $("#showmotion").checked = !!S.show_motion;
+  $("#browsehidden").checked = S.browse_hidden !== false;
   fillMinutes("#dimmin", [0, 5, 10, 15, 20, 30, 45, 60, 90, 120], S.dim_minutes);
   fillMinutes("#quitmin", [0, 15, 30, 45, 60, 90, 120, 180, 240, 360, 480], S.quit_minutes);
   $("#maxvoltxt").textContent = Math.round(S.max_volume * 100) + " %";
@@ -1286,6 +1301,7 @@ $("#setgames").addEventListener("change", () =>
   saveSetting("games", [...document.querySelectorAll("#setgames input:checked")].map(i => i.dataset.game)));
 $("#maxvol").addEventListener("change", e => saveSetting("max_volume", parseFloat(e.target.value)));
 $("#showmotion").addEventListener("change", e => saveSetting("show_motion", e.target.checked));
+$("#browsehidden").addEventListener("change", e => saveSetting("browse_hidden", e.target.checked));
 $("#dimmin").addEventListener("change", e => saveSetting("dim_minutes", parseInt(e.target.value)));
 $("#quitmin").addEventListener("change", e => saveSetting("quit_minutes", parseInt(e.target.value)));
 
