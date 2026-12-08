@@ -205,11 +205,14 @@ class LetterGame(Mode):
 
     def go_back(self, now):
         """Backspace: the picture before the one on screen (up to HISTORY back), straight away,
-        e.g. to switch it off with Ctrl+Shift+Delete. Pictures moved or removed since are skipped."""
+        e.g. to switch it off with Ctrl+Shift+Delete. Pictures moved, removed or switched off since
+        are skipped (Up / Down still show switched-off ones, marked, to switch them on again)."""
         if self.state != "idle" and now - self.t_letter < BROWSE_LOCK:
             return
+        hidden = getattr(self.shell, "hidden", set())
+        gone = lambda it: not it.picture.image.exists() or it.picture.image in hidden
         k = self.back + 1
-        while k < len(self.history) and not self.history[-1 - k].picture.image.exists():
+        while k < len(self.history) and gone(self.history[-1 - k]):
             k += 1
         if k >= len(self.history):
             return
