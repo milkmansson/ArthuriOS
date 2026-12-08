@@ -22,29 +22,16 @@ the screenshots are under the same license.*
 
 ## What the child can do
 
-**Letters.** Press a letter and it appears big (**B b**) while the voice says its name.
-Then a picture comes up: "B is for bus!" (Swedish: "Be som en brandbil!", Finnish:
-"Pee niin kuin paloauto!"). The same key again shows the next picture for that letter.
+| Game | What happens | |
+|---|---|---|
+| Letters | Press a letter and it appears big (**B b**) while the voice says its name. Then a picture comes up: "B is for bus!" (Swedish: "Be som en brandbil!", Finnish: "Pee niin kuin paloauto!"). The same key again shows the next picture for that letter. **Space, Enter or a click** shows a random picture: every picture once before any comes back. | <img src="docs/games/letters.jpg" width="240" alt="Letters: B b, and a bus"> |
+| Numbers | Press 1–9 and the number appears, then that many things pop up one at a time while the voice counts. | <img src="docs/games/numbers.jpg" width="240" alt="Numbers: 3, and three ducks"> |
+| Colours (the paint blobs in the icon row) | Space, Enter or a click shows the next colour as a big blob of paint ("Red!"), then something that colour ("A red fire engine!", "Ett rött äpple!"). It goes round red, yellow, blue, green, orange, purple, brown, black and white, skipping the colours that have no pictures yet. | <img src="docs/games/colours.jpg" width="240" alt="Colours: red, and a red fire engine"> |
 
-**Numbers.** Press 1–9 and the number appears, then that many things pop up one at a time
-while the voice counts.
-
-**Space, Enter or a click** shows a random picture: every picture once before any comes back.
-
-**Colours** (the paint blobs in the icon row). Space, Enter or a click shows the next
-colour as a big blob of paint ("Red!"), then something that colour ("A red fire engine!",
-"Ett rött äpple!"). It goes round red, yellow, blue, green, orange, purple, brown, black and
-white, skipping the colours that have no pictures yet. The pictures for each colour are chosen
-on the grown-ups' page (see [The grown-ups' page](#the-grown-ups-page)). Only give a colour to
-plain things ("a car"), not to something with an owner or a name ("Grandpa's car"): the
-sentence puts the colour in front ("A red Grandpa's car!"), which only sounds right for plain
-words.
-
-<p>
-<img src="docs/games/letters.jpg" width="32%" alt="Letters: B b, and a bus">
-<img src="docs/games/numbers.jpg" width="32%" alt="Numbers: 3, and three ducks">
-<img src="docs/games/colours.jpg" width="32%" alt="Colours: red, and a red fire engine">
-</p>
+The pictures for each colour are chosen on the grown-ups' page (see
+[The grown-ups' page](#the-grown-ups-page)). Only give a colour to plain things ("a car"), not to
+something with an owner or a name ("Grandpa's car"): the sentence puts the colour in front ("A red
+Grandpa's car!"), which only sounds right for plain words.
 
 **Masks and camera games** (in the row of icons at the bottom; they need a webcam). In these
 pictures a photo stands in for the webcam: [“Laughing woman making both hands
@@ -87,6 +74,12 @@ pictures are made by `tools/readme_shots.py` and, like the photo, are CC BY-SA 4
 
 A web page for the pictures, the words, recordings and the settings, used from a phone or a
 computer on the same home network. No Linux needed.
+
+![The grown-ups' page: a photo of a digger opened, with its colour, what else it shows, where to move it, and its credit](docs/page/photo.jpg)
+
+*A photo opened on the Pictures tab. Photo: "Caterpillar 330 excavator on a pile of dirt" by
+Matthew T Rader, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); the screenshot
+is under the same license.*
 
 1. On the laptop, press **Ctrl + Shift + Insert**. A QR code with a 6-digit code appears.
 2. Scan the QR code with your phone's camera (or type the address and the code shown).
@@ -213,6 +206,12 @@ the first text.
 exactly what is on the screen as a PNG file in `/srv/arthurios/screenshots/`
 (`screenshot-<date>-<time>.png`). A short note on the screen says it was saved. Useful for
 showing a bug, or for keeping a nice moment.
+
+![The Screenshots tab: nine screenshots of the games, each with Download and Delete](docs/page/screenshots.jpg)
+
+*The Screenshots tab. These "screenshots" are the pictures from
+[What the child can do](#what-the-child-can-do), with the same stand-in photo for the webcam
+(Basile Morin, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)), not real ones.*
 
 > **Privacy: please read.** In the camera games (masks, peekaboo, bubbles, painting,
 > xylophone, snow, leaves) the screen shows the webcam picture, so **a screenshot is a photo of
