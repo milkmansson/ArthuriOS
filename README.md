@@ -151,7 +151,7 @@ On the page:
   goes dark and the app logs out, the voices, and for checking: whether Up / Down also show
   switched-off pictures, and the camera games' movement rings.
 - **Screenshots:** take a screenshot of the laptop's screen, and see, download or delete the
-  screenshots. See [Screenshots](#screenshots).
+  screenshots (tap one to see it big; ‹ ›, ← → or a swipe go to the next). See [Screenshots](#screenshots).
 
 ## Recording your own voice
 

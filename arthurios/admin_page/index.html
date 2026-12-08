@@ -138,6 +138,7 @@
   #toast.show { opacity:.95; }
   #big { position:fixed; inset:0; background:#000c; display:flex; align-items:center; justify-content:center; z-index:30; }
   #big img { max-width:96vw; max-height:90vh; }
+  #big .pnav.prev { left:1rem; } #big .pnav.next { right:1rem; } #big .pcount { bottom:1rem; }
   /* shared building blocks: a toolbar at the top of each tab, cards, form rows, a key at the bottom */
   .toolbar { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin:.2rem 0 .8rem; }
   .toolbar .grow { flex:1; }
@@ -425,7 +426,9 @@
   </main>
 </div>
 <div id="toast"></div>
-<div id="big" class="hidden"><img alt=""></div>
+<div id="big" class="hidden"><img alt="">
+  <button class="pnav prev" title="Previous (←)">‹</button><button class="pnav next" title="Next (→)">›</button>
+  <span class="pcount"></span></div>
 <dialog id="photo"></dialog>
 <div id="menu" class="hidden"></div>
 <script src="/admin.js"></script>

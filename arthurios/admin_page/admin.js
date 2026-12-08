@@ -461,7 +461,46 @@ $("#tree").addEventListener("click", async e => {
     return;
   }
 });
-$("#big").onclick = () => $("#big").classList.add("hidden");
+// The full-screen picture: one, or a row of them with ‹ › (← →, or a swipe) between them.
+let bigList = [], bigAt = 0;
+function showBig(list, at = 0) {
+  bigList = list; bigAt = at;
+  drawBig();
+  $("#big").classList.remove("hidden");
+}
+function drawBig() {
+  const big = $("#big"), n = bigList.length;
+  $("img", big).src = bigList[bigAt];
+  for (const b of big.querySelectorAll(".pnav, .pcount")) b.classList.toggle("hidden", n < 2);
+  $(".pcount", big).textContent = `${bigAt + 1} / ${n}`;
+  for (const k of [-1, 1]) if (n > 1) new Image().src = bigList[(bigAt + k + n) % n];
+}
+function stepBig(k) {
+  const n = bigList.length;
+  if (n < 2) return;
+  bigAt = (bigAt + k + n) % n;
+  drawBig();
+}
+const bigOpen = () => !$("#big").classList.contains("hidden");
+$("#big").onclick = e => {
+  const nav = e.target.closest(".pnav");
+  if (nav) return stepBig(nav.classList.contains("next") ? 1 : -1);
+  $("#big").classList.add("hidden");
+};
+document.addEventListener("keydown", e => {
+  if (!bigOpen()) return;
+  if (e.key === "ArrowLeft") { e.preventDefault(); stepBig(-1); }
+  else if (e.key === "ArrowRight") { e.preventDefault(); stepBig(1); }
+  else if (e.key === "Escape") $("#big").classList.add("hidden");
+});
+let bigSwipe = null;
+$("#big").addEventListener("touchstart", e => { bigSwipe = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+$("#big").addEventListener("touchend", e => {
+  if (bigSwipe === null) return;
+  const dx = e.changedTouches[0].clientX - bigSwipe;
+  bigSwipe = null;
+  if (Math.abs(dx) > 50) { e.preventDefault(); stepBig(dx < 0 ? 1 : -1); }   // a swipe isn't a tap that closes it
+});
 
 // ---------- one photo, opened ----------
 
@@ -643,8 +682,8 @@ $("#removedview").addEventListener("click", async e => {
   const t = e.target, card = t.closest("[data-rpath]");
   if (!card) return;
   if (t.tagName === "IMG") {
-    $("img", $("#big")).src = t.src.replace(/w=\d+/, "w=1280");
-    $("#big").classList.remove("hidden");
+    const imgs = [...document.querySelectorAll("#removedview img")];
+    showBig(imgs.map(i => i.src.replace(/w=\d+/, "w=1280")), imgs.indexOf(t));
   } else if ("restore" in t.dataset) {
     try { const r = await api("/api/restore", { path: card.dataset.rpath }); toast("Put back: " + r.path); load(); }
     catch (err) { fail(err); }
@@ -809,8 +848,7 @@ $("#inbox").addEventListener("click", async e => {
   const t = e.target, card = t.closest(".namecard");
   if (!card) return;
   if (t.tagName === "IMG") {
-    $("img", $("#big")).src = t.src.replace(/w=\d+/, "w=1280");
-    $("#big").classList.remove("hidden");
+    showBig([t.src.replace(/w=\d+/, "w=1280")]);
   } else if ("isave" in t.dataset) {
     saveInboxCard(card);
   } else if ("iremove" in t.dataset) {
@@ -935,8 +973,7 @@ $("#unnamed").addEventListener("click", async e => {
   const t = e.target, card = t.closest(".namecard");
   if (!card) return;
   if (t.tagName === "IMG") {
-    $("img", $("#big")).src = t.src.replace(/w=\d+/, "w=1280");
-    $("#big").classList.remove("hidden");
+    showBig([t.src.replace(/w=\d+/, "w=1280")]);
   } else if ("savenames" in t.dataset) {
     const names = {};
     for (const i of card.querySelectorAll("input[data-lang]")) names[i.dataset.lang] = i.value.trim();
@@ -1387,9 +1424,8 @@ function drawShots() {
 $("#shotgrid").addEventListener("click", async e => {
   const t = e.target;
   if (t.tagName === "IMG") {
-    const big = $("#big");
-    $("img", big).src = t.dataset.full;
-    big.classList.remove("hidden");
+    const imgs = [...document.querySelectorAll("#shotgrid img[data-full]")];
+    showBig(imgs.map(i => i.dataset.full), imgs.indexOf(t));
   } else if (t.dataset.delshot) {
     if (!confirm("Delete this screenshot? It can't be undone.")) return;
     try { await api("/api/screenshot/remove", { name: t.dataset.delshot }); toast("Deleted"); load(); } catch (err) { fail(err); }
@@ -1607,8 +1643,8 @@ $("#cgrid").addEventListener("click", async e => {
   const t = e.target, card = t.closest("[data-title]");
   if (!card) return;
   if (t.tagName === "IMG") {
-    $("img", $("#big")).src = t.dataset.big;
-    return $("#big").classList.remove("hidden");
+    const imgs = [...document.querySelectorAll("#cgrid img[data-big]")];
+    return showBig(imgs.map(i => i.dataset.big), imgs.indexOf(t));
   }
   if (!("cadd" in t.dataset)) return;
   const to = $("#cto").value, word = to === "@inbox" ? "" : to;
