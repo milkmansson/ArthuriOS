@@ -1376,10 +1376,12 @@ function wrapPickers(root) {
 new MutationObserver(() => wrapPickers(document.body)).observe(document.body, { childList: true, subtree: true });
 
 let picking = null;              // the <select> the picker is open for
+let pickedAt = 0;                // when it opened
 
 function openPicker(sel, typed = "") {
   closePicker();
   picking = sel;
+  pickedAt = Date.now();
   const items = [];
   for (const o of sel.options) {
     if (!o.value) continue;
@@ -1389,7 +1391,7 @@ function openPicker(sel, typed = "") {
   }
   const box = document.createElement("div");
   box.id = "picker";
-  box.innerHTML = `<input type="search" autocomplete="off" placeholder="Type to find…" value="${esc(typed)}">
+  box.innerHTML = `<span class="clearable"><input type="search" autocomplete="off" placeholder="Type to find…" value="${esc(typed)}"><button type="button" class="clear" title="Clear" tabindex="-1">✕</button></span>
     <div class="plist"></div>`;
   (sel.closest("dialog") || document.body).append(box);
   const input = $("input", box), list = $(".plist", box);
@@ -1432,7 +1434,7 @@ function openPicker(sel, typed = "") {
     else box.style.top = (r.bottom + 4) + "px";
   }
   draw();
-  input.focus();
+  input.focus({ preventScroll: true });
   if (typed) input.setSelectionRange(typed.length, typed.length);
 }
 
@@ -1452,4 +1454,19 @@ document.addEventListener("keydown", e => {
   if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && e.key !== " ") { e.preventDefault(); openPicker(sel, e.key); }
   else if (["Enter", " ", "ArrowDown"].includes(e.key)) { e.preventDefault(); openPicker(sel); }
 });
-addEventListener("scroll", e => { if (picking && !e.target.closest?.("#picker")) closePicker(); }, true);
+// Scrolling the page away closes it, on a laptop. (On a phone it sits at the top of the screen, and the
+// keyboard coming up scrolls the page, so there it stays open.)
+addEventListener("scroll", e => {
+  if (picking && !e.target.closest?.("#picker") && document.documentElement.clientWidth >= 600
+      && Date.now() - pickedAt > 500) closePicker();
+}, true);
+
+// The red ✕ in a search box: empty it, tell its listeners, and keep typing there.
+document.addEventListener("click", e => {
+  const b = e.target.closest(".clearable .clear");
+  if (!b) return;
+  const i = b.previousElementSibling;
+  i.value = "";
+  i.dispatchEvent(new Event("input", { bubbles: true }));
+  i.focus();
+});
