@@ -64,6 +64,7 @@ async function load() {
   $("#app").classList.remove("hidden");
   drawInbox();
   drawUnnamed();
+  drawTodo();
   drawTree();
   drawWords();
   drawSettings();
@@ -154,33 +155,27 @@ const switchButton = (off, title) => `<button class="switch" data-act="hide" dat
 const imgUrl = (rel, w) => `/img?p=${encodeURIComponent(rel)}&w=${w}&v=${encodeURIComponent(S.v[rel] || "")}`;
 
 function picCard(p, wordKey) {
-  const colours = [`<option value="">no colour</option>`]
-    .concat(S.colours.map(c => `<option value="${c}" ${p.colour === c ? "selected" : ""}>${c}</option>`)).join("");
   const name = p.path.split("/").pop();
+  const labels = p.also.length ? wordLabels() : {};
   return `<div class="pic ${p.hidden ? "off" : ""}" data-path="${esc(p.path)}" data-word="${esc(wordKey.split("/")[1])}">
-    <img loading="lazy" src="${imgUrl(p.path, 320)}" alt="${esc(name)}" title="Show it on the laptop">
-    <div class="row">${switchButton(p.hidden)}<b>${esc(name)}</b>${p.source ? "" : ' <span class="muted" title="No source details, so tools/base_pictures.py leaves it out of the repository">own</span>'}
-      ${p.colour ? `<span class="swatch" style="background:${SWATCH[p.colour]}"></span>` : ""}</div>
-    <div class="row"><select data-act="colour" title="For the colours game. Only for plain things (a car), not ones with an owner or a name (Grandpa's car): the colour goes in front, so it would say &quot;A red Grandpa's car!&quot;">${colours}</select>
-      <button class="btn small" data-act="big" title="See it big, here">Big</button></div>
-    <div class="row" title="Other things in this photo: it also comes up for these words">
-      ${p.also.map(id => `<span class="chip">${esc(wordLabels()[id] || id)}<button data-unalso="${esc(id)}" title="Not for this word">×</button></span>`).join("")}
-      <select data-act="also">${alsoOptions(p, wordKey.split("/")[1])}</select></div>
-    <div class="row"><select data-act="move">${moveOptions(wordKey)}</select>
-      <button class="btn small" data-act="remove" title="Moved to the archive, out of the picture folder">Remove</button></div>
+    <img loading="lazy" src="${imgUrl(p.path, 320)}" alt="${esc(name)}" title="Open">
+    <div class="row">${switchButton(p.hidden)}<span class="fname">${esc(name)}</span>
+      ${p.colour ? `<span class="swatch" style="background:${SWATCH[p.colour]}" title="${esc(p.colour)}"></span>` : ""}
+      ${p.source ? "" : '<span class="own" title="Your own photo (no source): never copied to GitHub">own</span>'}</div>
+    ${p.also.length ? `<div class="row">${p.also.map(id => `<span class="chip">${esc(labels[id] || id)}</span>`).join("")}</div>` : ""}
   </div>`;
 }
 
 // A picture filed under another word that also shows this one.
 function elsewhereCard(rel, wordId) {
   return `<div class="pic elsewhere" data-path="${esc(rel)}" data-word="${esc(wordId)}">
-    <img loading="lazy" src="${imgUrl(rel, 320)}" alt="" title="Show it on the laptop">
+    <img loading="lazy" src="${imgUrl(rel, 320)}" alt="" title="Open">
     <div class="row muted">Filed under ${esc(rel.split("/").slice(0, 2).join("/"))}</div>
     <div class="row"><button class="btn small" data-unalso="${esc(wordId)}">Not for this word</button></div>
   </div>`;
 }
 
-const gridFor = (w, key) => $("#onlyoff").checked
+const gridFor = (w, key) => picView === "off"
   ? w.pictures.filter(p => p.hidden).map(p => picCard(p, key)).join("")
   : w.pictures.map(p => picCard(p, key)).join("") + w.also_from.map(rel => elsewhereCard(rel, w.id)).join("");
 
@@ -210,8 +205,17 @@ const fold = s => (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u03
 const searchText = () => fold($("#picsearch").value.trim());
 const wordMatches = (w, cat, q) => [w.id.replace(/-/g, " "), cat, ...Object.values(w.names)].some(t => fold(t).includes(q));
 
+let picView = "all";             // all | off | removed (the switch at the top of Pictures)
+
 function drawTree() {
-  const onlyOff = $("#onlyoff").checked;
+  const onlyOff = picView === "off";
+  const offCount = allWords().reduce((n, { w }) => n + w.pictures.filter(p => p.hidden).length, 0);
+  $("#n-off").textContent = offCount || "";
+  $("#n-removed").textContent = (S.removed || []).length || "";
+  $("#tree").classList.toggle("hidden", picView === "removed");
+  $("#removedview").classList.toggle("hidden", picView !== "removed");
+  drawTodo();
+  if (picView === "removed") drawRemoved();
   const q = searchText();
   const tree = $("#tree");
   let found = 0;
@@ -233,32 +237,18 @@ function drawTree() {
           <span class="wordname">${esc(label(w))}</span><span class="badges">${badges(w)}</span>
           <span class="count">${w.pictures.length} pictures${w.pictures.some(p => p.hidden) ? `, ${w.pictures.filter(p => p.hidden).length} hidden` : ""}</span>
           ${w.in_list ? "" : '<span class="badge no">not in words list</span>'}
-          ${w.recordings.length ? `<span class="count">own recording: ${w.recordings.join(", ")}</span>` : ""}</summary>
+          ${w.recordings.length ? `<span class="count">🎙 ${w.recordings.join(", ")}</span>` : ""}
+          <button class="more" data-wmenu="${esc(key)}" title="More for this word">⋯</button></summary>
         <div class="says">${says || '<span>No name in any language yet: add one under Words.</span>'}</div>
         ${w.also_from.length ? `<div class="says"><span>Also shows ${w.also_from.length} photo${w.also_from.length === 1 ? "" : "s"} filed under other words.</span></div>` : ""}
         <div class="grid">${isOpen(key) ? gridFor(w, key) : ""}</div>
-        <div class="actions">
-          <label class="btn small">+ Add more photos of this <input type="file" accept="image/*" multiple hidden data-upload="${esc(key)}"></label>
-          <button class="btn small" data-editword="${esc(w.id)}">Edit names</button>
-          <select class="small" data-moveword="${esc(key)}" title="Move this word, with all its photos, to another category">
-            <option value="">Move word to…</option>
-            ${S.categories.filter(o => o.name !== c.name).map(o => `<option value="${esc(o.name)}">${esc(o.name)}</option>`).join("")}
-            <option value="+">New category…</option></select>
-          ${!w.pictures.length && !w.also_from.length ? `<button class="btn small" data-removeword="${esc(key)}"
-            title="It has no pictures: remove the word (and its names) altogether">Remove this empty word</button>` : ""}
-          <button class="btn small" data-record="${esc(key)}" title="Record your own voice saying it (opens a secure page)">🎙 Record</button>
-        </div>
       </details>`;
     }).join("");
     return `<details data-node="${esc(c.name)}" ${isOpen(c.name) ? "open" : ""}>
       <summary><b>${esc(c.name)}</b> <span class="count">${c.words.length} words, ${nPics} pictures</span>
-        ${c.private ? '<span class="count">(gitignored)</span>' : ""}</summary>
+        ${c.private ? '<span class="count">(private: never copied to GitHub)</span>' : ""}
+        <button class="more" data-cmenu="${esc(c.name)}" title="More for this category">⋯</button></summary>
       ${words}
-      <div class="actions"><label class="btn small">+ Add new photos to ${esc(c.name)}
-        <input type="file" accept="image/*" multiple hidden data-uploadnew="${esc(c.name)}"></label>
-        <button class="btn small" data-newword="${esc(c.name)}"
-          title="A word with no photos yet: name it at the top, then move photos to it">+ New word</button>
-        ${!c.words.length ? `<button class="btn small" data-removecat="${esc(c.name)}">Remove this empty category</button>` : ""}</div>
     </details>`;
   }).join("");
   $("#picfound").textContent = !q ? "" : found ? `${found} word${found === 1 ? "" : "s"} found` : "Nothing found";
@@ -282,58 +272,115 @@ $("#tree").addEventListener("toggle", e => {
   } else openNodes.delete(d.dataset.node);
 }, true);
 
-$("#tree").addEventListener("change", async e => {
-  const t = e.target;
-  if (!t.dataset.moveword || !t.value) return;
-  let cat = t.value;
-  if (cat === "+") cat = (prompt("Name of the new category (e.g. toys):") || "").trim();
-  if (!cat) { t.value = ""; return; }
+// ---------- the ⋯ menus ----------
+
+function openMenu(anchor, items, head) {
+  const m = $("#menu");
+  m.innerHTML = (head ? `<div class="menuhead">${esc(head)}</div>` : "") + items.map((it, i) =>
+    `<button data-mi="${i}" class="${it.danger ? "danger" : ""}">${it.label}</button>`).join("");
+  m.classList.remove("hidden");
+  const r = anchor.getBoundingClientRect();
+  const left = Math.max(8, Math.min(r.right - m.offsetWidth, document.documentElement.clientWidth - m.offsetWidth - 8));
+  m.style.left = left + scrollX + "px";
+  m.style.top = r.bottom + scrollY + 4 + "px";
+  m.onclick = e => {
+    const b = e.target.closest("[data-mi]");
+    if (!b) return;
+    closeMenu();
+    items[+b.dataset.mi].run();
+  };
+}
+const closeMenu = () => $("#menu").classList.add("hidden");
+document.addEventListener("click", e => { if (!e.target.closest("#menu, .more")) closeMenu(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
+
+// A file picker opened from a menu item (the tap on the item counts as the user's choice).
+function pickFiles(then) {
+  const i = document.createElement("input");
+  i.type = "file"; i.accept = "image/*"; i.multiple = true;
+  i.onchange = () => { if (i.files.length) then(i.files); };
+  i.click();
+}
+
+const findWord = key => {
+  const [cat, id] = key.split("/");
+  return S.categories.find(c => c.name === cat)?.words.find(w => w.id === id);
+};
+
+async function newWord(cat) {
   try {
-    const r = await api("/api/word/move", { word: t.dataset.moveword, category: cat });
-    openNodes.delete(t.dataset.moveword);
+    const r = await api("/api/word", { category: cat, names: {} });
+    toast("New word: give it its names at the top");
+    await load();
+    const card = [...document.querySelectorAll("#unnamed .namecard")].find(c => c.dataset.id === r.id);
+    if (card) { card.scrollIntoView({ behavior: "smooth", block: "center" }); $("input", card)?.focus(); }
+  } catch (err) { fail(err); }
+}
+
+async function removeEmpty(word, cat) {
+  const what = word ? `the word "${word.split("/")[1]}" (it has no pictures)` : `the category "${cat}" (it has no words)`;
+  if (!confirm(`Remove ${what}?`)) return;
+  try {
+    await api(word ? "/api/word/remove" : "/api/category/remove", word ? { word } : { name: cat });
+    openNodes.delete(word || cat);
+    toast("Removed");
+    load();
+  } catch (err) { fail(err); }
+}
+
+async function moveWord(key, cat) {
+  if (cat === "+") cat = (prompt("Name of the new category (e.g. toys):") || "").trim();
+  if (!cat) return;
+  try {
+    const r = await api("/api/word/move", { word: key, category: cat });
+    openNodes.delete(key);
     openNodes.add(r.word.split("/")[0]);
     toast("Moved to " + r.word.split("/")[0]);
     load();
-  } catch (err) { fail(err); t.value = ""; }
-});
+  } catch (err) { fail(err); }
+}
+
+function wordMenu(btn, key) {
+  const w = findWord(key), cat = key.split("/")[0];
+  const items = [
+    { label: "📷 Add photos of this…", run: () => pickFiles(f => uploadFiles(key, f).catch(fail)) },
+    { label: "✏️ Edit names", run: () => editNames(w.id) },
+    { label: "🎙 Record your own voice", run: () => goRecord(`word=${encodeURIComponent(key)}`) },
+    { label: "↪ Move to another category…", run: () => openMenu(btn, S.categories.filter(c => c.name !== cat)
+        .map(c => ({ label: esc(c.name), run: () => moveWord(key, c.name) }))
+        .concat([{ label: "+ New category…", run: () => moveWord(key, "+") }]), "Move the word, with its photos, to") },
+  ];
+  if (!w.pictures.length && !w.also_from.length)
+    items.push({ label: "🗑 Remove this empty word", danger: true, run: () => removeEmpty(key) });
+  openMenu(btn, items, label(w));
+}
+
+function categoryMenu(btn, cat) {
+  const c = S.categories.find(x => x.name === cat);
+  const items = [
+    { label: "📷 Add new photos (each its own new word)…", run: () => pickFiles(f => uploadFiles(cat, f, true).catch(fail)) },
+    { label: "+ New word (no photos yet)", run: () => newWord(cat) },
+  ];
+  if (!c.words.length) items.push({ label: "🗑 Remove this empty category", danger: true, run: () => removeEmpty(null, cat) });
+  openMenu(btn, items, cat);
+}
+
+function editNames(id) {
+  showTab("words");
+  const i = $(`#wordtable input[data-id="${CSS.escape(id)}"]`);
+  if (i) { i.scrollIntoView({ block: "center" }); i.focus(); }
+}
 
 $("#tree").addEventListener("click", async e => {
   const t = e.target;
-  if (t.dataset.newword) {
-    try {
-      const r = await api("/api/word", { category: t.dataset.newword, names: {} });
-      toast("New word: give it its names at the top");
-      await load();
-      const card = [...document.querySelectorAll("#unnamed .namecard")].find(c => c.dataset.id === r.id);
-      if (card) { card.scrollIntoView({ behavior: "smooth", block: "center" }); $("input", card)?.focus(); }
-    } catch (err) { fail(err); }
-    return;
-  }
-  if (t.dataset.removeword || t.dataset.removecat) {
-    const word = t.dataset.removeword, cat = t.dataset.removecat;
-    const what = word ? `the word "${word.split("/")[1]}" (it has no pictures)` : `the category "${cat}" (it has no words)`;
-    if (!confirm(`Remove ${what}?`)) return;
-    try {
-      await api(word ? "/api/word/remove" : "/api/category/remove", word ? { word } : { name: cat });
-      openNodes.delete(word || cat);
-      toast("Removed");
-      load();
-    } catch (err) { fail(err); }
-    return;
+  const menuBtn = t.closest("[data-wmenu], [data-cmenu]");
+  if (menuBtn) {
+    e.preventDefault();                       // don't open or close the word
+    return menuBtn.dataset.wmenu ? wordMenu(menuBtn, menuBtn.dataset.wmenu) : categoryMenu(menuBtn, menuBtn.dataset.cmenu);
   }
   if (t.dataset.say) { e.preventDefault(); return play(t.dataset.say, t.dataset.text); }
   const card = t.closest(".pic");
-  if (t.tagName === "IMG" && card) {          // tap = show it on the laptop, as the child would see it
-    try { await api("/api/show", { path: card.dataset.path, word: card.dataset.word }); toast("Showing it on the laptop"); }
-    catch (err) { fail(err); }
-    return;
-  }
-  if (t.dataset.act === "big") {
-    const big = $("#big");
-    $("img", big).src = $("img", card).src.replace(/w=\d+/, "w=1280");
-    big.classList.remove("hidden");
-    return;
-  }
+  if (t.tagName === "IMG" && card) return openPhoto(card.dataset.path);
   const sw = t.closest("[data-act=hide], [data-act=hideword]");
   if (sw) {
     e.preventDefault();                       // a switch in a word's title shouldn't open or close it
@@ -350,48 +397,157 @@ $("#tree").addEventListener("click", async e => {
     } catch (err) { fail(err); }
     return;
   }
-  if (t.dataset.act === "remove") {
-    const path = t.closest(".pic").dataset.path;
-    if (!confirm(`Remove ${path}?\n\nIt's moved to the archive, not deleted.`)) return;
-    try { await api("/api/remove", { path, v: S.v[path] }); toast("Removed"); load(); } catch (err) { fail(err); }
-  }
-  if (t.dataset.record) {
-    goRecord(`word=${encodeURIComponent(t.dataset.record)}`);
-    return;
-  }
   if (t.dataset.unalso) {
     const rel = t.closest(".pic").dataset.path, p = findPic(rel);
     if (p) try { await setAlso(rel, p.also.filter(x => x !== t.dataset.unalso)); toast("Removed"); } catch (err) { fail(err); }
     return;
   }
-  if (t.dataset.editword) { showTab("words"); const i = $(`#wordtable input[data-id="${CSS.escape(t.dataset.editword)}"]`); if (i) { i.scrollIntoView({ block: "center" }); i.focus(); } }
 });
 $("#big").onclick = () => $("#big").classList.add("hidden");
 
-$("#tree").addEventListener("change", async e => {
-  const t = e.target;
+// ---------- one photo, opened ----------
+
+let photoOpen = null;            // the path of the photo in the panel
+
+function openPhoto(rel) {
+  photoOpen = rel;
+  drawPhoto();
+  const d = $("#photo");
+  if (!d.open) d.showModal();
+}
+
+function photoWord(rel) {
+  for (const { cat, w } of allWords()) if (w.pictures.some(p => p.path === rel)) return { cat, w };
+  return null;
+}
+
+function drawPhoto() {
+  const rel = photoOpen, p = findPic(rel), where = photoWord(rel);
+  if (!p || !where) { $("#photo").close(); return; }
+  const key = where.cat + "/" + where.w.id;
+  const labels = wordLabels();
+  const colours = [`<option value="">none</option>`]
+    .concat(S.colours.map(c => `<option value="${c}" ${p.colour === c ? "selected" : ""}>${c}</option>`)).join("");
+  $("#photo").innerHTML = `<div class="photo-body">
+    <img src="${imgUrl(rel, 1280)}" alt="">
+    <div class="photo-side">
+      <h3>${esc(label(where.w))} <span class="muted small">${esc(where.cat)} · ${esc(rel.split("/").pop())}</span></h3>
+      <div class="btnrow">
+        <button class="btn primary" data-pact="show">▶ Show on the laptop</button>
+        <button class="btn" data-pact="hide">${p.hidden ? '<span class="dot ok"></span> Switch on' : '<b style="color:#c62828">✕</b> Switch off'}</button>
+      </div>
+      ${p.hidden ? '<div class="small" style="color:#c62828">Switched off: it doesn\'t come up in the app.</div>' : ""}
+      <label class="field"><span>Colour (colours game)</span>
+        <select data-pact="colour">${colours}</select>
+        <span class="small muted">Only for plain things (a car), not ones with an owner or a name (Grandpa's car).</span></label>
+      <div class="field"><span>Also shows</span>
+        <div>${p.also.map(id => `<span class="chip">${esc(labels[id] || id)}<button data-pact="unalso" data-id="${esc(id)}" title="Not for this word">×</button></span>`).join(" ") || '<span class="small muted">Nothing else.</span>'}</div>
+        <select data-pact="also">${alsoOptions(p, where.w.id)}</select></div>
+      <label class="field"><span>Move to another word</span><select data-pact="move">${moveOptions(key)}</select></label>
+      <div class="field"><span>Source</span><span class="small muted">${p.source ? "Credited (it's in the repository's credits)" : "Your own photo: stays on the laptop"}</span></div>
+      <div class="btnrow bottom">
+        <button class="btn danger" data-pact="remove">🗑 Remove</button>
+        <button class="btn" data-pact="close">Close</button>
+      </div>
+    </div></div>`;
+}
+
+async function refreshPhoto() {
+  S = await api("/api/state");
+  drawTree(); drawWords(); drawPhoto();
+}
+
+$("#photo").addEventListener("click", async e => {
+  const t = e.target.closest("[data-pact]");
+  if (e.target === $("#photo")) return $("#photo").close();          // a tap on the dark backdrop
+  if (!t || t.tagName === "SELECT") return;
+  const rel = photoOpen, p = findPic(rel);
   try {
-    if (t.dataset.act === "colour") {
-      await api("/api/colour", { path: t.closest(".pic").dataset.path, colour: t.value });
-      toast(t.value ? "Colour: " + t.value : "No colour");
-      load();
-    } else if (t.dataset.act === "also" && t.value) {
-      const rel = t.closest(".pic").dataset.path, p = findPic(rel);
-      await setAlso(rel, [...p.also, t.value]);
-      toast("Also shows for " + (wordLabels()[t.value] || t.value));
-    } else if (t.dataset.act === "move" && t.value) {
-      const path = t.closest(".pic").dataset.path;
-      await api("/api/move", { path, word: t.value, v: S.v[path] });
-      openNodes.add(t.value); openNodes.add(t.value.split("/")[0]);
-      toast(`Moved ${path.split("/").slice(1).join("/")} to ${t.value}`);
-      load();
-    } else if (t.dataset.upload) {
-      await uploadFiles(t.dataset.upload, t.files);
-    } else if (t.dataset.uploadnew) {
-      await uploadFiles(t.dataset.uploadnew, t.files, true);
+    switch (t.dataset.pact) {
+      case "close": return $("#photo").close();
+      case "show":
+        await api("/api/show", { path: rel, word: photoWord(rel).w.id });
+        return toast("Showing it on the laptop");
+      case "hide":
+        await api("/api/hidden", { path: rel, hidden: !p.hidden, v: S.v[rel] });
+        toast(p.hidden ? "Switched on" : "Switched off");
+        return refreshPhoto();
+      case "unalso":
+        await api("/api/also", { path: rel, words: p.also.filter(x => x !== t.dataset.id) });
+        return refreshPhoto();
+      case "remove":
+        if (!confirm("Remove this photo?\n\nIt goes to the archive on the laptop (Removed, at the top), and can be put back.")) return;
+        await api("/api/remove", { path: rel, v: S.v[rel] });
+        $("#photo").close();
+        toast("Removed");
+        return load();
     }
   } catch (err) { fail(err); }
 });
+
+$("#photo").addEventListener("change", async e => {
+  const t = e.target, rel = photoOpen, p = findPic(rel);
+  try {
+    if (t.dataset.pact === "colour") {
+      await api("/api/colour", { path: rel, colour: t.value });
+      toast(t.value ? "Colour: " + t.value : "No colour");
+      return refreshPhoto();
+    }
+    if (t.dataset.pact === "also" && t.value) {
+      await api("/api/also", { path: rel, words: [...p.also, t.value] });
+      toast("Also shows " + (wordLabels()[t.value] || t.value));
+      return refreshPhoto();
+    }
+    if (t.dataset.pact === "move" && t.value) {
+      const r = await api("/api/move", { path: rel, word: t.value, v: S.v[rel] });
+      openNodes.add(t.value); openNodes.add(t.value.split("/")[0]);
+      toast("Moved to " + t.value.split("/")[1]);
+      photoOpen = r.path || rel;
+      return refreshPhoto();
+    }
+  } catch (err) { fail(err); }
+});
+$("#photo").addEventListener("close", () => { photoOpen = null; });
+
+// ---------- removed photos (the archive) ----------
+
+function drawRemoved() {
+  const list = S.removed || [];
+  $("#removedview").innerHTML = !list.length ? '<p class="muted">Nothing has been removed.</p>' :
+    `<p class="small muted">Removed photos, newest first. They're in the archive on the laptop (not in the app);
+      put one back into the word it came from, or into another.</p>
+    <div class="grid removed">${list.map(r => `<div class="pic" data-rpath="${esc(r.path)}">
+      <img loading="lazy" src="/img?removed=1&w=320&p=${encodeURIComponent(r.path)}" alt="" title="See it big">
+      <div class="row">${esc(r.path.split("/").slice(0, -1).join("/") || "?")}</div>
+      <div class="row small">${new Date(r.when * 1000).toLocaleString()}</div>
+      <div class="row">${r.word ? `<button class="btn small" data-restore>Put back</button>` : ""}
+        <select data-restoreto>${moveOptions("").replace("Move to…", r.word ? "…or into:" : "Put it into…")}</select></div>
+    </div>`).join("")}</div>`;
+}
+
+$("#removedview").addEventListener("click", async e => {
+  const t = e.target, card = t.closest("[data-rpath]");
+  if (!card) return;
+  if (t.tagName === "IMG") {
+    $("img", $("#big")).src = t.src.replace(/w=\d+/, "w=1280");
+    $("#big").classList.remove("hidden");
+  } else if ("restore" in t.dataset) {
+    try { const r = await api("/api/restore", { path: card.dataset.rpath }); toast("Put back: " + r.path); load(); }
+    catch (err) { fail(err); }
+  }
+});
+$("#removedview").addEventListener("change", async e => {
+  const t = e.target, card = t.closest("[data-rpath]");
+  if (!card || !("restoreto" in t.dataset) || !t.value) return;
+  try { const r = await api("/api/restore", { path: card.dataset.rpath, word: t.value }); toast("Put back: " + r.path); load(); }
+  catch (err) { fail(err); }
+});
+
+for (const b of document.querySelectorAll("#picview button")) b.onclick = () => {
+  picView = b.dataset.view;
+  for (const x of document.querySelectorAll("#picview button")) x.classList.toggle("on", x === b);
+  drawTree();
+};
 
 // Photos are made smaller on the phone before sending (quicker, and turns HEIC into JPEG).
 async function shrink(file) {
@@ -463,8 +619,7 @@ function drawInbox() {
       <input id="in-${i}-${l.code}" data-lang="${l.code}" autocomplete="off" value="${esc(d[l.code] || "")}"
         placeholder="${esc(EXAMPLE[l.code] || "")}">${rowButtons()}`).join("");
   $("#inbox").innerHTML = !list.length ? "" : `<h3>To sort (${list.length})</h3>
-    <p class="muted small">For each photo: choose its category and type its name (Enter saves and goes to the
-    next one), or pick the word it's another photo of. ${wordHelp()}</p>` + list.map((path, i) => {
+    <p class="muted small">Pick a category and type a name (Enter saves and goes to the next), or choose the word it's another photo of.</p>` + list.map((path, i) => {
     const d = inboxDrafts[path] || {};
     const cat = d.cat ?? (cats.includes(lastCategory) ? lastCategory : "");
     return `<div class="namecard" data-path="${esc(path)}">
@@ -498,7 +653,7 @@ async function fileInbox(card, body) {
   card.remove();
   saveInboxDrafts();
   S = await api("/api/state");
-  drawInbox(); drawUnnamed(); drawTree(); drawWords();
+  drawInbox(); drawUnnamed(); drawTodo(); drawTree(); drawWords();
   const nextCard = next && $(`#inbox .namecard[data-path="${CSS.escape(next)}"]`);
   const box = nextCard ? $("input[data-lang]", nextCard) : null;
   if (box) { box.focus(); nextCard.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
@@ -633,6 +788,9 @@ for (const id of ["#inbox", "#unnamed"]) {
   $(id).addEventListener("input", e => e.target.classList.remove("suggested"));
 }
 
+const drawTodo = () => $("#todo").classList.toggle("hidden",
+  picView === "removed" || (!$("#inbox").innerHTML && !$("#unnamed").innerHTML));
+
 function drawUnnamed() {
   const list = unnamed();
   const on = S.languages.filter(l => l.on), off = S.languages.filter(l => !l.on);
@@ -640,8 +798,7 @@ function drawUnnamed() {
           <input id="nm-${esc(w.id)}-${l.code}" data-lang="${l.code}" autocomplete="off"
             placeholder="${esc(EXAMPLE[l.code] || "")}">${rowButtons()}`).join("");
   $("#unnamed").innerHTML = !list.length ? "" : `<h3>Needs names (${list.length})</h3>
-    <p class="muted small">These don't show in the app until they have a name. Fill in what you know;
-    a language left empty just doesn't use the word.</p>` + list.map(({ cat, w }) => {
+    <p class="muted small">Not in the app until named. A language left empty just doesn't use the word.</p>` + list.map(({ cat, w }) => {
     const pic = w.pictures[0];
     return `<div class="namecard" data-id="${esc(w.id)}" data-cat="${esc(cat)}">
       ${pic ? `<img src="${imgUrl(pic.path, 320)}" alt="">` : '<div class="muted">no photo</div>'}
@@ -649,8 +806,7 @@ function drawUnnamed() {
         ${inputs(w, on)}
         ${off.length ? `<details class="more"><summary class="small muted">Languages switched off in the app (${off.map(l => esc(l.name)).join(", ")})</summary>
           <div class="names">${inputs(w, off)}</div></details>` : ""}
-        <div class="hint">${esc(cat)}${w.pictures.length > 1 ? ` · ${w.pictures.length} photos` : ""}.
-          ${wordHelp()}</div>
+        <div class="hint">${esc(cat)}${w.pictures.length > 1 ? ` · ${w.pictures.length} photos` : ""}</div>
       </div>
       <div class="actions" style="flex-basis:100%">
         <button class="btn" data-savenames>Save</button>
@@ -842,8 +998,8 @@ function gameOptions(g) {
       : `<select id="${id}">${Array.from({ length: o.high - o.low + 1 }, (_, i) => o.low + i)
           .map(n => `<option ${n === o.value ? "selected" : ""}>${n}</option>`).join("")}</select>`;
     return `<label class="gopt" data-game="${g.key}" data-opt="${esc(o.name)}" data-kind="${o.kind}">
-      ${esc(o.label)} ${input}</label>`;
-  }).join(" ");
+      <span>${esc(o.label)}</span> ${input}</label>`;
+  }).join("");
 }
 
 function drawGames() {
@@ -882,7 +1038,7 @@ function drawGames() {
         ${g.on ? "" : '<span class="muted small">(switched off in Settings)</span>'}
         <span class="savedmark" id="saved-opt-${g.key}"></span></legend>
       ${g.about ? `<p class="muted small">${esc(g.about)}</p>` : ""}
-      ${g.options.length ? `<p>${gameOptions(g)}</p>` : ""}
+      ${g.options.length ? `<div class="gopts">${gameOptions(g)}</div>` : ""}
       ${perLang}
     </fieldset>`;
   }).join("");
@@ -995,11 +1151,11 @@ function drawVoices() {
       <select data-voice>${opts}</select>
       <label class="small">speed <input type="range" data-speed min="0.6" max="2.5" step="0.05" value="${v.speed}">
         <span data-speedtxt>${Number(v.speed).toFixed(2)}</span></label>
-      <button class="btn small" data-sample title="Hear a sample">▶</button>
-      <button class="btn small" data-savevoice>Use this</button>
-      ${v.chosen ? `<button class="btn small" data-resetvoice title="Back to ${esc(v.default_voice)}, ${v.default_speed}">Standard</button>` : ""}
-      <button class="btn small" data-morevoices>Get another voice…</button>
-      <span data-available></span> ${busy}
+      <div class="vbtns"><button class="btn small" data-sample title="Hear a sample">▶</button>
+        <button class="btn small primary" data-savevoice>Use this</button>
+        ${v.chosen ? `<button class="btn small" data-resetvoice title="Back to ${esc(v.default_voice)}, ${v.default_speed}">Standard</button>` : ""}
+        <button class="btn small" data-morevoices>Get another voice…</button></div>
+      <div class="vextra"><span data-available></span>${busy}</div>
     </div>`;
   }).join("");
   if (Object.values(jobs).some(st => st.endsWith("%"))) setTimeout(async () => {   // a download running
@@ -1060,7 +1216,7 @@ async function saveSetting(key, value) {
     clearTimeout(mark.timer);
     mark.timer = setTimeout(() => { mark.style.opacity = 0; }, 2500);
     S = await api("/api/state");
-    drawWords(); drawTree(); drawUnnamed();
+    drawWords(); drawTree(); drawUnnamed(); drawTodo();
   } catch (e) { fail(e); load(); }
 }
 
@@ -1140,7 +1296,6 @@ $("#done").onclick = async () => {
 
 load();
 
-$("#onlyoff").onchange = drawTree;
 let searchTimer;
 $("#picsearch").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(drawTree, 150); });
 $("#picsearch").addEventListener("keydown", e => { if (e.key === "Escape") { e.target.value = ""; drawTree(); } });

@@ -113,17 +113,21 @@ On the page:
   the app; tap it to switch the word's pictures off (a red ✕), and each picture has its own dot
   too (see [Hiding and removing a picture](#hiding-and-removing-a-picture)). The language badges
   (**sv fi en**) show which languages have a name for it (red and crossed out: missing).
-  **Tap a picture to show it on the laptop**, exactly as the child would find it: the letter
-  first, then the picture and its word, spoken. **Big** shows it big on the phone instead. Add photos straight from the phone's camera or gallery (they are made
-  smaller and turned the right way up), move a picture to another word, give it a colour for the
-  colours game, or remove it (moved to the archive, not deleted). New categories too.
-- **Adding new things:** **+ Add new photos** under a category. Each photo becomes a new word of
+  **Tap a picture to open it**: big, with everything you can do to it in one panel. **▶ Show on
+  the laptop** shows it exactly as the child would find it (the letter first, then the picture and
+  its word, spoken); switch it off or on, give it a colour for the colours game, say what else it
+  shows, move it to another word, or remove it (moved to the archive, not deleted). Everything else
+  for a word or a category is in its **⋯** menu. Add photos straight from the phone's camera or
+  gallery (they are made smaller and turned the right way up). The bar at the top has the search,
+  **All / Switched off / Removed**, **Import photos** and **+ New category**; what each mark means
+  is in the key at the bottom.
+- **Adding new things:** **Add new photos** in a category's **⋯** menu. Each photo becomes a new word of
   its own, with no names yet, so it doesn't show in the app. It waits under **Needs names** at the
   top, with its thumbnail and a box for each language: fill in what you know and press **Save**
   (or Enter). The word then gets its folder name from the name (`new-3` becomes `train`). If it's
   another photo of something already there, pick that word from **…or it's a photo of** instead.
-  More photos of the same thing: **+ Add more photos of this** under the word.
-  **+ Also shows…** under a picture lists the other things in it (see
+  More photos of the same thing: **Add photos of this** in the word's **⋯** menu.
+  **Also shows** in a picture's panel lists the other things in it (see
   [One photo, several words](#one-photo-several-words)).
 - **Words:** every word in every language, as a table with a thumbnail. ▶ plays what the voice will say.
   The whole list can be downloaded as `words.csv`, filled in with any spreadsheet program
@@ -379,18 +383,18 @@ Up / Down, or press Ctrl + Shift + Delete again if it was a mistake. It won't co
 the games. Up / Down still step through hidden pictures, so you can find one and show it again.
 On the grown-ups' page it's the dot by each picture: a green dot means it comes up, tap it and it
 turns into a red ✕ (switched off, the picture looks faded), tap again to switch it back on. The
-dot by a word switches all its pictures, and **Only switched-off pictures** lists the ✕ ones.
+dot by a word switches all its pictures, and **Switched off** at the top lists the ✕ ones.
 The app and the page share one setting (the `hidden` column in `pictures.csv`, `yes`), so it
 doesn't matter where you switch a picture off.
 
-To move a whole word to another category (or a new one), use **Move word to…** beside it: its
+To move a whole word to another category (or a new one), use **Move to another category** in its **⋯** menu: its
 photos, recordings, colours and "also shows" go with it.
 
-To move a photo to a word that doesn't exist yet, press **+ New word** under the category: the
+To move a photo to a word that doesn't exist yet, choose **+ New word** in the category's **⋯** menu: the
 new word appears at the top under "Needs names"; once it has a name it's in every **Move to…**
 list. (It doesn't show in the app until it has a picture.)
 
-A word with no pictures left gets a **Remove this empty word** button (it also goes from
+A word with no pictures left gets **Remove this empty word** in its **⋯** menu (it also goes from
 `words.csv`; not while another photo still "also shows" it), and a category with no words left
 gets **Remove this empty category**. Anything still in the folder, such as a recording, is moved
 to the archive like a removed picture.
@@ -398,7 +402,7 @@ to the archive like a removed picture.
 **Removing** is for good: **Remove** on the grown-ups' page. Even then nothing is really
 deleted: the picture and its source details are moved to `/srv/arthurios/archive/removed/`
 (same folder layout), and `removed.log` there lists what was removed and when. To bring one back,
-move it back into its word folder.
+choose **Removed** at the top of Pictures and press **Put back** (or put it into another word).
 
 From a terminal: every picture on screen has its path in small print at the top, for example
 `vehicles/car/6.jpg`. Up / Down step through all the pictures and also show the number, e.g.

@@ -72,9 +72,18 @@
   #inbox .names input, #inbox .names select, #unnamed .names input { width:100%; font-size:1rem; padding:.3rem; }
   #inbox .names .hint, #unnamed .names .hint { grid-column:1/-1; font-size:.75rem; color:#777; }
   #inbox details.more, #unnamed details.more { grid-column:1/-1; }
-  .voicerow { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; padding:.45rem 0; border-bottom:1px solid var(--line); }
-  .voicerow b { min-width:5.5rem; }
-  .voicerow input[type=range] { width:9rem; }
+  .voicerow { display:grid; grid-template-columns:6rem minmax(14rem, 19rem) 13rem auto; gap:.4rem .8rem;
+              align-items:center; padding:.5rem 0; border-bottom:1px solid var(--line); }
+  .voicerow:last-child { border-bottom:0; }
+  .voicerow .vbtns { display:flex; flex-wrap:wrap; gap:.3rem; }
+  .voicerow .vextra { grid-column:2 / -1; }
+  .voicerow .vextra:empty { display:none; }
+  .voicerow label { display:flex; align-items:center; gap:.4rem; }
+  .voicerow input[type=range] { width:7rem; }
+  @media (max-width: 800px) { .voicerow { grid-template-columns:1fr; } .voicerow .vextra { grid-column:1; } }
+  .gopts { display:grid; gap:.1rem; margin:.3rem 0 .6rem; }
+  .gopt { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:1rem; align-items:center; padding:.3rem 0;
+          border-bottom:1px dashed var(--line); max-width:40rem; }
   #inbox details.more .names, #unnamed details.more .names { margin-top:.3rem; }
   .rowbtns { display:flex; gap:.25rem; }
   .rowbtn { border:1px solid var(--line); background:#fff; border-radius:.4rem; padding:.2rem .45rem;
@@ -84,14 +93,13 @@
   .namecard .choices { flex-basis:100%; display:flex; flex-wrap:wrap; gap:.35rem; align-items:center; }
   .namecard .choices > div { flex-basis:100%; }
   .searchrow { display:flex; gap:.6rem; align-items:center; flex-wrap:wrap; }
-  #picsearch { flex:1; min-width:14rem; max-width:28rem; font-size:1rem; padding:.45rem .6rem;
-               border:1px solid var(--line); border-radius:.5rem; }
+  #picsearch { flex:0 1 20rem; min-width:12rem; font-size:1rem; padding:.4rem .6rem; border-radius:.5rem; }
   .namecard .choices button { text-align:left; border:1px solid var(--line); background:#fff; border-radius:.5rem;
             padding:.35rem .6rem; font:inherit; cursor:pointer; }
   .namecard .choices button:hover { background:#f1eee6; }
   td.thumb img { width:3.5rem; height:2.6rem; object-fit:cover; border-radius:.25rem; display:block; }
   .swatch { width:.9rem; height:.9rem; border-radius:.2rem; display:inline-block; border:1px solid #0002; }
-  .actions { display:flex; gap:.4rem; padding:0 .8rem .6rem; flex-wrap:wrap; }
+  .actions { display:flex; gap:.4rem; padding:0 .8rem .6rem; flex-wrap:wrap; align-items:center; }
   /* words table */
   table { border-collapse:collapse; width:100%; background:#fff; }
   th, td { border-bottom:1px solid var(--line); padding:.3rem .4rem; text-align:left; vertical-align:middle; }
@@ -120,6 +128,66 @@
   #toast.show { opacity:.95; }
   #big { position:fixed; inset:0; background:#000c; display:flex; align-items:center; justify-content:center; z-index:30; }
   #big img { max-width:96vw; max-height:90vh; }
+  /* shared building blocks: a toolbar at the top of each tab, cards, form rows, a key at the bottom */
+  .toolbar { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin:.2rem 0 .8rem; }
+  .toolbar .grow { flex:1; }
+  .btn { display:inline-flex; align-items:center; gap:.3rem; color:var(--ink); text-decoration:none; line-height:1.3; }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  .btn.primary:hover { filter:brightness(1.05); }
+  .btn.danger { color:var(--bad); border-color:#efc4c4; }
+  select, input[type=text], input:not([type]), input[type=search] { font:inherit; padding:.3rem .45rem;
+    border:1px solid var(--line); border-radius:.4rem; background:#fff; color:var(--ink); }
+  select { padding-right:.2rem; }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:.5rem; overflow:hidden; background:#fff; }
+  .seg button { border:0; background:none; font:inherit; padding:.35rem .7rem; color:var(--soft); }
+  .seg button + button { border-left:1px solid var(--line); }
+  .seg button.on { background:#f1eee6; color:var(--ink); font-weight:600; }
+  .seg .n { font-size:.8rem; color:var(--soft); }
+  fieldset { padding:.7rem 1rem .9rem; }
+  legend { font-weight:600; padding:0 .35rem; }
+  .row2 { display:grid; grid-template-columns:13rem 1fr; gap:.5rem 1rem; align-items:center; margin:.35rem 0; }
+  .row2 > :first-child { color:var(--soft); }
+  .row2 .note { grid-column:2; font-size:.85rem; color:var(--soft); margin-top:-.2rem; }
+  @media (max-width: 600px) { .row2 { grid-template-columns:1fr; gap:.2rem; } .row2 .note { grid-column:1; } }
+  .checks { display:flex; flex-wrap:wrap; gap:.1rem 0; }
+  .checks label.check { min-width:10.5rem; }
+  .key { background:#fff; border:1px solid var(--line); border-radius:.6rem; padding:.6rem 1rem .8rem; margin:1.2rem 0 .5rem;
+         font-size:.88rem; }
+  .key h4 { margin:.1rem 0 .5rem; font-size:.9rem; }
+  .key dl { display:grid; grid-template-columns:7rem 1fr; gap:.35rem .8rem; margin:0; align-items:baseline; }
+  @media (max-width: 600px) { .key dl { grid-template-columns:3.5rem 1fr; } .checks label.check { min-width:9rem; } }
+  .key dt { text-align:center; }
+  .key dd { margin:0; color:var(--soft); }
+  .key p { color:var(--soft); margin:.5rem 0 0; }
+  /* the menu behind ⋯ */
+  .more { margin-left:auto; border:1px solid transparent; background:none; border-radius:.4rem; font-size:1.1rem;
+          line-height:1; padding:.1rem .5rem; color:var(--soft); }
+  .more:hover { border-color:var(--line); background:#fff; color:var(--ink); }
+  #menu { position:absolute; z-index:25; background:#fff; border:1px solid var(--line); border-radius:.6rem;
+          box-shadow:0 6px 24px #0002; padding:.3rem; min-width:14rem; display:flex; flex-direction:column; }
+  #menu button { text-align:left; border:0; background:none; font:inherit; padding:.45rem .7rem; border-radius:.4rem; }
+  #menu button:hover { background:#f1eee6; }
+  #menu button.danger { color:var(--bad); }
+  #menu .menuhead { font-size:.8rem; color:var(--soft); padding:.3rem .7rem .1rem; }
+  /* one photo, opened */
+  #photo { border:0; border-radius:.8rem; padding:0; width:min(64rem, 96vw); max-height:94vh; box-shadow:0 10px 40px #0004; }
+  #photo::backdrop { background:#0008; }
+  .photo-body { display:grid; grid-template-columns:minmax(0, 1.5fr) minmax(16rem, 1fr); }
+  .photo-body > img { width:100%; height:100%; max-height:80vh; object-fit:contain; background:#f3f2f6; }
+  .photo-side { padding:1rem; display:flex; flex-direction:column; gap:.7rem; overflow:auto; max-height:94vh; }
+  .photo-side h3 { margin:0; }
+  .photo-side .field { display:grid; gap:.25rem; }
+  .photo-side .field > span:first-child { font-size:.8rem; color:var(--soft); text-transform:uppercase; letter-spacing:.04em; }
+  .photo-side .btnrow { display:flex; flex-wrap:wrap; gap:.4rem; }
+  .photo-side .bottom { margin-top:auto; padding-top:.6rem; border-top:1px solid var(--line); justify-content:space-between; }
+  @media (max-width: 700px) { .photo-body { grid-template-columns:1fr; } .photo-body > img { max-height:45vh; } }
+  .pic .fname { font-weight:600; }
+  .pic .own { font-size:.72rem; color:var(--soft); border:1px solid var(--line); border-radius:.3rem; padding:0 .25rem; }
+  .pic .chip { font-size:.75rem; padding:.05rem .45rem; }
+  /* the to-do box: imported photos to sort, and words waiting for names */
+  #todo { background:#fff8e8; border:1px solid #f1dfb6; border-radius:.7rem; padding:.2rem .8rem .5rem; margin-bottom:.8rem; }
+  #todo h3 { margin:.6rem 0 .2rem; font-size:1rem; }
+  .removed .row { color:var(--soft); }
   .help { background:#fff8e8; border:1px solid #f1dfb6; border-radius:.6rem; padding:.6rem .8rem; margin:.4rem 0 .8rem; font-size:.9rem; }
 </style>
 </head>
@@ -149,106 +217,131 @@
   </header>
   <main>
     <section id="pictures">
-      <div class="help">
-        <span class="dot ok"></span> comes up in the app; tap it to switch it off, and it turns into a red
-        <b style="color:#c62828">✕</b> (tap again to switch it back on). On a word it switches all its pictures.
-        <span class="dot"></span> grey: no name yet in a language that's on.
-        Tap a picture to show it on the laptop, just as the child would find it; <b>Big</b> shows it big here.
-        The language badges say which languages have a name for the word
-        (<span class="badge">sv</span> has one, <span class="badge no">sv</span> missing;
-        faded = language switched off). Tap a picture to see it big.
-      </div>
-      <p><label class="btn">📥 Import photos… <input type="file" id="importfiles" accept="image/*" multiple hidden></label>
-        <span class="muted small">Pick as many as you like; they wait under "To sort" for a category and a name.</span></p>
-      <div id="inbox"></div>
-      <p class="searchrow"><input type="search" id="picsearch" autocomplete="off"
-          placeholder="🔍 Find a word, in any language (e.g. bil, koira, digger)">
-        <span id="picfound" class="small muted"></span></p>
-      <p><label class="check"><input type="checkbox" id="onlyoff"> Only switched-off pictures (<b style="color:#c62828">✕</b>)</label></p>
-      <div id="unnamed"></div>
-      <div id="tree"></div>
-      <div class="actions" style="padding:.6rem 0">
+      <div class="toolbar">
+        <input type="search" id="picsearch" autocomplete="off" placeholder="🔍 Find a word, in any language">
+        <div class="seg" id="picview">
+          <button data-view="all" class="on">All</button>
+          <button data-view="off">Switched off <span class="n" id="n-off"></span></button>
+          <button data-view="removed">Removed <span class="n" id="n-removed"></span></button>
+        </div>
+        <span class="grow"></span>
+        <label class="btn primary">📥 Import photos <input type="file" id="importfiles" accept="image/*" multiple hidden></label>
         <button class="btn" id="newcat">+ New category</button>
       </div>
+      <p id="picfound" class="small muted"></p>
+      <div id="todo" class="hidden"><div id="inbox"></div><div id="unnamed"></div></div>
+      <div id="tree"></div>
+      <div id="removedview" class="hidden"></div>
       <div id="loose"></div>
+      <div class="key">
+        <h4>Key</h4>
+        <dl>
+          <dt><span class="dot ok"></span></dt><dd>Comes up in the app. Tap it to switch the photo off (on a word: all its photos).</dd>
+          <dt><b style="color:#c62828">✕</b></dt><dd>Switched off: doesn't come up. Tap it to switch it on again.</dd>
+          <dt><span class="dot"></span></dt><dd>No name yet in a language that's on, so the word doesn't come up.</dd>
+          <dt><span class="badge">sv</span> <span class="badge no">sv</span></dt><dd>Has a name in that language / has none. Faded: the language is off in the app.</dd>
+          <dt><span class="swatch" style="background:#de2929"></span></dt><dd>Its colour in the colours game.</dd>
+          <dt><span class="chip">dog</span></dt><dd>Also comes up for that word ("also shows").</dd>
+          <dt><span class="pic elsewhere" style="display:inline-block;width:2.2rem;height:1.4rem"></span></dt><dd>Dashed: filed under another word, and also shows this one.</dd>
+          <dt><span class="own" style="font-size:.72rem;border:1px solid var(--line);border-radius:.3rem;padding:0 .25rem">own</span></dt><dd>Your own photo (no source): stays on the laptop, never copied to GitHub.</dd>
+          <dt><b>⋯</b></dt><dd>More for a word or category: add photos, names, record, move, remove.</dd>
+          <dt>▶</dt><dd>Hear it (on the laptop or this device: see Settings).</dd>
+        </dl>
+        <p><b>Tap a photo</b> to open it: show it on the laptop, its colour, what else it shows, move or remove it.
+          <b>Removed</b> photos go to the archive on the laptop, and can be put back.</p>
+      </div>
     </section>
 
     <section id="words" class="hidden">
-      <div class="help">
-        One row per word, one column per language. Changes are saved when you leave a box.
-        <span id="wordhelp"></span> Empty = not used in that language. For a translator: download the list,
-        fill in a column in any spreadsheet program, and upload it again (saved as CSV, UTF-8).
-      </div>
-      <p>
-        <a class="btn" href="/words.csv" download>Download words.csv</a>
-        <label class="btn">Upload words.csv <input type="file" id="csvfile" accept=".csv,text/csv" hidden></label>
+      <div class="toolbar">
         <label class="check"><input type="checkbox" id="onlymissing"> Only words with missing names</label>
-      </p>
+        <span class="grow"></span>
+        <a class="btn" href="/words.csv" download>⬇ Download words.csv</a>
+        <label class="btn">⬆ Upload words.csv <input type="file" id="csvfile" accept=".csv,text/csv" hidden></label>
+      </div>
       <p id="wordlangs" class="small"></p>
       <div id="wordwrap"><table id="wordtable"></table></div>
+      <div class="key">
+        <h4>Key</h4>
+        <dl>
+          <dt><span style="display:inline-block;width:2.5rem;height:1rem;background:#fff1f1;border:1px solid #efc4c4;border-radius:.3rem"></span></dt><dd>No name in that language: the word isn't used there.</dd>
+          <dt><span style="display:inline-block;width:2.5rem;height:1rem;background:#effaf1;border:1px solid var(--line);border-radius:.3rem"></span></dt><dd>Saved (a name is saved when you leave its box).</dd>
+          <dt>▶</dt><dd>Hear it the way the app says it.</dd>
+          <dt>Pictures</dt><dd>How many come up for the word (+ switched off ones, in grey).</dd>
+        </dl>
+        <p id="wordhelp"></p>
+        <p>For a translator: download the list, fill in a column in any spreadsheet program, and upload it
+          again (saved as CSV, UTF-8).</p>
+      </div>
     </section>
 
     <section id="shots" class="hidden">
-      <div class="help">
-        Screenshots of the laptop's screen: press <b>Print Screen</b> on the laptop, or the button here.
-        They can show the camera picture (in the camera games), so they stay on the laptop:
-        only you, logged in here, can see or download them. The newest 200 are kept.
+      <div class="toolbar">
+        <button class="btn primary" id="takeshot">📷 Take a screenshot now</button>
+        <button class="btn" id="reloadshots">↻ Refresh</button>
+        <span class="small muted">or press <b>Print Screen</b> on the laptop</span>
       </div>
-      <p><button class="btn" id="takeshot">Take a screenshot now</button>
-        <button class="btn small" id="reloadshots">Refresh</button></p>
       <div class="grid" id="shotgrid"></div>
+      <div class="key">
+        <h4>Good to know</h4>
+        <p style="margin-top:0">Screenshots can show the camera picture (in the camera games), so they stay on the laptop:
+          only you, logged in here, can see or download them. The newest 200 are kept.</p>
+      </div>
     </section>
 
     <section id="games" class="hidden">
-      <div class="help">
-        Each game's settings, and what it says, per language. Give a line several versions and the game picks one at random
-        each time (never the same twice in a row): texts are said by the laptop's voice, and you can
-        record your own (🎙, e.g. "Where is Arthuri?" in your own voice) or upload a sound file.
-        Without texts of your own, the standard one (in grey) is used.
-      </div>
       <div id="gamelines"></div>
-      <p class="muted small" id="gameaddons"></p>
+      <div class="key">
+        <h4>Key</h4>
+        <dl>
+          <dt><span class="chip muted">▶ Peekaboo! <span class="small">(standard)</span></span></dt><dd>The standard line, used while you haven't added your own.</dd>
+          <dt><span class="chip">▶ Peekaboo! ×</span></dt><dd>Your own version. With several, the game picks one at random (never the same twice in a row).</dd>
+          <dt>🎙</dt><dd>Record your own voice saying it (opens a secure page), or upload a sound file.</dd>
+        </dl>
+        <p id="gameaddons"></p>
+      </div>
     </section>
 
     <section id="settings" class="hidden">
-      <fieldset><legend>Languages (the globe offers these) <span class="savedmark" id="saved-languages"></span></legend><div id="setlangs"></div></fieldset>
-      <fieldset><legend>Games in the icon row <span class="savedmark" id="saved-games"></span></legend><div id="setgames"></div></fieldset>
-      <fieldset><legend>Highest volume <span class="savedmark" id="saved-max_volume"></span></legend>
-        <input type="range" id="maxvol" min="0.2" max="1" step="0.05" style="width:16rem">
-        <span id="maxvoltxt"></span>
+      <fieldset><legend>Languages the globe offers <span class="savedmark" id="saved-languages"></span></legend><div id="setlangs" class="checks"></div></fieldset>
+      <fieldset><legend>Games in the icon row <span class="savedmark" id="saved-games"></span></legend><div id="setgames" class="checks"></div></fieldset>
+      <fieldset><legend>Sound</legend>
+        <div class="row2"><label for="maxvol">Highest volume</label>
+          <div><input type="range" id="maxvol" min="0.2" max="1" step="0.05" style="width:14rem;vertical-align:middle">
+            <span id="maxvoltxt"></span> <span class="savedmark" id="saved-max_volume"></span></div>
+          <div class="note">The volume keys on the laptop go no higher (the bar there shows the rest in red).</div></div>
+        <div class="row2"><label for="playwhere">▶ on these pages plays</label>
+          <div><select id="playwhere"><option value="laptop">on the laptop</option>
+            <option value="here">on this device</option></select></div>
+          <div class="note">Kept for this browser only.</div></div>
       </fieldset>
-      <fieldset><legend>Sound from the ▶ buttons</legend>
-        <label>▶ plays <select id="playwhere"><option value="laptop">on the laptop</option>
-          <option value="here">on this device</option></select></label>
-        <p class="muted small">For the voices, recordings and samples on these pages. Kept for this browser only.</p>
-      </fieldset>
-      <fieldset><legend>When nobody plays <span class="savedmark" id="saved-dim_minutes"></span>
-          <span class="savedmark" id="saved-quit_minutes"></span></legend>
-        <label>Screen goes dark after <select id="dimmin"></select></label><br>
-        <label>Logs out after <select id="quitmin"></select></label>
-        <p class="muted small">"Nobody plays" means no key, touch or click, and no movement in front of the
-          camera in a camera game. A touch or key wakes the screen (and does nothing else).
-          While the screen is dark the camera is off.</p>
-      </fieldset>
-      <fieldset><legend>For testing <span class="savedmark" id="saved-show_motion"></span></legend>
-        <label class="check"><input type="checkbox" id="showmotion"> Show movement in the camera games
-          <span class="muted small">(rings where the camera sees movement, green dots on the faces it finds, and
-          the areas a game listens to: the xylophone's bars, the moles' heads)</span></label>
+      <fieldset><legend>When nobody plays</legend>
+        <div class="row2"><label for="dimmin">Screen goes dark after</label>
+          <div><select id="dimmin"></select> <span class="savedmark" id="saved-dim_minutes"></span></div></div>
+        <div class="row2"><label for="quitmin">Logs out after</label>
+          <div><select id="quitmin"></select> <span class="savedmark" id="saved-quit_minutes"></span></div>
+          <div class="note">Nobody plays = no key, touch or click, and no movement in front of the camera in a
+            camera game. A touch or key wakes the screen (and does nothing else); while it's dark the camera is off.</div></div>
       </fieldset>
       <fieldset><legend>Voices</legend>
-        <p class="muted small">The voice and speed for each language (higher speed number = slower).
-          ▶ plays a sample. After a change, the laptop makes the speech again for that language in the
-          background: a few minutes, and words not made yet are silent until then.</p>
         <div id="setvoices"></div>
+        <p class="muted small" style="margin:.5rem 0 0">Speed: a higher number is slower. After a change, the laptop makes the
+          speech again for that language in the background (a few minutes; words not made yet are silent until then).</p>
       </fieldset>
-      <p class="muted small">Changes (settings, pictures, words) show on the laptop a moment after you
-        make them: every tick is saved straight away (you'll see <span style="color:#2e9d4a">✓ Saved</span>).
-        <b>Close page</b> just switches the page off.</p>
+      <fieldset><legend>For testing <span class="savedmark" id="saved-show_motion"></span></legend>
+        <label class="check"><input type="checkbox" id="showmotion"> Show movement in the camera games</label>
+        <p class="muted small" style="margin:.2rem 0 0">Rings where the camera sees movement, dots on the faces and hands it
+          finds, and the areas a game listens to (the xylophone's bars, the moles' heads).</p>
+      </fieldset>
+      <p class="muted small">Everything is saved as you change it (<span style="color:#2e9d4a">✓ Saved</span>) and shows on the
+        laptop a moment later. <b>Close page</b> just switches the page off.</p>
     </section>
   </main>
 </div>
 <div id="toast"></div>
 <div id="big" class="hidden"><img alt=""></div>
+<dialog id="photo"></dialog>
+<div id="menu" class="hidden"></div>
 <script src="/admin.js"></script>
 </body>
 </html>

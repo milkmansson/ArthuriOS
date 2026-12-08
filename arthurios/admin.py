@@ -361,6 +361,71 @@ class Admin:
             raise ValueError("outside the picture folder")
         return p
 
+    # ---------- removed pictures (the archive) ----------
+
+    def removed_root(self) -> Path:
+        return config.ARCHIVE / "removed"
+
+    def removed_path(self, rel: str) -> Path:
+        """A path from the page -> a picture in the archive (or ValueError)."""
+        base = self.removed_root().resolve()
+        p = (base / content.nfc(rel)).resolve()
+        if base not in p.parents or not p.is_file():
+            raise ValueError("no such removed picture")
+        return p
+
+    def removed(self) -> list:
+        """Removed pictures, newest first: [{path, word ("category/word" it came from, if that
+        word is still there), when}]. Recordings and sounds aren't listed."""
+        base = self.removed_root()
+        if not base.is_dir():
+            return []
+        out = []
+        for f in base.rglob("*"):
+            rel = f.relative_to(base)
+            if (f.suffix.lower() not in (".jpg", ".jpeg", ".png", ".webp") or not f.is_file()
+                    or any(part.startswith(".") for part in rel.parts) or rel.parts[0] == "sounds"):
+                continue
+            word = content.nfc(str(rel.parent)) if len(rel.parts) == 3 else ""
+            if word and not (self.root / word).is_dir():
+                word = ""
+            out.append({"path": content.nfc(str(rel)), "word": word, "when": f.stat().st_mtime})
+        return sorted(out, key=lambda r: -r["when"])[:300]
+
+    def removed_thumbnail(self, rel: str, width: int) -> bytes:
+        import cv2
+        img = cv2.imread(str(self.removed_path(rel)), cv2.IMREAD_UNCHANGED)
+        if img is None:
+            raise ValueError("not a picture")
+        img = on_white(img)
+        h, w = img.shape[:2]
+        f = width / max(h, w)
+        if f < 1:
+            img = cv2.resize(img, (int(w * f), int(h * f)), interpolation=cv2.INTER_AREA)
+        return cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 80])[1].tobytes()
+
+    def restore(self, rel: str, word: str = "") -> str:
+        """Puts a removed picture back: into the word it came from, or `word` ("category/word")."""
+        with self.lock:
+            src = self.removed_path(rel)
+            if not word:
+                parts = Path(rel).parts
+                word = str(Path(*parts[:2])) if len(parts) == 3 else ""
+            if not word:
+                raise ValueError("choose a word to put it in")
+            folder = self._folder(word)
+            dest = self.next_name(folder).with_suffix(src.suffix.lower())
+            shutil.move(src, dest)
+            meta = src.parent / ".sources" / (src.stem + ".json")
+            if meta.exists():
+                (folder / ".sources").mkdir(exist_ok=True)
+                shutil.move(meta, folder / ".sources" / (dest.stem + ".json"))
+            new = content.nfc(str(dest.relative_to(self.root)))
+            with open(self.removed_root() / "removed.log", "a", encoding="utf-8") as f:
+                f.write(f"{time.strftime('%Y-%m-%d %H:%M')}\t{rel} put back as {new}\n")
+            self.touch()
+        return new
+
     def state(self) -> dict:
         langs_csv, words = content.read_words(self.root)
         st = settings.load()
@@ -411,6 +476,7 @@ class Admin:
             "v": versions,           # picture path -> version, so thumbnails are never stale
             "screenshots": screenshots.listing(),
             "loose_pictures": loose,
+            "removed": self.removed(),
             "colours": COLOURS,
             "games": self.games_state(st),
             "game_problems": [f"{where}: {what.strip().splitlines()[-1]}" for where, what in games.problems],
@@ -1093,6 +1159,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(401, {"error": "login"})
             if path == "/api/state":
                 return self.send(200, self.admin.state())
+            if path == "/img" and q.get("removed"):
+                return self.send(200, self.admin.removed_thumbnail(q["p"], min(1280, int(q.get("w", 240)))), "image/jpeg")
             if path == "/img":
                 return self.send(200, self.admin.thumbnail(q["p"], min(1280, int(q.get("w", 240)))), "image/jpeg")
             if path == "/api/say":
@@ -1169,6 +1237,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/category/remove":
                 a.remove_category(str(d.get("name", "")))
                 return self.send(200, {"ok": True})
+            if path == "/api/restore":
+                return self.send(200, {"path": a.restore(str(d.get("path", "")), str(d.get("word", "")))})
             if path == "/api/remove":
                 a.check(d["path"], d.get("v"))
                 a.remove(d["path"])
