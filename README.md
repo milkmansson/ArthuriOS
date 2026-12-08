@@ -134,6 +134,12 @@ On the page:
   More photos of the same thing: **Add photos of this** in the word's **⋯** menu.
   **Also shows** in a picture's panel lists the other things in it (see
   [One photo, several words](#one-photo-several-words)).
+- **Commons:** search Wikimedia Commons for photos and add them straight to a word (**Add to**),
+  or to **To sort** to name them there. Only freely licensed photos are shown, and each one keeps
+  its title, author and license in `.sources/<n>.json` next to it, which moves with the photo; the
+  credits list (`content/CREDITS-PICTURES.md`) is made from those files. **Find on Commons** in a
+  word's **⋯** menu searches for that word. Photos you have already are marked "✓ here". Only the
+  search words go to Wikimedia.
 - **Words:** every word in every language, as a table with a thumbnail. ▶ plays what the voice will say.
   The whole list can be downloaded as `words.csv`, filled in with any spreadsheet program
   (a translator adding a language, say), and uploaded again.

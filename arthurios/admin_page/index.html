@@ -182,6 +182,16 @@
   #picker button:hover, #picker button.on { background:#fdf0dc; }
   .swatch.big { width:1rem; height:1rem; border-radius:.25rem; display:inline-block; vertical-align:-.15rem; }
   .coloursnode > summary b { letter-spacing:.01em; }
+  #cqbox { flex:0 1 22rem; min-width:12rem; }
+  #cq { width:100%; font-size:1rem; padding:.4rem 2rem .4rem .6rem; border-radius:.5rem; }
+  .grid.commons .pic .ctitle { font-size:.8rem; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .cto { display:inline-flex; align-items:center; gap:.4rem; }
+  .grid.commons .pic .row.cby { display:block; }
+  .grid.commons .pic .row.ctitle { display:block; }
+  .grid.commons .pic .cby { font-size:.72rem; color:var(--soft); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .grid.commons .pic .cby a { color:inherit; }
+  .grid.commons .pic.added { opacity:.6; }
+  #cmore { text-align:center; margin:1rem 0; }
   #picker .via { color:var(--soft); font-size:.85rem; margin-left:.4rem; }
   #picker .pnone { padding:.5rem; color:var(--soft); }
   .key dd { margin:0; color:var(--soft); }
@@ -231,6 +241,7 @@
     <h1>ArthuriOS</h1>
     <nav>
       <button data-tab="pictures" class="on">Pictures</button>
+      <button data-tab="commons">Commons</button>
       <button data-tab="words">Words</button>
       <button data-tab="games">Games</button>
       <button data-tab="settings">Settings</button>
@@ -276,6 +287,34 @@
         </dl>
         <p><b>Tap a photo</b> to open it: show it on the laptop, its colour, what else it shows, move or remove it.
           <b>Removed</b> photos go to the archive on the laptop, and can be put back.</p>
+      </div>
+    </section>
+
+    <section id="commons" class="hidden">
+      <div class="toolbar">
+        <span class="clearable" id="cqbox"><input type="search" id="cq" autocomplete="off" enterkeyhint="search"
+          placeholder="🔍 Search Wikimedia Commons"><button type="button" class="clear" title="Clear" tabindex="-1">✕</button></span>
+        <button class="btn primary" id="cgo">Search</button>
+        <label class="check"><input type="checkbox" id="cquality" checked> Only the best photos</label>
+        <span class="grow"></span>
+        <span class="cto"><span class="small muted">Add to</span> <select class="pick" id="cto"></select></span>
+      </div>
+      <p id="cnote" class="small muted"></p>
+      <div class="grid commons" id="cgrid"></div>
+      <div id="cmore"></div>
+      <div class="key">
+        <h4>Key</h4>
+        <dl>
+          <dt><span class="btn small primary">+ Add</span></dt><dd>Fetches the photo (at most 1280 px) into the word chosen in <b>Add to</b>, or to
+            <b>To sort</b> on Pictures, to name it there.</dd>
+          <dt><span class="chip">✓ here</span></dt><dd>You have this photo already (it says where).</dd>
+          <dt>↗</dt><dd>Its page on Commons: who took it, and its license.</dd>
+        </dl>
+        <p class="small" style="margin-bottom:0">Only freely licensed photos are shown (CC0, public domain, CC BY, CC BY-SA). Each one
+          keeps its name, author and license next to it, and they go into the credits list when the photos are copied
+          to GitHub. Searching in English finds the most. <b>Only the best photos</b> = Commons' "Quality images":
+          fewer, but well taken. File names that sound wrong for a small child (dead, hunting…) are left out, but look
+          at each photo before adding it. Only the search words go to Wikimedia.</p>
       </div>
     </section>
 

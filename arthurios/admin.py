@@ -29,7 +29,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
 
-from . import config, content, dictionary, game_lines, games, remove, screenshots, settings, tts, voices
+from . import commons, config, content, dictionary, game_lines, games, remove, screenshots, settings, tts, voices
 from .lang import COLOURS, LANGS
 
 PAGE_DIR = Path(__file__).resolve().parent / "admin_page"
@@ -921,6 +921,57 @@ class Admin:
                 return wid
         return None
 
+    # ---- photos from Wikimedia Commons ----
+
+    def commons_have(self) -> dict:
+        """Commons file name -> where that photo is here (pictures, and those waiting to be sorted)."""
+        have = {}
+        for meta in self.root.glob("**/.sources/*.json"):
+            try:
+                title = json.loads(meta.read_text()).get("title")
+            except (OSError, ValueError):
+                continue
+            img = meta.parent.parent / (meta.stem + ".jpg")
+            if title and img.is_file():
+                have[title] = content.nfc(str(img.relative_to(self.root)))
+        return have
+
+    def commons_search(self, query: str, quality: bool, offset: int) -> dict:
+        query = " ".join(query.split())[:100]
+        if not query:
+            raise ValueError("type what to look for")
+        try:
+            found, more = commons.search(query, 24, quality, offset)
+            if quality and not found and not offset:          # nothing among the best: look at all
+                quality = False
+                found, more = commons.search(query, 24, False, 0)
+        except OSError as e:
+            raise ValueError(f"couldn't reach Wikimedia Commons ({e})")
+        have = self.commons_have()
+        for r in found:
+            r["have"] = have.get(r["title"], "")
+        return {"results": found, "more": more, "quality": quality}
+
+    def commons_add(self, title: str, word: str = "") -> str:
+        """Fetches the photo (at most 1280 px) into a word ("category/word id"), or to "To sort",
+        with its source and license next to it."""
+        have = self.commons_have().get(title)
+        if have:
+            raise ValueError(f"that photo is here already: {have}")
+        try:
+            r = commons.details(title)
+            data = commons.get(r["thumb"])
+        except OSError as e:
+            raise ValueError(f"couldn't reach Wikimedia Commons ({e})")
+        with self.lock:
+            folder = self._folder(word) if word else self.root / self.INBOX
+            rel = self._save_image(folder, data)
+            img = self.root / rel
+            (img.parent / ".sources").mkdir(exist_ok=True)
+            (img.parent / ".sources" / (img.stem + ".json")).write_text(
+                json.dumps(commons.source_record(r), ensure_ascii=False, indent=1))
+        return rel
+
     def upload(self, word: str, data: bytes) -> str:
         return self._save_image(self._folder(word), data)
 
@@ -1178,6 +1229,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/voice-sample":
                 f = self.admin.voice_sample(q.get("lang", ""), q.get("voice", ""), q.get("speed", 1))
                 return self.send(200, f.read_bytes(), "audio/wav")
+            if path == "/api/commons/search":
+                return self.send(200, self.admin.commons_search(q.get("q", ""), q.get("quality", "1") == "1",
+                                                                int(q.get("offset", 0) or 0)))
             if path == "/api/voices/available":
                 L = LANGS[q["lang"]]
                 return self.send(200, voices.available(L.voice_locales or [L.voice.split("-")[0]]))
@@ -1238,6 +1292,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/category/remove":
                 a.remove_category(str(d.get("name", "")))
                 return self.send(200, {"ok": True})
+            if path == "/api/commons/add":
+                return self.send(200, {"path": a.commons_add(str(d.get("title", "")), str(d.get("word", "")))})
             if path == "/api/restore":
                 return self.send(200, {"path": a.restore(str(d.get("path", "")), str(d.get("word", "")))})
             if path == "/api/remove":

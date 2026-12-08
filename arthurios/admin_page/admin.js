@@ -70,6 +70,7 @@ async function load() {
   drawSettings();
   drawGames();
   drawShots();
+  drawCommonsTarget();
 }
 
 const langOn = code => S.languages.find(l => l.code === code)?.on;
@@ -399,6 +400,7 @@ function wordMenu(btn, key) {
   const w = findWord(key), cat = key.split("/")[0];
   const items = [
     { label: "📷 Add photos of this…", run: () => pickFiles(f => uploadFiles(key, f).catch(fail)) },
+    { label: "🔎 Find on Commons", run: () => findOnCommons(key) },
     { label: "✏️ Edit names", run: () => editNames(w.id) },
     { label: "🎙 Record your own voice", run: () => goRecord(`word=${encodeURIComponent(key)}`) },
     { label: "↪ Move to another category…", run: () => openMenu(btn, S.categories.filter(c => c.name !== cat)
@@ -1335,7 +1337,7 @@ $("#reloadshots").onclick = load;
 
 function showTab(name) {
   for (const b of document.querySelectorAll("nav button")) b.classList.toggle("on", b.dataset.tab === name);
-  for (const s of ["pictures", "words", "games", "settings", "shots"]) $("#" + s).classList.toggle("hidden", s !== name);
+  for (const s of ["pictures", "commons", "words", "games", "settings", "shots"]) $("#" + s).classList.toggle("hidden", s !== name);
 }
 for (const b of document.querySelectorAll("nav button")) b.onclick = () => showTab(b.dataset.tab);
 
@@ -1469,4 +1471,82 @@ document.addEventListener("click", e => {
   i.value = "";
   i.dispatchEvent(new Event("input", { bubbles: true }));
   i.focus();
+});
+
+// ---------- photos from Wikimedia Commons ----------
+
+let commonsQuery = null;         // {q, quality, offset} of the last search, for "More"
+
+function drawCommonsTarget() {
+  const sel = $("#cto"), keep = sel.value || "@inbox";
+  sel.innerHTML = `<option value="@inbox">📥 To sort (name it later)</option>` +
+    moveOptions("").replace(/<option value="">[^<]*<\/option>/, "");
+  sel.value = [...sel.options].some(o => o.value === keep) ? keep : "@inbox";
+}
+
+const commonsName = title => title.replace(/^File:/, "").replace(/\.[a-z]+$/i, "").replace(/_/g, " ");
+
+function commonsCard(r) {
+  return `<div class="pic ${r.have ? "added" : ""}" data-title="${esc(r.title)}">
+    <img loading="lazy" src="${esc(r.thumb)}" data-big="${esc(r.big)}" alt="" title="See it big" referrerpolicy="no-referrer">
+    <div class="row ctitle" title="${esc(commonsName(r.title))}">${esc(commonsName(r.title))}</div>
+    <div class="row cby" title="${esc(r.author)}, ${esc(r.license)}">${esc(r.author || "?")} · ${esc(r.license)}
+      <a href="${esc(r.page)}" target="_blank" rel="noopener noreferrer" title="On Commons">↗</a></div>
+    <div class="row">${r.have ? `<span class="chip" title="${esc(r.have)}">✓ here: ${esc(r.have.replace(/^\.inbox\//, "to sort/"))}</span>`
+      : `<button class="btn small primary" data-cadd>+ Add</button>`}</div>
+  </div>`;
+}
+
+async function commonsSearch(more) {
+  const q = $("#cq").value.trim();
+  if (!q) return $("#cq").focus();
+  if (!more) commonsQuery = { q, quality: $("#cquality").checked, offset: 0 };
+  $("#cnote").textContent = "Searching…";
+  if (!more) $("#cgrid").innerHTML = "";
+  $("#cmore").innerHTML = "";
+  try {
+    const c = commonsQuery;
+    const r = await api(`/api/commons/search?q=${encodeURIComponent(c.q)}&quality=${c.quality ? 1 : 0}&offset=${c.offset}`);
+    if (c !== commonsQuery) return;                     // another search started meanwhile
+    c.quality = r.quality; c.offset = r.more;
+    $("#cgrid").insertAdjacentHTML("beforeend", r.results.map(commonsCard).join(""));
+    const n = $("#cgrid").children.length;
+    $("#cnote").textContent = !n ? `Nothing found for "${c.q}". Try other words, or in English.`
+      : `${n} photo${n === 1 ? "" : "s"} for "${c.q}"` +
+        (r.quality ? " (only the best photos: untick it for more)" : $("#cquality").checked ? " (none among the best photos, so all of them)" : "");
+    if (r.more != null) $("#cmore").innerHTML = `<button class="btn" id="cmorebtn">More</button>`;
+  } catch (e) { $("#cnote").textContent = ""; fail(e); }
+}
+
+function findOnCommons(key) {
+  const w = findWord(key);
+  drawCommonsTarget();
+  $("#cto").value = key;
+  $("#cq").value = w.names.en || w.id.replace(/-/g, " ");
+  showTab("commons");
+  commonsSearch();
+}
+
+$("#cgo").onclick = () => commonsSearch();
+$("#cq").addEventListener("keydown", e => { if (e.key === "Enter") commonsSearch(); });
+$("#cquality").onchange = () => { if ($("#cq").value.trim()) commonsSearch(); };
+$("#cmore").addEventListener("click", e => { if (e.target.id === "cmorebtn") commonsSearch(true); });
+$("#cgrid").addEventListener("click", async e => {
+  const t = e.target, card = t.closest("[data-title]");
+  if (!card) return;
+  if (t.tagName === "IMG") {
+    $("img", $("#big")).src = t.dataset.big;
+    return $("#big").classList.remove("hidden");
+  }
+  if (!("cadd" in t.dataset)) return;
+  const to = $("#cto").value, word = to === "@inbox" ? "" : to;
+  t.disabled = true; t.textContent = "Adding…";
+  try {
+    const r = await api("/api/commons/add", { title: card.dataset.title, word });
+    card.classList.add("added");
+    t.outerHTML = `<span class="chip">✓ ${word ? "added to " + esc(word.split("/")[1]) : "in To sort"}</span>`;
+    if (word) openNodes.add(word);
+    toast(word ? "Added: " + r.path : "Added to To sort, on Pictures");
+    load();
+  } catch (err) { t.disabled = false; t.textContent = "+ Add"; fail(err); }
 });
