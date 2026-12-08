@@ -487,7 +487,8 @@ class Admin:
             "quit_minutes": st["quit_minutes"],
             "voices": self.voice_state(),
             "game_lines": self.game_lines_state(),
-            "lang_info": {c: {"help": L.word_help, "example": L.example} for c, L in LANGS.items()},
+            "lang_info": {c: {"help": L.word_help, "example": L.example,
+                                "colours": {k: v[""] for k, v in L.colours.items()}} for c, L in LANGS.items()},
         }
 
     def thumbnail(self, rel: str, width: int) -> bytes:

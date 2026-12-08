@@ -124,6 +124,8 @@ On the page:
   The long word lists (**Move to**, **Also shows**, **…or it's a photo of**, **Put back** into)
   open with a box to type in: the first letters of a name in any language, or of a category, find
   the word wherever it is (`ko` finds cow, *ko*, and dog, *koira*).
+  At the bottom, **🎨 colours** lists every photo that has a colour, by colour (as the colours game
+  sees them); the colours themselves are fixed, with their names in the language files.
 - **Adding new things:** **Add new photos** in a category's **⋯** menu. Each photo becomes a new word of
   its own, with no names yet, so it doesn't show in the app. It waits under **Needs names** at the
   top, with its thumbnail and a box for each language: fill in what you know and press **Save**

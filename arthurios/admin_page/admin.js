@@ -179,6 +179,53 @@ function elsewhereCard(rel, wordId) {
   </div>`;
 }
 
+// A photo in the colours view: the word it's filed under instead of the file name.
+function colourCard(p, key) {
+  return picCard(p, key).replace(/<span class="fname">[^<]*<\/span>/,
+    `<span class="fname">${esc(label(findWord(key)))}</span>`);
+}
+
+// The colours game's colours, as a category of their own: every photo with that colour.
+const COLOURS_NODE = "#colours";
+const colourName = (c, code) => S.lang_info?.[code]?.colours?.[c] || "";
+function colourPics(c) {
+  const out = [];
+  for (const { cat, w } of allWords()) for (const p of w.pictures)
+    if (p.colour === c && (picView !== "off" || p.hidden)) out.push({ p, key: cat + "/" + w.id });
+  return out;
+}
+const colourGrid = c => colourPics(c).map(({ p, key }) => colourCard(p, key)).join("");
+
+function drawColours(q, opened) {
+  const isOpen = n => opened(n) || !!q || picView === "off";
+  const langs = S.languages.filter(l => l.on);
+  drawColours.found = 0;
+  const rows = S.colours.map(c => {
+    const pics = colourPics(c), node = COLOURS_NODE + "/" + c;
+    const names = langs.map(l => colourName(c, l.code)).filter(Boolean);
+    if (q && ![c, ...names].some(n => fold(n).includes(q))) return "";
+    if (picView === "off" && !pics.length) return "";
+    const on = pics.filter(x => !x.p.hidden).length;
+    drawColours.found++;
+    return `<details data-node="${esc(node)}" ${isOpen(node) ? "open" : ""}>
+      <summary><span class="swatch big" style="background:${SWATCH[c]}"></span>
+        <span class="wordname">${esc(c)}</span>
+        <span class="count">${esc([...new Set(names)].filter(n => n !== c).join(" · "))}</span>
+        <span class="count">${pics.length} picture${pics.length === 1 ? "" : "s"}${pics.length > on ? `, ${pics.length - on} switched off` : ""}</span>
+        ${on ? "" : '<span class="badge no">not in the game</span>'}</summary>
+      <div class="grid">${isOpen(node) ? colourGrid(c) : ""}</div>
+    </details>`;
+  }).join("");
+  if (!rows) return "";
+  const total = S.colours.reduce((n, c) => n + colourPics(c).length, 0);
+  return `<details data-node="${COLOURS_NODE}" class="coloursnode" ${isOpen(COLOURS_NODE) ? "open" : ""}>
+    <summary><b>🎨 colours</b> <span class="count">${S.colours.length} colours, ${total} pictures · the colours game</span></summary>
+    <div class="says"><span>Every photo that has a colour, by colour. The photos stay filed under their own
+      words; open one to change its colour. A colour with no pictures doesn't come up in the game.</span></div>
+    ${rows}
+  </details>`;
+}
+
 const gridFor = (w, key) => picView === "off"
   ? w.pictures.filter(p => p.hidden).map(p => picCard(p, key)).join("")
   : w.pictures.map(p => picCard(p, key)).join("") + w.also_from.map(rel => elsewhereCard(rel, w.id)).join("");
@@ -254,8 +301,10 @@ function drawTree() {
         <button class="more" data-cmenu="${esc(c.name)}" title="More for this category">⋯</button></summary>
       ${words}
     </details>`;
-  }).join("");
-  $("#picfound").textContent = !q ? "" : found ? `${found} word${found === 1 ? "" : "s"} found` : "Nothing found";
+  }).join("") + drawColours(q, isOpen);
+  const nc = q ? drawColours.found : 0;
+  $("#picfound").textContent = !q ? "" : !found && !nc ? "Nothing found" : [found && `${found} word${found === 1 ? "" : "s"}`,
+    nc && `${nc} colour${nc === 1 ? "" : "s"}`].filter(Boolean).join(" and ") + " found";
   const loose = S.loose_pictures.length + S.unfiled_words.length;
   $("#loose").innerHTML = !loose ? "" : `<div class="help">
     ${S.loose_pictures.length ? `<p>Pictures not in a word folder (they don't show): ${S.loose_pictures.map(esc).join(", ")}</p>` : ""}
@@ -268,7 +317,9 @@ $("#tree").addEventListener("toggle", e => {
   if (d.open) {
     if (!searchText()) openNodes.add(d.dataset.node);     // opened by a search: not remembered
     const grid = $(".grid", d);
-    if (grid && !grid.children.length) {          // draw a word's pictures when it's opened
+    if (grid && !grid.children.length && d.dataset.node.startsWith(COLOURS_NODE + "/")) {
+      grid.innerHTML = colourGrid(d.dataset.node.split("/")[1]);
+    } else if (grid && !grid.children.length) {          // draw a word's pictures when it's opened
       const [cat, id] = d.dataset.node.split("/");
       const w = S.categories.find(c => c.name === cat)?.words.find(x => x.id === id);
       if (w) grid.innerHTML = gridFor(w, d.dataset.node);
