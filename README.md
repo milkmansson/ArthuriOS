@@ -198,7 +198,10 @@ the same one twice in a row:
 - **recordings**: **🎙 Record** opens the recording page for that line ("Where is Arthuri?!" in
   your own voice), or upload a sound file. Each one saved is added as another version.
 
-The texts are kept in `settings.json` (`game_lines`), and the recordings in
+The dot by each version switches it off (a red ✕) without deleting it, and on again: the standard
+text and your recordings too. If every version of a line is off, the game says nothing there.
+
+The texts are kept in `settings.json` (`game_lines`, and the switched-off ones in `game_lines_off`), and the recordings in
 `/srv/arthurios/sounds/<game>/<language>/` as `found-1.wav`, `hidden-2.wav` and so on. The
 recordings are personal (a name, a family voice), so they live outside the pictures and are
 never copied to the repository. When a recording is played for "Peekaboo!", the screen shows

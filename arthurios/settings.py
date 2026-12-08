@@ -8,6 +8,8 @@
                                          language file's (speed: higher = slower, 0.6-2.5)
    "game_lines": {"peekaboo": {"sv": {"hidden": ["Var är Arthuri?"]}}}}
                                          what the games say, several versions (game_lines.py)
+   "game_lines_off": {"peekaboo": {"sv": {"found": ["text:Tittut!", "file:found-1.wav"]}}},
+                                         versions switched off (kept, but not said)
    "show_motion": true,                  for testing: the camera games show where they see movement
    "browse_hidden": true,                Up / Down in the app also step through switched-off pictures
    "options": {"moles": {"goal": 10}},   each game's own options (the Games tab)
@@ -30,7 +32,7 @@ GAME_KEY = re.compile(r"^[a-z][a-z0-9_]{0,30}$")     # the games themselves: gam
 def defaults() -> dict:
     # games: None = all of them (games.chosen() works out the list)
     return {"languages": list(LANGS), "games": None, "max_volume": config.VOLUME_MAX,
-            "voices": {}, "game_lines": {}, "show_motion": False, "browse_hidden": True, "options": {},
+            "voices": {}, "game_lines": {}, "game_lines_off": {}, "show_motion": False, "browse_hidden": True, "options": {},
             "dim_minutes": 10, "quit_minutes": 60}
 
 
@@ -67,6 +69,7 @@ def clean(data: dict) -> dict:
                 out["options"][game] = good
     from . import game_lines
     out["game_lines"] = game_lines.clean(data.get("game_lines"))
+    out["game_lines_off"] = game_lines.clean(data.get("game_lines_off"), ids=True)
     voices = data.get("voices") if isinstance(data.get("voices"), dict) else {}
     for code, v in voices.items():
         if code not in LANGS or not isinstance(v, dict):

@@ -6,6 +6,8 @@ one at random each time:
     without any, the standard text: the language file's "says" ("peekaboo_found": "Tittut!"),
     else the game's own (gamekit.Line), else its English one;
   - own recordings: config.GAME_SOUNDS/<game>/<lang>/<line>-<n>.wav (or .mp3, .ogg).
+Any version can be switched off without deleting it: settings.json "game_lines_off"
+{"peekaboo": {"sv": {"found": ["text:Tittut!", "file:found-2.wav"]}}}.
 """
 
 import random
@@ -57,10 +59,22 @@ def recordings(game: str, lang: str, line: str) -> list:
         return []
 
 
+def version_id(kind: str, what) -> str:
+    """How a version is named in "game_lines_off": "text:<the text>" or "file:<file name>"."""
+    return f"text:{what}" if kind == "text" else f"file:{getattr(what, 'name', what)}"
+
+
+def switched_off(settings: dict, game: str, lang: str, line: str) -> set:
+    return set((((settings.get("game_lines_off") or {}).get(game) or {}).get(lang) or {}).get(line) or [])
+
+
 def choose(settings: dict, game: str, lang: str, line: str):
-    """-> ("text", text) or ("file", path): one of the versions, not the same as last time."""
+    """-> ("text", text) or ("file", path): one of the versions switched on, not the same as last
+    time; None when every version is switched off (the game then says nothing there)."""
     options = [("text", t) for t in texts(settings, game, lang, line)]
     options += [("file", f) for f in recordings(game, lang, line)]
+    off = switched_off(settings, game, lang, line)
+    options = [o for o in options if version_id(*o) not in off]
     if not options:
         return None
     key = (game, lang, line)
@@ -71,17 +85,24 @@ def choose(settings: dict, game: str, lang: str, line: str):
     return pick
 
 
-def clean(data) -> dict:
-    """settings.json "game_lines", checked."""
+def clean(data, ids: bool = False) -> dict:
+    """settings.json "game_lines" (or, with ids, "game_lines_off"), checked."""
     out = {}
     for game, langs in (data or {}).items() if isinstance(data, dict) else []:
-        if not lines(game) or not isinstance(langs, dict):
+        known = lines(game)
+        if not known or not isinstance(langs, dict):
             continue
-        for lang, lines in langs.items():
-            if lang not in LANGS or not isinstance(lines, dict):
+        for lang, per_line in langs.items():
+            if lang not in LANGS or not isinstance(per_line, dict):
                 continue
-            for line, items in lines.items():
-                if line not in lines(game) or not isinstance(items, list):
+            for line, items in per_line.items():
+                if line not in known or not isinstance(items, list):
+                    continue
+                if ids:
+                    items = [str(t)[:120] for t in items if re.match(r"^(text|file):.", str(t))]
+                    items = list(dict.fromkeys(items))[:50]
+                    if items:
+                        out.setdefault(game, {}).setdefault(lang, {})[line] = items
                     continue
                 items = [re.sub(r"\s+", " ", str(t)).strip()[:100] for t in items]
                 items = list(dict.fromkeys(t for t in items if t))[:MAX_TEXTS]

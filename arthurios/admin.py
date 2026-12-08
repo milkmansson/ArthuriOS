@@ -607,7 +607,8 @@ class Admin:
                     line: {"texts": game_lines.texts(st, game, code, line),
                            "own": bool(((st["game_lines"].get(game) or {}).get(code) or {}).get(line)),
                            "default": game_lines.default_text(game, code, line),
-                           "recordings": [f.name for f in game_lines.recordings(game, code, line)]}
+                           "recordings": [f.name for f in game_lines.recordings(game, code, line)],
+                           "off": sorted(game_lines.switched_off(st, game, code, line))}
                     for line in lines}
         return out
 
@@ -624,6 +625,18 @@ class Admin:
             gl = st["game_lines"]
             gl.setdefault(game, {}).setdefault(lang, {})[line] = [str(t) for t in texts]
             st = settings.save(st)
+            self.touch()
+        return self.game_lines_state()
+
+    def set_game_line_off(self, game: str, lang: str, line: str, vid: str, off: bool) -> dict:
+        """Switches one version ("text:…" or "file:…") of a line off or on again (nothing is deleted)."""
+        self._game_line(game, lang, line)
+        with self.lock:
+            st = settings.load()
+            per = st["game_lines_off"].setdefault(game, {}).setdefault(lang, {})
+            ids = [i for i in per.get(line, []) if i != vid] + ([vid] if off else [])
+            per[line] = ids
+            settings.save(st)
             self.touch()
         return self.game_lines_state()
 
@@ -660,6 +673,9 @@ class Admin:
             archive = config.ARCHIVE / "removed" / "sounds" / game / lang
             archive.mkdir(parents=True, exist_ok=True)
             shutil.move(f, archive / f"{f.stem}-{time.strftime('%Y%m%d-%H%M%S')}{f.suffix}")
+            # a later recording may get this name again: it starts switched on
+            if f"file:{name}" in game_lines.switched_off(settings.load(), game, lang, line):
+                self.set_game_line_off(game, lang, line, f"file:{name}", False)
             self.touch()
 
     # ---------- voices ----------
@@ -1336,6 +1352,10 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/game-option":
                 return self.send(200, a.set_game_option(str(d.get("game", "")), str(d.get("name", "")),
                                                         d.get("value")))
+            if path == "/api/game-line-off":
+                return self.send(200, a.set_game_line_off(str(d.get("game", "")), str(d.get("lang", "")),
+                                                          str(d.get("line", "")), str(d.get("id", "")),
+                                                          d.get("off") is True))
             if path == "/api/game-lines":
                 texts = d.get("texts")
                 if not isinstance(texts, list):

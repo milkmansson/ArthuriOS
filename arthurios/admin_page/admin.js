@@ -1128,15 +1128,21 @@ function drawGames() {
       const body = Object.entries(lines.lines).map(([line, what]) => {
         const d = lines.langs[l.code][line];
         const q = `data-game="${g.key}" data-lang="${l.code}" data-line="${line}"`;
-        const chips = d.texts.map((t, i) => `<span class="chip ${d.own ? "" : "muted"}">
-            <button class="link" data-gplay="${esc(t)}" ${q}>▶</button> ${esc(t)}
+        // The dot switches a version off (✕) or on again, keeping it; × removes it.
+        const off = new Set(d.off || []);
+        const sw = id => `<button class="switch" data-goff="${esc(id)}" ${q} title="${off.has(id)
+          ? "Switched off: tap to switch on" : "Said in the game: tap to switch off"}">${off.has(id)
+          ? '<span class="x">✕</span>' : '<span class="dot ok"></span>'}</button>`;
+        const chips = d.texts.map((t, i) => `<span class="chip ${d.own ? "" : "muted"} ${off.has("text:" + t) ? "off" : ""}">
+            ${sw("text:" + t)}<button class="link" data-gplay="${esc(t)}" ${q}>▶</button> ${esc(t)}
             ${d.own ? `<button class="link" data-gdel="${i}" ${q} title="Remove">×</button>` : `<span class="small">(standard)</span>`}
           </span>`).join(" ");
-        const recs = d.recordings.map(n => `<span class="chip">
-            <button class="link" data-grecplay="${esc(n)}" ${q}>▶</button> 🎙 ${esc(n)}
+        const recs = d.recordings.map(n => `<span class="chip ${off.has("file:" + n) ? "off" : ""}">
+            ${sw("file:" + n)}<button class="link" data-grecplay="${esc(n)}" ${q}>▶</button> 🎙 ${esc(n)}
             <button class="link" data-grecdel="${esc(n)}" ${q} title="Remove">×</button></span>`).join(" ");
+        const nOn = d.texts.filter(t => !off.has("text:" + t)).length + d.recordings.filter(n => !off.has("file:" + n)).length;
         return `<div class="gline" ${q}>
-          <div><b>${esc(what)}</b></div>
+          <div><b>${esc(what)}</b>${nOn ? "" : ' <span class="small" style="color:#c62828">· all switched off: the game says nothing here</span>'}</div>
           <div>${chips} ${recs}</div>
           <div class="actions">
             <input data-gnew placeholder="Another version…" maxlength="100">
@@ -1203,7 +1209,14 @@ $("#gamelines").addEventListener("keydown", e => {
 $("#gamelines").addEventListener("click", async e => {
   const t = e.target, { game, lang, line } = t.dataset;
   try {
-    if (t.dataset.gplay !== undefined) play(lang, t.dataset.gplay);
+    const goff = t.closest("[data-goff]");
+    if (goff) {
+      const g = goff.dataset, d = S.game_lines[g.game].langs[g.lang][g.line];
+      const turnOff = !(d.off || []).includes(g.goff);
+      S.game_lines = await api("/api/game-line-off", { game: g.game, lang: g.lang, line: g.line, id: g.goff, off: turnOff });
+      drawGames();
+      toast(turnOff ? "Switched off (kept)" : "Switched on");
+    } else if (t.dataset.gplay !== undefined) play(lang, t.dataset.gplay);
     else if ("gadd" in t.dataset) addGameText(t.closest(".gline"));
     else if (t.dataset.gdel !== undefined) {
       const d = S.game_lines[game].langs[lang][line];
