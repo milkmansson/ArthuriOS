@@ -463,9 +463,10 @@ $("#tree").addEventListener("click", async e => {
   }
 });
 // The full-screen picture: one, or a row of them with ‹ › (← →, or a swipe) between them.
-let bigList = [], bigAt = 0;
-function showBig(list, at = 0) {
-  bigList = list; bigAt = at;
+// bar(i), if given, returns the html for a strip under the picture (buttons in it don't close it).
+let bigList = [], bigAt = 0, bigBar = null;
+function showBig(list, at = 0, bar = null) {
+  bigList = list; bigAt = at; bigBar = bar;
   drawBig();
   $("#big").classList.remove("hidden");
 }
@@ -474,6 +475,9 @@ function drawBig() {
   $("img", big).src = bigList[bigAt];
   for (const b of big.querySelectorAll(".pnav, .pcount")) b.classList.toggle("hidden", n < 2);
   $(".pcount", big).textContent = `${bigAt + 1} / ${n}`;
+  $(".bigbar", big).innerHTML = bigBar ? bigBar(bigAt) : "";
+  $(".bigbar", big).classList.toggle("hidden", !bigBar);
+  big.classList.toggle("withbar", !!bigBar);
   for (const k of [-1, 1]) if (n > 1) new Image().src = bigList[(bigAt + k + n) % n];
 }
 function stepBig(k) {
@@ -486,6 +490,7 @@ const bigOpen = () => !$("#big").classList.contains("hidden");
 $("#big").onclick = e => {
   const nav = e.target.closest(".pnav");
   if (nav) return stepBig(nav.classList.contains("next") ? 1 : -1);
+  if (e.target.closest(".bigbar")) return;
   $("#big").classList.add("hidden");
 };
 document.addEventListener("keydown", e => {
@@ -494,6 +499,14 @@ document.addEventListener("keydown", e => {
   else if (e.key === "ArrowRight") { e.preventDefault(); stepBig(1); }
   else if (e.key === "Escape") $("#big").classList.add("hidden");
 });
+let bigWheel = 0;                // the mouse wheel or a trackpad steps too, once per flick
+$("#big").addEventListener("wheel", e => {
+  e.preventDefault();
+  const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  if (Math.abs(d) < 4 || Date.now() - bigWheel < 350) return;
+  bigWheel = Date.now();
+  stepBig(d > 0 ? 1 : -1);
+}, { passive: false });
 let bigSwipe = null;
 $("#big").addEventListener("touchstart", e => { bigSwipe = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
 $("#big").addEventListener("touchend", e => {
@@ -1666,12 +1679,34 @@ $("#cgrid").addEventListener("click", async e => {
   const t = e.target, card = t.closest("[data-title]");
   if (!card) return;
   if (t.tagName === "IMG") {
-    const imgs = [...document.querySelectorAll("#cgrid img[data-big]")];
-    return showBig(imgs.map(i => i.dataset.big), imgs.indexOf(t));
+    const cards = [...document.querySelectorAll("#cgrid [data-title]")];
+    return showBig(cards.map(c => $("img", c).dataset.big), cards.indexOf(card), i => commonsBar(cards[i]));
   }
-  if (!("cadd" in t.dataset)) return;
-  const to = $("#cto").value, word = to === "@inbox" ? "" : to;
+  if ("cadd" in t.dataset) addCommons(card);
+});
+
+// Under the big picture: its name, credit, and the same + Add (or ✓) as on its card.
+function commonsBar(card) {
+  const row = $("[data-cadd]", card) ? `<button class="btn primary" data-cbigadd>+ Add to ${esc(commonsTo().label)}</button>`
+    : $(".chip", card).outerHTML;
+  return `<div class="ctitle">${$(".ctitle", card).innerHTML}</div><div class="cby">${$(".cby", card).innerHTML}</div><div>${row}</div>`;
+}
+const commonsTo = () => {
+  const o = $("#cto").selectedOptions[0];
+  return { word: o.value === "@inbox" ? "" : o.value, label: o.value === "@inbox" ? "To sort" : o.textContent.trim() };
+};
+$("#big").addEventListener("click", e => {
+  if (!e.target.closest("[data-cbigadd]")) return;
+  const card = [...document.querySelectorAll("#cgrid [data-title]")][bigAt];
+  if (card) addCommons(card, true);
+});
+
+async function addCommons(card, fromBig = false) {
+  const t = $("[data-cadd]", card);
+  if (!t) return;
+  const word = commonsTo().word;
   t.disabled = true; t.textContent = "Adding…";
+  if (fromBig) { const b = $("[data-cbigadd]"); if (b) { b.disabled = true; b.textContent = "Adding…"; } }
   try {
     const r = await api("/api/commons/add", { title: card.dataset.title, word });
     card.classList.add("added");
@@ -1680,4 +1715,5 @@ $("#cgrid").addEventListener("click", async e => {
     toast(word ? "Added: " + r.path : "Added to To sort, on Pictures");
     load();
   } catch (err) { t.disabled = false; t.textContent = "+ Add"; fail(err); }
-});
+  if (bigOpen() && bigBar) drawBig();
+}
