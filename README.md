@@ -117,7 +117,9 @@ On the page:
   the laptop** shows it exactly as the child would find it (the letter first, then the picture and
   its word, spoken); switch it off or on, give it a colour for the colours game, say what else it
   shows, move it to another word, or remove it (moved to the archive, not deleted). It also shows
-  the photo's credit: its Commons page, who took it and its license. Everything else
+  the photo's credit: its Commons page, who took it and its license.
+  **‹ ›** on the photo (or ← → on the keyboard, or a swipe on a phone) go to the next photo of the
+  same word, or the same colour; after **Remove** the next one opens. Everything else
   for a word or a category is in its **⋯** menu. Add photos straight from the phone's camera or
   gallery (they are made smaller and turned the right way up). The bar at the top has the search,
   **All / Switched off / Removed**, **Import photos** and **+ New category**; what each mark means

@@ -437,7 +437,8 @@ $("#tree").addEventListener("click", async e => {
   }
   if (t.dataset.say) { e.preventDefault(); return play(t.dataset.say, t.dataset.text); }
   const card = t.closest(".pic");
-  if (t.tagName === "IMG" && card) return openPhoto(card.dataset.path);
+  if (t.tagName === "IMG" && card)          // ‹ › then go through the photos beside it (that word, that colour)
+    return openPhoto(card.dataset.path, [...card.closest(".grid").querySelectorAll(".pic[data-path]")].map(c => c.dataset.path));
   const sw = t.closest("[data-act=hide], [data-act=hideword]");
   if (sw) {
     e.preventDefault();                       // a switch in a word's title shouldn't open or close it
@@ -466,8 +467,12 @@ $("#big").onclick = () => $("#big").classList.add("hidden");
 
 let photoOpen = null;            // the path of the photo in the panel
 
-function openPhoto(rel) {
+let photoList = [];               // the photos ‹ › go through
+
+function openPhoto(rel, list) {
   photoOpen = rel;
+  if (list) photoList = [...new Set(list)];
+  if (!photoList.includes(rel)) photoList = [rel];
   drawPhoto();
   const d = $("#photo");
   if (!d.open) d.showModal();
@@ -485,8 +490,12 @@ function drawPhoto() {
   const labels = wordLabels();
   const colours = [`<option value="">none</option>`]
     .concat(S.colours.map(c => `<option value="${c}" ${p.colour === c ? "selected" : ""}>${c}</option>`)).join("");
+  const at = photoList.indexOf(rel), n = photoList.length;
   $("#photo").innerHTML = `<div class="photo-body">
-    <img src="${imgUrl(rel, 1280)}" alt="">
+    <div class="photo-img"><img src="${imgUrl(rel, 1280)}" alt="">
+      ${n > 1 ? `<button class="pnav prev" data-pact="prev" title="Previous (←)">‹</button>
+        <button class="pnav next" data-pact="next" title="Next (→)">›</button>
+        <span class="pcount">${at + 1} / ${n}</span>` : ""}</div>
     <div class="photo-side">
       <h3>${esc(label(where.w))} <span class="muted small">${esc(where.cat)} · ${esc(rel.split("/").pop())}</span></h3>
       <div class="btnrow">
@@ -508,6 +517,7 @@ function drawPhoto() {
       </div>
     </div></div>`;
   drawCredit(rel);
+  for (const k of [-1, 1]) if (n > 1) new Image().src = imgUrl(photoList[(at + k + n) % n], 1280);
 }
 
 // Who made the photo and its license, as the credits list on GitHub has it.
@@ -536,6 +546,8 @@ $("#photo").addEventListener("click", async e => {
   try {
     switch (t.dataset.pact) {
       case "close": return $("#photo").close();
+      case "prev": return stepPhoto(-1);
+      case "next": return stepPhoto(1);
       case "show":
         await api("/api/show", { path: rel, word: photoWord(rel).w.id });
         return toast("Showing it on the laptop");
@@ -549,9 +561,15 @@ $("#photo").addEventListener("click", async e => {
       case "remove":
         if (!confirm("Remove this photo?\n\nIt goes to the archive on the laptop (Removed, at the top), and can be put back.")) return;
         await api("/api/remove", { path: rel, v: S.v[rel] });
-        $("#photo").close();
         toast("Removed");
-        return load();
+        {                                       // carry on with the next one, if there is one
+          const i = photoList.indexOf(rel);
+          photoList.splice(i, 1);
+          await load();
+          if (photoList.length) openPhoto(photoList[Math.min(i, photoList.length - 1)]);
+          else $("#photo").close();
+        }
+        return;
     }
   } catch (err) { fail(err); }
 });
@@ -574,11 +592,36 @@ $("#photo").addEventListener("change", async e => {
       openNodes.add(t.value); openNodes.add(t.value.split("/")[0]);
       toast("Moved to " + t.value.split("/")[1]);
       photoOpen = r.path || rel;
+      photoList = photoList.map(x => x === rel ? photoOpen : x);
       return refreshPhoto();
     }
   } catch (err) { fail(err); }
 });
 $("#photo").addEventListener("close", () => { photoOpen = null; });
+
+function stepPhoto(k) {
+  const n = photoList.length;
+  if (n < 2 || !photoOpen) return;
+  openPhoto(photoList[(photoList.indexOf(photoOpen) + k + n) % n]);
+}
+// ← → on the keyboard (not while typing or choosing in a list)
+document.addEventListener("keydown", e => {
+  if (!$("#photo").open || picking || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.target.matches("input, select, textarea")) return;
+  if (e.key === "ArrowLeft") { e.preventDefault(); stepPhoto(-1); }
+  if (e.key === "ArrowRight") { e.preventDefault(); stepPhoto(1); }
+});
+// A swipe across the photo, on a phone
+let swipeX = null;
+$("#photo").addEventListener("touchstart", e => {
+  swipeX = e.target.closest(".photo-img") && e.touches.length === 1 ? e.touches[0].clientX : null;
+}, { passive: true });
+$("#photo").addEventListener("touchend", e => {
+  if (swipeX === null) return;
+  const dx = e.changedTouches[0].clientX - swipeX;
+  swipeX = null;
+  if (Math.abs(dx) > 50) stepPhoto(dx < 0 ? 1 : -1);
+});
 
 // ---------- removed photos (the archive) ----------
 
