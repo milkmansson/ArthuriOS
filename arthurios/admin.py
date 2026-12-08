@@ -493,11 +493,18 @@ class Admin:
         }
 
     def thumbnail(self, rel: str, width: int) -> bytes:
-        key = (rel, width, self.version(self.picture_path(rel)))
+        return self._small_jpeg(self.picture_path(rel), width)
+
+    def shot_thumbnail(self, name: str, width: int) -> bytes:
+        """A screenshot made small, for the Screenshots tab (the PNG itself is large)."""
+        return self._small_jpeg(screenshots.path(name), width)
+
+    def _small_jpeg(self, path: Path, width: int) -> bytes:
+        key = (str(path), width, self.version(path))
         if key in self.thumbs:
             return self.thumbs[key]
         import cv2
-        img = cv2.imread(str(self.picture_path(rel)), cv2.IMREAD_UNCHANGED)
+        img = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
         if img is None:
             raise ValueError("not a picture")
         img = on_white(img)
@@ -1253,6 +1260,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/voices/available":
                 L = LANGS[q["lang"]]
                 return self.send(200, voices.available(L.voice_locales or [L.voice.split("-")[0]]))
+            if path == "/shot" and q.get("w") and not q.get("dl"):
+                return self.send(200, self.admin.shot_thumbnail(q.get("n", ""), min(1280, int(q["w"]))), "image/jpeg")
             if path == "/shot":
                 f = screenshots.path(q.get("n", ""))
                 headers = {"Content-Disposition": f'attachment; filename="{f.name}"'} if q.get("dl") else None

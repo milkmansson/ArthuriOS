@@ -1363,7 +1363,7 @@ function drawShots() {
     const when = new Date(s.time * 1000).toLocaleString();
     const src = `/shot?n=${encodeURIComponent(s.name)}`;
     return `<div class="pic" data-shot="${esc(s.name)}">
-      <img loading="lazy" src="${src}" alt="${esc(s.name)}">
+      <img loading="lazy" src="${src}&w=480&t=${s.time}" data-full="${src}" alt="${esc(s.name)}" title="See it big">
       <div class="row"><b>${esc(when)}</b></div>
       <div class="row"><a class="btn small" href="${src}&dl=1" download="${esc(s.name)}">Download</a>
         <button class="btn small" data-delshot="${esc(s.name)}">Delete</button></div>
@@ -1375,7 +1375,7 @@ $("#shotgrid").addEventListener("click", async e => {
   const t = e.target;
   if (t.tagName === "IMG") {
     const big = $("#big");
-    $("img", big).src = t.src;
+    $("img", big).src = t.dataset.full;
     big.classList.remove("hidden");
   } else if (t.dataset.delshot) {
     if (!confirm("Delete this screenshot? It can't be undone.")) return;
