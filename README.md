@@ -381,6 +381,10 @@ dot by a word switches all its pictures, and **Only switched-off pictures** list
 The app and the page share one setting (the `hidden` column in `pictures.csv`, `yes`), so it
 doesn't matter where you switch a picture off.
 
+To move a photo to a word that doesn't exist yet, press **+ New word** under the category: the
+new word appears at the top under "Needs names"; once it has a name it's in every **Move to…**
+list. (It doesn't show in the app until it has a picture.)
+
 A word with no pictures left gets a **Remove this empty word** button (it also goes from
 `words.csv`; not while another photo still "also shows" it), and a category with no words left
 gets **Remove this empty category**. Anything still in the folder, such as a recording, is moved

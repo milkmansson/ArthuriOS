@@ -252,6 +252,8 @@ function drawTree() {
       ${words}
       <div class="actions"><label class="btn small">+ Add new photos to ${esc(c.name)}
         <input type="file" accept="image/*" multiple hidden data-uploadnew="${esc(c.name)}"></label>
+        <button class="btn small" data-newword="${esc(c.name)}"
+          title="A word with no photos yet: name it at the top, then move photos to it">+ New word</button>
         ${!c.words.length ? `<button class="btn small" data-removecat="${esc(c.name)}">Remove this empty category</button>` : ""}</div>
     </details>`;
   }).join("");
@@ -278,6 +280,16 @@ $("#tree").addEventListener("toggle", e => {
 
 $("#tree").addEventListener("click", async e => {
   const t = e.target;
+  if (t.dataset.newword) {
+    try {
+      const r = await api("/api/word", { category: t.dataset.newword, names: {} });
+      toast("New word: give it its names at the top");
+      await load();
+      const card = [...document.querySelectorAll("#unnamed .namecard")].find(c => c.dataset.id === r.id);
+      if (card) { card.scrollIntoView({ behavior: "smooth", block: "center" }); $("input", card)?.focus(); }
+    } catch (err) { fail(err); }
+    return;
+  }
   if (t.dataset.removeword || t.dataset.removecat) {
     const word = t.dataset.removeword, cat = t.dataset.removecat;
     const what = word ? `the word "${word.split("/")[1]}" (it has no pictures)` : `the category "${cat}" (it has no words)`;
