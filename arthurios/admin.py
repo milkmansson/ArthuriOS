@@ -906,6 +906,32 @@ class Admin:
             self.touch()
         return new
 
+    def move_word(self, word: str, category: str) -> str:
+        """Moves a word ("category/word id") with all its photos and recordings to another
+        category (made if it's new). Its id stays, so "also shows" and the word list still fit."""
+        cat = content.make_id(category)
+        if not cat:
+            raise ValueError("choose a category")
+        with self.lock:
+            src = self._folder(word)
+            old_cat, wid = src.parent.name, src.name
+            if cat == old_cat:
+                return f"{cat}/{wid}"
+            dest = self.root / cat / wid
+            if dest.exists():
+                raise ValueError(f"{cat} already has a word folder called {wid}")
+            dest.parent.mkdir(exist_ok=True)
+            shutil.move(src, dest)
+            pics = content.read_picture_settings(self.root)
+            prefix = f"{old_cat}/{wid}/"
+            moved = [r for r in pics if r.startswith(prefix)]
+            for rel in moved:
+                pics[f"{cat}/{wid}/" + rel[len(prefix):]] = pics.pop(rel)
+            if moved:
+                content.write_picture_settings(self.root, pics)
+            self.touch()
+        return f"{cat}/{wid}"
+
     def _drop_if_empty_new(self, folder: Path):
         """A new photo was filed under an existing word: its empty new-N word goes."""
         if not self.UNNAMED.match(folder.name) or content.images_in(folder):
@@ -1135,6 +1161,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/category":
                 a.save_category(d.get("name", ""))
                 return self.send(200, {"ok": True})
+            if path == "/api/word/move":
+                return self.send(200, {"word": a.move_word(str(d.get("word", "")), str(d.get("category", "")))})
             if path == "/api/word/remove":
                 a.remove_word(str(d.get("word", "")))
                 return self.send(200, {"ok": True})

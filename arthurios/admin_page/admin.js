@@ -240,6 +240,10 @@ function drawTree() {
         <div class="actions">
           <label class="btn small">+ Add more photos of this <input type="file" accept="image/*" multiple hidden data-upload="${esc(key)}"></label>
           <button class="btn small" data-editword="${esc(w.id)}">Edit names</button>
+          <select class="small" data-moveword="${esc(key)}" title="Move this word, with all its photos, to another category">
+            <option value="">Move word to…</option>
+            ${S.categories.filter(o => o.name !== c.name).map(o => `<option value="${esc(o.name)}">${esc(o.name)}</option>`).join("")}
+            <option value="+">New category…</option></select>
           ${!w.pictures.length && !w.also_from.length ? `<button class="btn small" data-removeword="${esc(key)}"
             title="It has no pictures: remove the word (and its names) altogether">Remove this empty word</button>` : ""}
           <button class="btn small" data-record="${esc(key)}" title="Record your own voice saying it (opens a secure page)">🎙 Record</button>
@@ -277,6 +281,21 @@ $("#tree").addEventListener("toggle", e => {
     }
   } else openNodes.delete(d.dataset.node);
 }, true);
+
+$("#tree").addEventListener("change", async e => {
+  const t = e.target;
+  if (!t.dataset.moveword || !t.value) return;
+  let cat = t.value;
+  if (cat === "+") cat = (prompt("Name of the new category (e.g. toys):") || "").trim();
+  if (!cat) { t.value = ""; return; }
+  try {
+    const r = await api("/api/word/move", { word: t.dataset.moveword, category: cat });
+    openNodes.delete(t.dataset.moveword);
+    openNodes.add(r.word.split("/")[0]);
+    toast("Moved to " + r.word.split("/")[0]);
+    load();
+  } catch (err) { fail(err); t.value = ""; }
+});
 
 $("#tree").addEventListener("click", async e => {
   const t = e.target;
