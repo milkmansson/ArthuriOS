@@ -73,6 +73,7 @@ class LetterGame(Mode):
                             if self.shell.lang in p.words and p.words[self.shell.lang].letter in ALPHABET]
         self.browse_pos = -1
         self.queues: dict[str, list] = {}
+        self.deck = []             # space bar: every picture once, shuffled, before any comes back
         self.reset()
 
     def enter(self, now):
@@ -141,6 +142,21 @@ class LetterGame(Mode):
             self.queues[letter] = q
         return q.pop()
 
+    def next_any(self):
+        """The next picture for the space bar, from a shuffled deck of all of them. (Choosing a
+        letter first would show the few Q pictures as often as the hundred B ones.)"""
+        hidden = getattr(self.shell, "hidden", set())
+        for _ in range(2):
+            while self.deck:
+                it = self.deck.pop()
+                if it.picture.image not in hidden:
+                    return it
+            self.deck = [it for it in self.browse_list if it.picture.image not in hidden]
+            random.shuffle(self.deck)
+            if len(self.deck) > 1 and self.item is not None and self.deck[-1].picture is self.item.picture:
+                self.deck.insert(0, self.deck.pop())
+        return None
+
     def random_letter(self):
         choices = [c for c in ALPHABET if self.items.get(c) and c != self.letter]
         return random.choice(choices or list(ALPHABET))
@@ -151,12 +167,12 @@ class LetterGame(Mode):
     def say(self, text):
         return self.shell.sounds.speak(self.shell.lang, text)
 
-    def trigger(self, letter, now):
+    def trigger(self, letter, now, item=None):
         if self.locked(now):
             return
         L = self.shell.L
         self.letter = letter
-        self.item = self.next_item(letter)
+        self.item = item or self.next_item(letter)
         self.state = "letter"
         self.t_letter = now
         self.show_item(self.item, None)
@@ -397,8 +413,18 @@ class LetterGame(Mode):
             if ev.key in (pygame.K_DOWN, pygame.K_UP):
                 self.browse(1 if ev.key == pygame.K_DOWN else -1, now)
             elif ev.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_KP_ENTER):
-                self.trigger(self.random_letter(), now)
+                self.surprise(now)
         elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
+            self.surprise(now)
+
+    def surprise(self, now):
+        """Space or a click: any picture."""
+        if self.locked(now):
+            return
+        it = self.next_any()
+        if it is not None:
+            self.trigger(it.letter, now, it)
+        else:
             self.trigger(self.random_letter(), now)
 
     def icon(self, size):
