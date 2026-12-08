@@ -75,18 +75,30 @@ pictures are made by `tools/readme_shots.py` and, like the photo, are CC BY-SA 4
 A web page for the pictures, the words, recordings and the settings, used from a phone or a
 computer on the same home network. No Linux needed.
 
-![The grown-ups' page: a photo of a digger opened, with its colour, what else it shows, where to move it, and its credit](docs/page/photo.jpg)
+![The Pictures tab of the grown-ups' page: the word digger opened, with its phrases in four languages and its seven photos](docs/page/pictures.jpg)
 
-*A photo opened on the Pictures tab. Photo: "Caterpillar 330 excavator on a pile of dirt" by
-Matthew T Rader, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); the screenshot
-is under the same license.*
+*The Pictures tab, with "digger" opened. The photos are from this repository; each is credited in
+[content/CREDITS-PICTURES.md](content/CREDITS-PICTURES.md), and the screenshot is under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).*
 
-1. On the laptop, press **Ctrl + Shift + Insert**. A QR code with a 6-digit code appears.
+1. On the laptop, press **Ctrl + Shift + Insert**. A QR code with a 6-digit code appears in the
+   top right corner:
+
+   ![The app with the grown-ups' page box: a QR code, the code 123 456, the address, and "Ctrl+Shift+Insert closes it"](docs/page/qr.jpg)
+
+   *(Made-up address and code. Photo: "Slussen Stan May 2015" by Arild Vågen,
+   [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); the screenshot is under the same license.)*
 2. Scan the QR code with your phone's camera (or type the address and the code shown).
 3. Make your changes. Each one shows on the laptop a moment later (about two seconds after the
    last change), without a restart, and the picture on screen stays put. There's nothing to
    save: every change is saved as you make it (settings show "✓ Saved" next to the box).
 4. When you're finished, press **Close page**. That only switches the page off.
+
+![The grown-ups' page: a photo of a digger opened, with its colour, what else it shows, where to move it, and its credit](docs/page/photo.jpg)
+
+*Tapping a photo opens it with everything you can do to it. Photo: "Caterpillar 330 excavator on a
+pile of dirt" by Matthew T Rader, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/);
+the screenshot is under the same license.*
 
 The page is off the rest of the time: it switches off at Close page, at Ctrl + Shift + Insert, or after
 an hour without use, and every time it is switched on it gets a new code. It is always off after
