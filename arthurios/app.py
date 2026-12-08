@@ -6,10 +6,13 @@ The globe at the top right: hold it for 3 seconds to choose the language.
 The door at the top left: hold it for 3 seconds to log out.
 """
 
+import time
+
+STARTED = time.monotonic()      # for the "Ready" line in the log: how long the start took
+
 import math
 import random
 import sys
-import time
 import traceback
 from pathlib import Path
 
@@ -19,7 +22,7 @@ from . import admin, brightness, config, content, flags, game_lines, games, scre
 from .camera import Camera
 from .camera_games import MotionView
 from .lang import LANGS, apply_voices
-from .ui import FONT, INK, WHITE, clamp01
+from .ui import FONT, IDLE_BG, INK, WHITE, clamp01
 
 BAR = 0.06            # icon row height, share of the screen height (the icons float, no background)
 SOUNDS = Path(__file__).resolve().parent / "sounds"
@@ -825,13 +828,35 @@ class App:
                 and now - self.door_hold_start >= config.DOOR_HOLD_SECONDS)
 
 
+def draw_waiting(screen):
+    """Something to look at (instead of a black screen) while the app loads: the time, and three
+    dots in the game colours. Shown the moment the window opens."""
+    W, H = screen.get_size()
+    screen.fill(IDLE_BG)
+    try:
+        font = pygame.font.Font(FONT, int(H * 0.16))
+        clock = font.render(time.strftime("%H:%M"), True, INK)
+        screen.blit(clock, clock.get_rect(center=(W / 2, H * 0.42)))
+    except (OSError, pygame.error):
+        pass
+    for i, c in enumerate([(235, 70, 60), (245, 190, 40), (70, 140, 230)]):
+        pygame.draw.circle(screen, c, (W / 2 + (i - 1) * H * 0.08, H * 0.64), H * 0.025)
+    pygame.display.flip()
+    pygame.event.pump()
+
+
 def main():
+    t_import = time.monotonic()
     pygame.init()
     pygame.display.set_caption("ArthuriOS")
     screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+    t_window = time.monotonic()
+    draw_waiting(screen)
     pygame.key.start_text_input()
     app = App(screen)
+    t_app = time.monotonic()
     clock = pygame.time.Clock()
+    first = True
     try:
         while True:
             now = time.monotonic()
@@ -849,6 +874,11 @@ def main():
             if app.shot_wanted:
                 app.take_screenshot(now)
             pygame.display.flip()
+            if first:
+                first = False
+                print(f"Ready: imports {t_import - STARTED:.1f} s, window {t_window - t_import:.1f} s, "
+                      f"app {t_app - t_window:.1f} s, first picture {time.monotonic() - t_app:.1f} s",
+                      file=sys.stderr, flush=True)
             # Full speed only while something moves; otherwise go easy on the computer.
             clock.tick(30 if app.animating(now) else 8)
     finally:
