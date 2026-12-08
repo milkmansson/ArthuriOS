@@ -196,7 +196,7 @@ def write_picture_settings(root: Path, settings: dict[str, dict[str, str]]):
 
 def hidden_pictures(root: Path) -> set[Path]:
     """Pictures switched off (the "hidden" column, "yes"): they stay in their folder, but
-    don't come up in the games. Ctrl+Shift+Delete in the app, or Hide on the grown-ups' page."""
+    don't come up in the games. Ctrl+Shift+Delete in the app, or the dot on the grown-ups' page."""
     return {root / rel for rel, v in read_picture_settings(root).items()
             if v.get("hidden", "").lower() in ("yes", "1", "true")}
 

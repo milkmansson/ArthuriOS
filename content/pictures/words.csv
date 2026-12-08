@@ -80,6 +80,7 @@ key,nyckel,avain,key,der Schlüssel
 ladybird,nyckelpiga,leppäkerttu,ladybird,der Marienkäfer
 lamp,lampa,lamppu,lamp,die Lampe
 lavender,lavendel,laventeli,lavender,der Lavendel
+leaf,ett blad,lehti,leaf,das Blatt
 lemon,citron,sitruuna,lemon,die Zitrone
 lion,ett lejon,leijona,lion,der Löwe
 lizard,ödla,lisko,lizard,die Eidechse
@@ -93,7 +94,6 @@ mouse,mus,hiiri,mouse,die Maus
 mushroom,svamp,sieni,mushroom,der Pilz
 nest,ett fågelbo,pesä,nest,das Nest
 nut,nöt,pähkinä,nut,die Nuss
-oak-tree,ek,tammi,oak tree,die Eiche
 octopus,bläckfisk,mustekala,octopus,der Tintenfisch
 oil,olja,öljy,oil,das Öl
 onion,lök,sipuli,onion,die Zwiebel
@@ -123,6 +123,7 @@ rose,ros,ruusu,rose,die Rose
 seal,säl,hylje,seal,die Robbe
 shark,haj,hai,shark,der Hai
 sheep,ett får,lammas,sheep,das Schaf
+shell,ett skal,kuori,shell,die Schale
 snail,snigel,etana,snail,die Schnecke
 snake,orm,käärme,snake,die Schlange
 snowman,snögubbe,lumiukko,snowman,der Schneemann
@@ -159,5 +160,4 @@ xylophone,xylofon,ksylofoni,xylophone,das Xylofon
 yacht,segelbåt,purjevene,yacht,die Yacht
 yak,jak,jakki,yak,der Yak
 yoghurt,yoghurt,jogurtti,yoghurt,der Joghurt
-yorkshire-terrier,yorkshireterrier,yorkshirenterrieri,Yorkshire terrier,der Yorkshire Terrier
 zebra,zebra,seepra,zebra,das Zebra

@@ -75,7 +75,7 @@ pictures are made by `tools/readme_shots.py` and, like the photo, are CC BY-SA 4
   starting from the one on screen. Handy for checking which photos make sense to a small child.
   Any picture shown has its folder and file name in small print at the top.
 - **Backspace** in the letter game goes back to the pictures shown before, up to 30, e.g. to hide
-  one that went by (Ctrl + Shift + Delete, below).
+  one that went by (Ctrl + Shift + Delete, below). Pictures switched off since are skipped.
 - **Ctrl + Shift + Delete** while a picture is on screen hides it: it stays on screen (marked
   "Hidden" in small red letters), but doesn't come up again. Press it again to show it again.
   See [Hiding and removing a picture](#hiding-and-removing-a-picture).
@@ -144,8 +144,10 @@ On the page:
 - **Words:** every word in every language, as a table with a thumbnail. ▶ plays what the voice will say.
   The whole list can be downloaded as `words.csv`, filled in with any spreadsheet program
   (a translator adding a language, say), and uploaded again.
-- **Settings:** which languages the globe offers, which games are in the icon row, and the
-  highest volume (the volume bar on the laptop shows the part above it in red).
+- **Settings:** which languages the globe offers, which games are in the icon row, the
+  highest volume (the volume bar on the laptop shows the part above it in red), when the screen
+  goes dark and the app logs out, the voices, and for checking: whether Up / Down also show
+  switched-off pictures, and the camera games' movement rings.
 - **Screenshots:** take a screenshot of the laptop's screen, and see, download or delete the
   screenshots. See [Screenshots](#screenshots).
 
@@ -409,7 +411,7 @@ list. (It doesn't show in the app until it has a picture.)
 
 A word with no pictures left gets **Remove this empty word** in its **⋯** menu (it also goes from
 `words.csv`; not while another photo still "also shows" it), and a category with no words left
-gets **Remove this empty category**. Anything still in the folder, such as a recording, is moved
+gets **Remove this empty category** in the category's **⋯** menu. Anything still in the folder, such as a recording, is moved
 to the archive like a removed picture.
 
 **Removing** is for good: **Remove** on the grown-ups' page. Even then nothing is really
@@ -440,7 +442,8 @@ entries) for pictures in the repository, so family names don't leak, and rewrite
 
 ### Finding more photos
 
-`tools/commons.py` searches Wikimedia Commons for freely licensed photos and saves their
+The easiest way is the **Commons** tab on the grown-ups' page (see above): search, then **+ Add**.
+From a terminal, `tools/commons.py` searches Wikimedia Commons for freely licensed photos and saves their
 author and license with them, either as candidates to choose from or straight into a word folder:
 
     python tools/commons.py --into /srv/arthurios/pictures/animals/spider 5 "spider"
@@ -521,6 +524,9 @@ background (a few minutes).
 - `system/session.sh` starts the kiosk compositor **cage** with `system/run-app.sh`, which runs
   the app and restarts it if it crashes (it gives up after 5 crashes in a minute). When the app
   exits normally (the door), the session ends and the computer goes back to the login screen.
+  The first second or two after logging in is cage starting (a black screen); the app then shows
+  the time and three dots while it loads, and logs how long each step took in `app.log`
+  (`Ready: imports … first picture …`).
 - Speech: [Piper](https://github.com/rhasspy/piper), with the voices `sv_SE-alma-medium`,
   `fi_FI-harri-medium`, `en_GB-alba-medium` and `de_DE-thorsten-medium`. Each phrase is saved as a wav file in
   `/var/cache/arthurios/speech/`.
