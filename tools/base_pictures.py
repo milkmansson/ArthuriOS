@@ -4,6 +4,8 @@ on the computer right now, and write the picture credits to content/CREDITS-PICT
     python tools/base_pictures.py [/srv/arthurios/pictures]
 
 - Private folders (family, familj, perhe, commercial) are never copied.
+- Switched-off pictures (pictures.csv "hidden") are never copied: often they're switched off
+  for being wrong for a small child, and the repository has no "hidden" column to pass it on.
 - A photo is only included if it has source details (.sources/<name>.json, saved by
   tools/commons.py). Photos without a source (your own, say) are skipped and listed.
 - A drawing (.png) is only included if it is already in the repository (OpenMoji).
@@ -49,12 +51,17 @@ def main():
     keep = set()          # relative paths in DEST to keep
     credits = []          # (category, picture path, source details)
     skipped = []
+    off = []              # switched off: not copied
+    hidden = content.hidden_pictures(live)
     for cat, wid, folder in content.word_folders(live):
         if cat.lower() in PRIVATE:
             continue
         for src in content.images_in(folder):
             rel = src.relative_to(live)
             ext = src.suffix.lower()
+            if src in hidden:
+                off.append(str(rel))
+                continue
             if ext in PHOTO:
                 meta = folder / ".sources" / (src.stem + ".json")
                 if not meta.exists():
@@ -116,6 +123,8 @@ def main():
         lines.append(f"- `{name}`: [{title}]({m.get('page', '')}), {author}, {lic_txt}")
     CREDITS.write_text("\n".join(lines) + "\n")
     print(f"{len(credits)} photos with sources, {removed} removed from the repo, credits in {CREDITS.relative_to(REPO)}")
+    if off:
+        print(f"Left out {len(off)} switched-off pictures.")
     if skipped:
         print(f"Skipped {len(skipped)} pictures without source details:")
         for s in skipped:

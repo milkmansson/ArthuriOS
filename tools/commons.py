@@ -18,7 +18,7 @@ from pathlib import Path
 API = "https://commons.wikimedia.org/w/api.php"
 UA = "ArthuriOS/1.0 (https://github.com/milkmansson/ArthuriOS; picture fetcher)"
 BAD_WORDS = re.compile(r"dead|death|blood|kill|hunt|carcass|corpse|meat|slaughter|skull|skelet|"
-                       r"injur|wound|attack|prey|eating|fight|mating|taxiderm|stuffed|crash|accident|"
+                       r"injur|wound|attack|prey|eating|eaten|fight|mating|taxiderm|stuffed|crash|accident|"
                        r"fire\b.*burn|burning|wreck|logo|map|diagram|stamp", re.I)
 OK_LICENSES = re.compile(r"^(cc0|public domain|pd|cc by(-sa)? [1-4]\.0)", re.I)
 

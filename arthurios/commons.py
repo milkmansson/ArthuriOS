@@ -14,7 +14,7 @@ API = "https://commons.wikimedia.org/w/api.php"
 UA = "ArthuriOS/1.0 (https://github.com/milkmansson/ArthuriOS; picture fetcher)"
 # Not for a small child (in the file name), or not a photo.
 BAD_WORDS = re.compile(r"dead|death|blood|kill|hunt|carcass|corpse|meat|slaughter|skull|skelet|"
-                       r"injur|wound|attack|prey|eating|fight|mating|taxiderm|stuffed|crash|accident|"
+                       r"injur|wound|attack|prey|eating|eaten|fight|mating|taxiderm|stuffed|crash|accident|"
                        r"fire\b.*burn|burning|wreck|logo|map|diagram|scheme|schema|stamp|\.svg", re.I)
 OK_LICENSES = re.compile(r"^(cc0|public domain|pd|cc by(-sa)? [1-4]\.0)", re.I)
 SAVE_WIDTH = 1400          # what's fetched to keep (the page then makes it at most 1280 px)
