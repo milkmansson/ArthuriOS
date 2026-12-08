@@ -69,11 +69,13 @@ pictures are made by `tools/readme_shots.py` and, like the photo, are CC BY-SA 4
 **Grown-up controls**
 
 - **Globe** (top right): hold for 3 seconds to choose the language. The choice is remembered.
-- **Door** (bottom right): hold for 3 seconds to log out.
+- **Door** (top left): hold for 3 seconds to log out.
 - **Volume and brightness keys** work and show a bar.
 - **Up / Down arrows** in the letter and colours games step through every picture in order,
   starting from the one on screen. Handy for checking which photos make sense to a small child.
   Any picture shown has its folder and file name in small print at the top.
+- **Backspace** in the letter game goes back to the pictures shown before, up to 30, e.g. to hide
+  one that went by (Ctrl + Shift + Delete, below).
 - **Ctrl + Shift + Delete** while a picture is on screen hides it: it stays on screen (marked
   "Hidden" in small red letters), but doesn't come up again. Press it again to show it again.
   See [Hiding and removing a picture](#hiding-and-removing-a-picture).

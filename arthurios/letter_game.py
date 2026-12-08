@@ -27,6 +27,7 @@ COUNT_STEP = 0.9       # s, shortest time between things when counting
 COUNT_GAP = 0.3        # s pause after each number word before the next
 IMAGE_BOX = 0.70       # picture height, share of the area
 BROWSE_LOCK = 0.25     # s between pictures when stepping with up/down
+HISTORY = 30           # pictures Backspace can go back through
 
 # How many things per row when counting.
 COUNT_ROWS = {1: [1], 2: [2], 3: [3], 4: [2, 2], 5: [3, 2], 6: [3, 3],
@@ -48,6 +49,9 @@ class LetterGame(Mode):
         self.number_pictures = content.for_numbers(shell.pictures)
         self.glyph_surfs = {}
         self.img_cache: OrderedDict = OrderedDict()
+        self.history = []          # the pictures shown lately, oldest first (Backspace goes back)
+        self.back = 0              # how many steps back from the newest we are
+        self.history_lang = None
         self.reset()
         self.set_lang()
 
@@ -67,6 +71,8 @@ class LetterGame(Mode):
         self.label_surf = None
 
     def set_lang(self):
+        if self.history_lang != self.shell.lang:      # the words would be in the other language
+            self.history, self.back, self.history_lang = [], 0, self.shell.lang
         self.items = content.by_letter(self.shell.pictures, self.shell.lang)
         # all pictures in order (folder, then file name), for stepping with up/down
         self.browse_list = [content.Item(p, self.shell.lang) for p in self.shell.pictures
@@ -117,6 +123,7 @@ class LetterGame(Mode):
         item = content.Item(picture, self.shell.lang)
         self.letter = item.letter
         self.item = item
+        self.remember(item)
         self.state = "letter"
         self.t_letter = now
         self.show_item(item, None)
@@ -173,6 +180,7 @@ class LetterGame(Mode):
         L = self.shell.L
         self.letter = letter
         self.item = item or self.next_item(letter)
+        self.remember(self.item)
         self.state = "letter"
         self.t_letter = now
         self.show_item(self.item, None)
@@ -186,6 +194,40 @@ class LetterGame(Mode):
 
     def image_box(self):
         return (self.W * 0.62, self.H * IMAGE_BOX)     # (width, height) the picture must fit in
+
+    def remember(self, item):
+        """A picture came up (not by going back): it goes on the end of the history."""
+        if item is None:
+            return
+        self.history.append(item)
+        del self.history[:-HISTORY]
+        self.back = 0
+
+    def go_back(self, now):
+        """Backspace: the picture before the one on screen (up to HISTORY back), straight away,
+        e.g. to switch it off with Ctrl+Shift+Delete. Pictures moved or removed since are skipped."""
+        if self.state != "idle" and now - self.t_letter < BROWSE_LOCK:
+            return
+        k = self.back + 1
+        while k < len(self.history) and not self.history[-1 - k].picture.image.exists():
+            k += 1
+        if k >= len(self.history):
+            return
+        self.back = k
+        self.show_now(self.history[-1 - k], None, now)
+
+    def show_now(self, item, pos, now):
+        """Shows a picture and its word at once, without the letter step."""
+        self.item = item
+        self.letter = item.letter
+        self.state = "item"
+        self.t_letter = now
+        self.t_item = now - MOVE_TIME          # the letter is already in place
+        self.show_item(item, pos)
+        if item.sound:
+            self.shell.sounds.play(item.sound)
+        else:
+            self.say(item.phrase)
 
     def browse(self, step, now):
         """Up/down: next/previous picture in order, straight away without the letter step."""
@@ -201,16 +243,8 @@ class LetterGame(Mode):
                     break
         self.browse_pos = (self.browse_pos + step) % len(self.browse_list)
         item = self.browse_list[self.browse_pos]
-        self.item = item
-        self.letter = item.letter
-        self.state = "item"
-        self.t_letter = now
-        self.t_item = now - MOVE_TIME          # the letter is already in place
-        self.show_item(item, self.browse_pos)
-        if item.sound:
-            self.shell.sounds.play(item.sound)
-        else:
-            self.say(item.phrase)
+        self.remember(item)
+        self.show_now(item, self.browse_pos, now)
 
     def render_label(self, item, pos):
         path = item.picture.image
@@ -412,6 +446,8 @@ class LetterGame(Mode):
         elif ev.type == pygame.KEYDOWN:
             if ev.key in (pygame.K_DOWN, pygame.K_UP):
                 self.browse(1 if ev.key == pygame.K_DOWN else -1, now)
+            elif ev.key == pygame.K_BACKSPACE:
+                self.go_back(now)
             elif ev.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_KP_ENTER):
                 self.surprise(now)
         elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
