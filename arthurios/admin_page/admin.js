@@ -71,6 +71,7 @@ async function load() {
   drawGames();
   drawShots();
   drawCommonsTarget();
+  if (!load.done) { load.done = true; restoreSpot(); }
 }
 
 const langOn = code => S.languages.find(l => l.code === code)?.on;
@@ -1122,7 +1123,29 @@ $("#csvfile").onchange = async e => {
 };
 
 // The microphone needs HTTPS: a one-time link to the recording page over HTTPS, logged in.
+// Going to the recording page (another address) and back loads this page afresh: where you were
+// (tab, what was open, how far down) is kept for this browser tab and put back.
+const SPOT = "arthurios-spot";
+function saveSpot() {
+  sessionStorage.setItem(SPOT, JSON.stringify({
+    tab: document.querySelector("nav button.on")?.dataset.tab || "pictures",
+    nodes: [...openNodes], games: [...openGameLangs], y: scrollY, at: Date.now()}));
+}
+function restoreSpot() {
+  let s;
+  try { s = JSON.parse(sessionStorage.getItem(SPOT)); } catch { s = null; }
+  sessionStorage.removeItem(SPOT);
+  if (!s || Date.now() - s.at > 6 * 3600e3) return;      // not from long ago
+  for (const n of s.nodes || []) openNodes.add(n);
+  for (const g of s.games || []) openGameLangs.add(g);
+  showTab(s.tab);
+  drawTree(); drawGames();
+  // once the pictures above have their size
+  for (const ms of [50, 400, 1200]) setTimeout(() => scrollTo(0, s.y), ms);
+}
+
 async function goRecord(query) {
+  saveSpot();
   try {
     const then = `/record.html?${query}&back=${encodeURIComponent(location.href)}`;
     const r = await api(`/api/handoff?then=${encodeURIComponent(then)}`);
