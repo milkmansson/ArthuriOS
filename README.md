@@ -29,7 +29,7 @@ Then a picture comes up: "B is for bus!" (Swedish: "Be som en brandbil!", Finnis
 **Numbers.** Press 1–9 and the number appears, then that many things pop up one at a time
 while the voice counts.
 
-**Space, Enter or a click** picks a random letter.
+**Space, Enter or a click** shows a random picture: every picture once before any comes back.
 
 **Colours** (the paint blobs in the icon row). Space, Enter or a click shows the next
 colour as a big blob of paint ("Red!"), then something that colour ("A red fire engine!",
