@@ -157,6 +157,19 @@
   .key dl { display:grid; grid-template-columns:7rem 1fr; gap:.35rem .8rem; margin:0; align-items:baseline; }
   @media (max-width: 600px) { .key dl { grid-template-columns:3.5rem 1fr; } .checks label.check { min-width:9rem; } }
   .key dt { text-align:center; }
+  .pickwrap { display:inline-block; max-width:100%; cursor:pointer; }
+  .field .pickwrap, .removed .pickwrap { display:block; }
+  .pickwrap select { pointer-events:none; width:100%; }
+  #picker { position:fixed; z-index:1000; background:#fff; border:1px solid var(--line); border-radius:.6rem;
+            box-shadow:0 6px 24px rgba(0,0,0,.18); padding:.4rem; display:flex; flex-direction:column; gap:.3rem; }
+  #picker input { font-size:1rem; padding:.45rem .6rem; border-radius:.4rem; }
+  #picker .plist { max-height:min(18rem, 60vh); overflow:auto; }
+  #picker .pgroup { font-size:.75rem; text-transform:uppercase; letter-spacing:.04em; color:var(--soft); padding:.4rem .5rem .1rem; }
+  #picker button { display:block; width:100%; text-align:left; border:0; background:none; padding:.35rem .9rem;
+                   border-radius:.35rem; font:inherit; cursor:pointer; }
+  #picker button:hover, #picker button.on { background:#fdf0dc; }
+  #picker .via { color:var(--soft); font-size:.85rem; margin-left:.4rem; }
+  #picker .pnone { padding:.5rem; color:var(--soft); }
   .key dd { margin:0; color:var(--soft); }
   .key p { color:var(--soft); margin:.5rem 0 0; }
   /* the menu behind ⋯ */

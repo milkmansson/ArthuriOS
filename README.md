@@ -121,6 +121,9 @@ On the page:
   gallery (they are made smaller and turned the right way up). The bar at the top has the search,
   **All / Switched off / Removed**, **Import photos** and **+ New category**; what each mark means
   is in the key at the bottom.
+  The long word lists (**Move to**, **Also shows**, **…or it's a photo of**, **Put back** into)
+  open with a box to type in: the first letters of a name in any language, or of a category, find
+  the word wherever it is (`ko` finds cow, *ko*, and dog, *koira*).
 - **Adding new things:** **Add new photos** in a category's **⋯** menu. Each photo becomes a new word of
   its own, with no names yet, so it doesn't show in the app. It waits under **Needs names** at the
   top, with its thumbnail and a box for each language: fill in what you know and press **Save**

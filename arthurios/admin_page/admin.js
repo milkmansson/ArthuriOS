@@ -118,13 +118,17 @@ async function play(lang, text) {
   }
 }
 
+// Every name a word has (all languages, and its id), for the type-to-find pickers.
+const allNames = w => [...Object.values(w.names), w.id].filter(Boolean).join("|");
+const namesById = () => Object.fromEntries(allWords().map(({ w }) => [w.id, allNames(w)]));
+
 function moveOptions(current) {
   let html = `<option value="">Move to…</option>`;
   for (const c of S.categories) {
     html += `<optgroup label="${esc(c.name)}">`;
     for (const w of c.words) {
       const key = c.name + "/" + w.id;
-      if (key !== current) html += `<option value="${esc(key)}">${esc(label(w))}</option>`;
+      if (key !== current) html += `<option value="${esc(key)}" data-s="${esc(allNames(w))}">${esc(label(w))}</option>`;
     }
     html += `</optgroup>`;
   }
@@ -144,7 +148,7 @@ function alsoOptions(p, ownId) {
   const ids = Object.keys(labels).filter(id => id !== ownId && !p.also.includes(id))
     .sort((a, b) => labels[a].localeCompare(labels[b]));
   return `<option value="">+ Also shows…</option>` +
-    ids.map(id => `<option value="${esc(id)}">${esc(labels[id])}</option>`).join("");
+    ids.map(id => `<option value="${esc(id)}" data-s="${esc(namesById()[id] || id)}">${esc(labels[id])}</option>`).join("");
 }
 
 // The on/off switch: green dot = comes up in the app, red ✕ = switched off.
@@ -442,8 +446,8 @@ function drawPhoto() {
         <span class="small muted">Only for plain things (a car), not ones with an owner or a name (Grandpa's car).</span></label>
       <div class="field"><span>Also shows</span>
         <div>${p.also.map(id => `<span class="chip">${esc(labels[id] || id)}<button data-pact="unalso" data-id="${esc(id)}" title="Not for this word">×</button></span>`).join(" ") || '<span class="small muted">Nothing else.</span>'}</div>
-        <select data-pact="also">${alsoOptions(p, where.w.id)}</select></div>
-      <label class="field"><span>Move to another word</span><select data-pact="move">${moveOptions(key)}</select></label>
+        <select class="pick" data-pact="also">${alsoOptions(p, where.w.id)}</select></div>
+      <label class="field"><span>Move to another word</span><select class="pick" data-pact="move">${moveOptions(key)}</select></label>
       <div class="field"><span>Source</span><span class="small muted">${p.source ? "Credited (it's in the repository's credits)" : "Your own photo: stays on the laptop"}</span></div>
       <div class="btnrow bottom">
         <button class="btn danger" data-pact="remove">🗑 Remove</button>
@@ -521,7 +525,7 @@ function drawRemoved() {
       <div class="row">${esc(r.path.split("/").slice(0, -1).join("/") || "?")}</div>
       <div class="row small">${new Date(r.when * 1000).toLocaleString()}</div>
       <div class="row">${r.word ? `<button class="btn small" data-restore>Put back</button>` : ""}
-        <select data-restoreto>${moveOptions("").replace("Move to…", r.word ? "…or into:" : "Put it into…")}</select></div>
+        <select class="pick" data-restoreto>${moveOptions("").replace("Move to…", r.word ? "…or into:" : "Put it into…")}</select></div>
     </div>`).join("")}</div>`;
 }
 
@@ -592,7 +596,7 @@ function wordSelect(excludeId) {
     const ws = c.words.filter(w => w.id !== excludeId && Object.values(w.names).some(v => v));
     if (!ws.length) continue;
     html += `<optgroup label="${esc(c.name)}">` +
-      ws.map(w => `<option value="${esc(c.name + "/" + w.id)}">${esc(label(w))}</option>`).join("") + `</optgroup>`;
+      ws.map(w => `<option value="${esc(c.name + "/" + w.id)}" data-s="${esc(allNames(w))}">${esc(label(w))}</option>`).join("") + `</optgroup>`;
   }
   return html;
 }
@@ -637,7 +641,7 @@ function drawInbox() {
       </div>
       <div class="actions" style="flex-basis:100%">
         <button class="btn" data-isave>Save</button>
-        <select data-iword>${wordSelect("")}</select>
+        <select class="pick" data-iword>${wordSelect("")}</select>
         <button class="btn small" data-iremove>Remove</button>
       </div>
     </div>`;
@@ -810,7 +814,7 @@ function drawUnnamed() {
       </div>
       <div class="actions" style="flex-basis:100%">
         <button class="btn" data-savenames>Save</button>
-        ${pic ? `<select data-fileunder>${wordSelect(w.id)}</select>
+        ${pic ? `<select class="pick" data-fileunder>${wordSelect(w.id)}</select>
         <button class="btn small" data-removenew="${esc(pic.path)}">Remove</button>` : ""}
       </div>
     </div>`;
@@ -1299,3 +1303,102 @@ load();
 let searchTimer;
 $("#picsearch").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(drawTree, 150); });
 $("#picsearch").addEventListener("keydown", e => { if (e.key === "Escape") { e.target.value = ""; drawTree(); } });
+
+// ---------- type-to-find for the long word lists (select.pick) ----------
+// The <select> stays (so its change handlers work as before) but a tap on it opens this instead:
+// a box to type in and every matching word, from every category. A word matches when each typed
+// word is the start of one of its names, in any language, or of its category.
+
+const pickTokens = s => fold(s).split(/[\s\-\/,.()'"|]+/).filter(Boolean);
+const pickMatch = (q, s) => q.every(t => pickTokens(s).some(w => w.startsWith(t)));
+
+function wrapPickers(root) {
+  for (const sel of root.querySelectorAll("select.pick:not([data-wrapped])")) {
+    sel.dataset.wrapped = 1;
+    sel.tabIndex = 0;
+    const wrap = document.createElement("span");
+    wrap.className = "pickwrap";
+    sel.replaceWith(wrap);
+    wrap.append(sel);
+  }
+}
+new MutationObserver(() => wrapPickers(document.body)).observe(document.body, { childList: true, subtree: true });
+
+let picking = null;              // the <select> the picker is open for
+
+function openPicker(sel, typed = "") {
+  closePicker();
+  picking = sel;
+  const items = [];
+  for (const o of sel.options) {
+    if (!o.value) continue;
+    const group = o.parentElement.tagName === "OPTGROUP" ? o.parentElement.label : "";
+    items.push({ value: o.value, text: o.textContent, group, names: (o.dataset.s || "").split("|"),
+                 tokens: pickTokens([o.textContent, o.dataset.s, group].join(" ")) });
+  }
+  const box = document.createElement("div");
+  box.id = "picker";
+  box.innerHTML = `<input type="search" autocomplete="off" placeholder="Type to find…" value="${esc(typed)}">
+    <div class="plist"></div>`;
+  (sel.closest("dialog") || document.body).append(box);
+  const input = $("input", box), list = $(".plist", box);
+  let shown = [], at = 0;
+  const draw = () => {
+    const q = pickTokens(input.value);
+    shown = items.filter(it => q.every(t => it.tokens.some(w => w.startsWith(t))));
+    at = Math.min(at, Math.max(0, shown.length - 1));
+    let last = null;
+    list.innerHTML = !shown.length ? '<div class="pnone">Nothing found</div>' : shown.map((it, i) => {
+      const head = it.group && it.group !== last ? `<div class="pgroup">${esc(it.group)}</div>` : "";
+      last = it.group;
+      // Found by a name in another language: show which.
+      const via = q.length && !pickMatch(q, it.text) && !pickMatch(q, it.group) ? it.names.find(n => pickMatch(q, n)) : "";
+      return head + `<button type="button" data-i="${i}" class="${i === at ? "on" : ""}">${esc(it.text)}${
+        via && fold(via) !== fold(it.text) ? ` <span class="via">${esc(via)}</span>` : ""}</button>`;
+    }).join("");
+    list.querySelector(".on")?.scrollIntoView({ block: "nearest" });
+  };
+  const choose = it => {
+    closePicker();
+    sel.value = it.value;
+    sel.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  input.oninput = () => { at = 0; draw(); };
+  input.onkeydown = e => {
+    if (e.key === "ArrowDown") { at = Math.min(at + 1, shown.length - 1); draw(); e.preventDefault(); }
+    else if (e.key === "ArrowUp") { at = Math.max(at - 1, 0); draw(); e.preventDefault(); }
+    else if (e.key === "Enter") { e.preventDefault(); if (shown[at]) choose(shown[at]); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closePicker(); sel.focus(); }
+  };
+  list.onclick = e => { const b = e.target.closest("[data-i]"); if (b) choose(shown[+b.dataset.i]); };
+  // Under the list it belongs to (or above it, when there's more room there); on a phone, near the top.
+  const r = sel.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = innerHeight;
+  if (vw < 600) Object.assign(box.style, { left: "8px", right: "8px", top: "8px", width: "auto" });
+  else {
+    box.style.width = Math.max(r.width, 280) + "px";
+    box.style.left = Math.min(r.left, vw - Math.max(r.width, 280) - 8) + "px";
+    if (r.bottom + 320 > vh && r.top > vh - r.bottom) box.style.bottom = (vh - r.top + 4) + "px";
+    else box.style.top = (r.bottom + 4) + "px";
+  }
+  draw();
+  input.focus();
+  if (typed) input.setSelectionRange(typed.length, typed.length);
+}
+
+function closePicker() {
+  $("#picker")?.remove();
+  picking = null;
+}
+
+document.addEventListener("click", e => {
+  const wrap = e.target.closest(".pickwrap");
+  if (wrap) { e.preventDefault(); return openPicker($("select", wrap)); }
+  if (picking && !e.target.closest("#picker")) closePicker();
+});
+document.addEventListener("keydown", e => {
+  const sel = e.target;
+  if (!sel.matches?.("select.pick")) return;
+  if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && e.key !== " ") { e.preventDefault(); openPicker(sel, e.key); }
+  else if (["Enter", " ", "ArrowDown"].includes(e.key)) { e.preventDefault(); openPicker(sel); }
+});
+addEventListener("scroll", e => { if (picking && !e.target.closest?.("#picker")) closePicker(); }, true);
