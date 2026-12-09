@@ -2,16 +2,21 @@
 
 Turn an old laptop into a safe first computer for a young child.
 
-ArthuriOS started as a present for Arthuri, a three-year-old who hears Swedish and
-Finnish at home, on a 2015 Lenovo laptop that was too slow/old for anything else. When the
-child logs in, the app is all there is: no desktop, no browser, no way out except a door
-button. (This must be held for three seconds, using the mouse, to prevent accidental exits.)  The 
-parents' account is unchanged, and is a normal desktop. ArthuriOS runs on Linux, free, 
-on laptops too old for Windows 11 or the latest macOS (see [Why Linux](#why-linux)).
+ArthuriOS started as a present for Arthuri, who likes to try and work on his parents' laptops
+when they are working from home.  He is a three-year-old who hears Swedish and
+Finnish at home.  An old laptop was found in the e-waste - which sparked an idea.  An OS was 
+needed so he could work on his own laptop, just like his parents. 
+
+When the child logs in, the app is all there is: no desktop, no browser, no way out except a door
+button. (This must be held for three seconds, using the mouse, preventing accidental exits.)  The 
+parents' normal account is unchanged, and when logging in as them it is a normal laptop. 
+ArthuriOS runs on Linux, which is free and good for laptops that are too old for Windows 11
+or the latest macOS, etc (see [Why Linux](#why-linux)).
 
 Currently it speaks **Swedish**, **Finnish**, **British English** and **German**. 
 Adding another language is one data file and a voice engine, added from free/open source 
-capabilities. (See [Adding a language](#adding-a-language)). Questions, ideas and bugs? Please raise an [issue](https://github.com/milkmansson/ArthuriOS/issues).
+capabilities. (See [Adding a language](#adding-a-language)). Questions, ideas and bugs? Please 
+raise an [issue](https://github.com/milkmansson/ArthuriOS/issues).
 
 > **Please look through the pictures yourself.** We've chosen every photo with care and checked
 > them one by one, however, AI was used in finding the pictures, and nobody catches everything:
