@@ -12,6 +12,13 @@ It speaks **Swedish**, **Finnish**, **British English** and **German**. Adding a
 language is one data file and a voice (see [Adding a language](#adding-a-language)).
 Questions, ideas and bugs: [Issues](https://github.com/milkmansson/ArthuriOS/issues).
 
+> **Please look through the pictures yourself.** We've chosen every photo with care and checked
+> them one by one, but nobody catches everything: a photo can show more than you notice at first,
+> and what suits one family doesn't suit another. Before your child uses ArthuriOS, go through the
+> pictures (Up / Down on the laptop, or the Pictures tab on the grown-ups' page) and switch off
+> anything you'd rather they didn't see. ArthuriOS is free software, given as it is, and you use it
+> at your own risk.
+
 ![The same picture in the four languages: G for grävmaskin, K for kaivinkone, D for digger, B for Bagger](docs/languages-digger.png)
 
 *One picture, four languages: the letter it comes under depends on the word. Photo:

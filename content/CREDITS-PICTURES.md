@@ -414,11 +414,6 @@ Please do not upload an edited image here without consulting me.  I would like t
 - `food/carrot/2.jpg`: [Carrots at Ljubljana Central Market.JPG](https://commons.wikimedia.org/wiki/File:Carrots_at_Ljubljana_Central_Market.JPG), domdomegg, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - `food/carrot/3.jpg`: [Carottes et poireaux de la ferme Grandjard au marché de la place Albert Thomas.jpg](https://commons.wikimedia.org/wiki/File:Carottes_et_poireaux_de_la_ferme_Grandjard_au_march%C3%A9_de_la_place_Albert_Thomas.jpg), Touam (Hervé Agnoux), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `food/carrot/4.jpg`: [Zanahoria, Múnich, Alemania, 2013-03-30, DD 01.JPG](https://commons.wikimedia.org/wiki/File:Zanahoria,_M%C3%BAnich,_Alemania,_2013-03-30,_DD_01.JPG), Diego Delso, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
-- `food/carrot/5.jpg`: [Carrot Eucalyptus Kulisholai Nilgiris Sep26 OM3 1041.jpg](https://commons.wikimedia.org/wiki/File:Carrot_Eucalyptus_Kulisholai_Nilgiris_Sep26_OM3_1041.jpg), This Photo was taken by Timothy A. Gonsalves.  Feel free to use my photos, but please mention me as the author.  I would much appreciate if you send me an email tagooty@yahoo.com or write on my talk page, for my information.  Please contact me before commercial use.
-
-
-
-Please do not upload an edited image here without consulting me.  I would like to make corrections only at my own source to ensure that the changes improve the image and are preserved.Otherwise you may upload an edited image with a new name. Please use one of the templates derivative or extract., [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `food/cheese/1.jpg`: [Belper Mürggel B, WikiCheese Lausanne.jpg](https://commons.wikimedia.org/wiki/File:Belper_M%C3%BCrggel_B,_WikiCheese_Lausanne.jpg), Yann Forget, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `food/cheese/2.jpg`: [Quesos-LaRural-00921.jpg](https://commons.wikimedia.org/wiki/File:Quesos-LaRural-00921.jpg), Ezarate, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `food/cheese/3.jpg`: [Soubois, WikiCheese Lausanne, 10-2016.jpg](https://commons.wikimedia.org/wiki/File:Soubois,_WikiCheese_Lausanne,_10-2016.jpg), Yann Forget, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
@@ -532,6 +527,7 @@ Please do not upload an edited image here without consulting me.  I would like t
 - `plants/flower/10.jpg`: [Solanum tuberosum (potato) flowers.jpg](https://commons.wikimedia.org/wiki/File:Solanum_tuberosum_(potato)_flowers.jpg), Ввласенко, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
 - `plants/flower/11.jpg`: [Potato flowers 2016 G1.jpg](https://commons.wikimedia.org/wiki/File:Potato_flowers_2016_G1.jpg), George Chernilevsky, Public domain
 - `plants/flower/12.jpg`: [Citrullus lanatus 03.JPG](https://commons.wikimedia.org/wiki/File:Citrullus_lanatus_03.JPG), Prenn, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
+- `plants/flower/13.jpg`: [Helianthus annuus - Teddy Bear.jpg](https://commons.wikimedia.org/wiki/File:Helianthus_annuus_-_Teddy_Bear.jpg), Photograph by Mike Peel (www.mikepeel.net)., [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `plants/lavender/1.jpg`: [Lavandula multifida.jpg](https://commons.wikimedia.org/wiki/File:Lavandula_multifida.jpg), Laitche, Public domain
 - `plants/lavender/2.jpg`: [Lavendelblüte-20220619-RM-160923.jpg](https://commons.wikimedia.org/wiki/File:Lavendelbl%C3%BCte-20220619-RM-160923.jpg), Ermell, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `plants/lavender/3.jpg`: [Lavandula angustifolia in Sedovo 1.jpg](https://commons.wikimedia.org/wiki/File:Lavandula_angustifolia_in_Sedovo_1.jpg), Andrey Butko, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
@@ -573,6 +569,29 @@ Please do not upload an edited image here without consulting me.  I would like t
 - `plants/tree/14.jpg`: [Eik met uitgebroken kroon. Locatie, Kroondomein Het Loo. 25-12-2020 (d.j.b.) 02.jpg](https://commons.wikimedia.org/wiki/File:Eik_met_uitgebroken_kroon._Locatie,_Kroondomein_Het_Loo._25-12-2020_(d.j.b.)_02.jpg), Dominicus Johannes Bergsma, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `plants/tree/15.jpg`: [Grillige stam van een eik (Quercus). Locatie, het Katlijker Schar (Ketliker Skar) 02.jpg](https://commons.wikimedia.org/wiki/File:Grillige_stam_van_een_eik_(Quercus)._Locatie,_het_Katlijker_Schar_(Ketliker_Skar)_02.jpg), Dominicus Johannes Bergsma, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `plants/tree/16.jpg`: [Deelerwoud, 09-05-2024 (d.j.b.) 16.jpg](https://commons.wikimedia.org/wiki/File:Deelerwoud,_09-05-2024_(d.j.b.)_16.jpg), Dominicus Johannes Bergsma, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- `plants/tree/17.jpg`: [Lech da Pertan y Fermedes sun Mastlé.jpg](https://commons.wikimedia.org/wiki/File:Lech_da_Pertan_y_Fermedes_sun_Mastl%C3%A9.jpg), This Photo was taken by Wolfgang Moroder.  
+
+Feel free to use my photos, but please mention me as the author and send me a  message. 
+
+
+
+This image is not in the public domain. Please respect the copyright protection. It may only be used according to the rules mentioned here. This specifically excludes use in social media, if applicable terms of the licenses listed here are not appropriate.
+
+
+
+Please do not upload an updated image here without consultation with the Author. The author would like to make corrections only at his own source. This ensures that the changes are preserved.Please if you think that any changes should be required, please inform the author.Otherwise you can upload a new image with a new name. Please use one of the templates derivative or extract., [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
+- `plants/tree/18.jpg`: [Tubla sun Juac cun Odles y Stevia Gherdëina.jpg](https://commons.wikimedia.org/wiki/File:Tubla_sun_Juac_cun_Odles_y_Stevia_Gherd%C3%ABina.jpg), This Photo was taken by Wolfgang Moroder.  
+
+Feel free to use my photos, but please mention me as the author and send me a  message. 
+
+
+
+This image is not in the public domain. Please respect the copyright protection. It may only be used according to the rules mentioned here. This specifically excludes use in social media, if applicable terms of the licenses listed here are not appropriate.
+
+
+
+Please do not upload an updated image here without consultation with the Author. The author would like to make corrections only at his own source. This ensures that the changes are preserved.Please if you think that any changes should be required, please inform the author.Otherwise you can upload a new image with a new name. Please use one of the templates derivative or extract., [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
+- `plants/tree/19.jpg`: [Dülmen, Wildpark -- 2018 -- 1417-21.jpg](https://commons.wikimedia.org/wiki/File:D%C3%BClmen,_Wildpark_--_2018_--_1417-21.jpg), Dietmar Rabich, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `plants/tulip/1.jpg`: [Red and white tulip at Myddelton House, Enfield, London.jpg](https://commons.wikimedia.org/wiki/File:Red_and_white_tulip_at_Myddelton_House,_Enfield,_London.jpg), Acabashi, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `plants/tulip/2.jpg`: [Tulipa suaveolens floriade to Canberra.jpg](https://commons.wikimedia.org/wiki/File:Tulipa_suaveolens_floriade_to_Canberra.jpg), John O'Neill, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
 - `plants/tulip/3.jpg`: [Frühlingsallee Tulpenblüte 2010 (1).jpg](https://commons.wikimedia.org/wiki/File:Fr%C3%BChlingsallee_Tulpenbl%C3%BCte_2010_(1).jpg), Harke, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
@@ -688,11 +707,6 @@ Please do not upload an updated image here without consultation with the Author.
 - `things/house/8.jpg`: [Cape Town (ZA), Wale Street -- 2024 -- 3544.jpg](https://commons.wikimedia.org/wiki/File:Cape_Town_(ZA),_Wale_Street_--_2024_--_3544.jpg), Dietmar Rabich, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `things/key/1.jpg`: [Vachette Radial NT key.jpg](https://commons.wikimedia.org/wiki/File:Vachette_Radial_NT_key.jpg), D4m1en, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
 - `things/key/2.jpg`: [Solex 99 30 padlock with keys (DSCF2659).jpg](https://commons.wikimedia.org/wiki/File:Solex_99_30_padlock_with_keys_(DSCF2659).jpg), Trougnouf, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-- `things/key/3.jpg`: [Key West City Hall.jpg](https://commons.wikimedia.org/wiki/File:Key_West_City_Hall.jpg), Julian Lupyan, [CC0](https://creativecommons.org/publicdomain/zero/1.0/)
-- `things/key/4.jpg`: [The Harbor House, Front Street, Key West, Florida.jpg](https://commons.wikimedia.org/wiki/File:The_Harbor_House,_Front_Street,_Key_West,_Florida.jpg), Julian Lupyan, [CC0](https://creativecommons.org/publicdomain/zero/1.0/)
-- `things/key/5.jpg`: [Buildings on the Corner of Front and Duval Street, Key West, Florida.jpg](https://commons.wikimedia.org/wiki/File:Buildings_on_the_Corner_of_Front_and_Duval_Street,_Key_West,_Florida.jpg), Julian Lupyan, [CC0](https://creativecommons.org/publicdomain/zero/1.0/)
-- `things/key/6.jpg`: [The Basilica School of Saint Mary Star of the Sea, Key West, Florida.jpg](https://commons.wikimedia.org/wiki/File:The_Basilica_School_of_Saint_Mary_Star_of_the_Sea,_Key_West,_Florida.jpg), Julian Lupyan, [CC0](https://creativecommons.org/publicdomain/zero/1.0/)
-- `things/key/7.jpg`: [Bush Key Dry Tortugas.jpg](https://commons.wikimedia.org/wiki/File:Bush_Key_Dry_Tortugas.jpg), Daniel Kraft, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
 - `things/lamp/1.jpg`: [Lamp maker, Medina of Marrakech.jpg](https://commons.wikimedia.org/wiki/File:Lamp_maker,_Medina_of_Marrakech.jpg), Petar Milošević, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `things/lamp/2.jpg`: [Artisan coloring a lamp, Medina Marrakesh (Morocco).jpg](https://commons.wikimedia.org/wiki/File:Artisan_coloring_a_lamp,_Medina_Marrakesh_(Morocco).jpg), Petar Milošević, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `things/lamp/3.jpg`: [Lamps EM Belysning Viborg Denmark 2016-12-30-.jpg](https://commons.wikimedia.org/wiki/File:Lamps_EM_Belysning_Viborg_Denmark_2016-12-30-.jpg), Slaunger, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
@@ -707,6 +721,8 @@ Please do not upload an updated image here without consultation with the Author.
 - `things/moon/5.jpg`: [Asahi Breweries headquarters building with the Asahi Flame and Skytree at blue hour with full moon, Sumida-ku, Tokyo, Japan.jpg](https://commons.wikimedia.org/wiki/File:Asahi_Breweries_headquarters_building_with_the_Asahi_Flame_and_Skytree_at_blue_hour_with_full_moon,_Sumida-ku,_Tokyo,_Japan.jpg), Basile Morin, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `things/moon/6.jpg`: [Full Moon, North Street - DSC 7351.jpg](https://commons.wikimedia.org/wiki/File:Full_Moon,_North_Street_-_DSC_7351.jpg), Tadeusz Hare, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `things/moon/7.jpg`: [Full moon over Gullmarn fjord at Holma Marina 2.jpg](https://commons.wikimedia.org/wiki/File:Full_moon_over_Gullmarn_fjord_at_Holma_Marina_2.jpg), W.carter, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- `things/mountain/3.jpg`: [Evening sun in Fair Haven, Svalbard.jpg](https://commons.wikimedia.org/wiki/File:Evening_sun_in_Fair_Haven,_Svalbard.jpg), AWeith, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- `things/sky/1.jpg`: [First sun rays in the Harbour of Sète 01.jpg](https://commons.wikimedia.org/wiki/File:First_sun_rays_in_the_Harbour_of_S%C3%A8te_01.jpg), Christian Ferrer, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - `things/snowman/1.jpg`: [Huanglong China Children-with-almond-eye-snowman-01.jpg](https://commons.wikimedia.org/wiki/File:Huanglong_China_Children-with-almond-eye-snowman-01.jpg), CEphoto, Uwe Aranas, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
 - `things/snowman/2.jpg`: [Snowman in CP (40920).jpg](https://commons.wikimedia.org/wiki/File:Snowman_in_CP_(40920).jpg), Rhododendrites, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `things/snowman/3.jpg`: [Игрушечный снеговик изготовленный своими руками из пенопласта и старых носков.jpg](https://commons.wikimedia.org/wiki/File:%D0%98%D0%B3%D1%80%D1%83%D1%88%D0%B5%D1%87%D0%BD%D1%8B%D0%B9_%D1%81%D0%BD%D0%B5%D0%B3%D0%BE%D0%B2%D0%B8%D0%BA_%D0%B8%D0%B7%D0%B3%D0%BE%D1%82%D0%BE%D0%B2%D0%BB%D0%B5%D0%BD%D0%BD%D1%8B%D0%B9_%D1%81%D0%B2%D0%BE%D0%B8%D0%BC%D0%B8_%D1%80%D1%83%D0%BA%D0%B0%D0%BC%D0%B8_%D0%B8%D0%B7_%D0%BF%D0%B5%D0%BD%D0%BE%D0%BF%D0%BB%D0%B0%D1%81%D1%82%D0%B0_%D0%B8_%D1%81%D1%82%D0%B0%D1%80%D1%8B%D1%85_%D0%BD%D0%BE%D1%81%D0%BA%D0%BE%D0%B2.jpg), Aleda12, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
@@ -720,43 +736,7 @@ Please do not upload an updated image here without consultation with the Author.
 - `things/spoon/4.jpg`: [Funchal (Madeira, Portugal), Mercado dos Lavradores -- 2025 -- 0964.jpg](https://commons.wikimedia.org/wiki/File:Funchal_(Madeira,_Portugal),_Mercado_dos_Lavradores_--_2025_--_0964.jpg), Dietmar Rabich, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `things/spoon/5.jpg`: [Turbo imperialis 01.jpg](https://commons.wikimedia.org/wiki/File:Turbo_imperialis_01.jpg), H. Zell, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
 - `things/spoon/6.jpg`: [Akan MHNT.ETH.2010.25.006-1.jpg](https://commons.wikimedia.org/wiki/File:Akan_MHNT.ETH.2010.25.006-1.jpg), Roger Culos, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-- `things/sun/1.jpg`: [Evening sun in Fair Haven, Svalbard.jpg](https://commons.wikimedia.org/wiki/File:Evening_sun_in_Fair_Haven,_Svalbard.jpg), AWeith, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-- `things/sun/2.jpg`: [Viking Sky (ship, 2017) - Sète - December 2018 - 02.jpg](https://commons.wikimedia.org/wiki/File:Viking_Sky_(ship,_2017)_-_S%C3%A8te_-_December_2018_-_02.jpg), Christian Ferrer, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - `things/sun/3.jpg`: [084 Sun setting in the Namib desert Photo by Giles Laurent.jpg](https://commons.wikimedia.org/wiki/File:084_Sun_setting_in_the_Namib_desert_Photo_by_Giles_Laurent.jpg), Giles Laurent, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-- `things/sun/4.jpg`: [First sun rays in the Harbour of Sète 01.jpg](https://commons.wikimedia.org/wiki/File:First_sun_rays_in_the_Harbour_of_S%C3%A8te_01.jpg), Christian Ferrer, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-- `things/sun/5.jpg`: [Lech dl Mandl sun Mastle cun Secëda.jpg](https://commons.wikimedia.org/wiki/File:Lech_dl_Mandl_sun_Mastle_cun_Sec%C3%ABda.jpg), This Photo was taken by Wolfgang Moroder.  
-
-Feel free to use my photos, but please mention me as the author and send me a  message. 
-
-
-
-This image is not in the public domain. Please respect the copyright protection. It may only be used according to the rules mentioned here. This specifically excludes use in social media, if applicable terms of the licenses listed here are not appropriate.
-
-
-
-Please do not upload an updated image here without consultation with the Author. The author would like to make corrections only at his own source. This ensures that the changes are preserved.Please if you think that any changes should be required, please inform the author.Otherwise you can upload a new image with a new name. Please use one of the templates derivative or extract., [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
-- `things/sun/6.jpg`: [Lech da Pertan y Fermedes sun Mastlé.jpg](https://commons.wikimedia.org/wiki/File:Lech_da_Pertan_y_Fermedes_sun_Mastl%C3%A9.jpg), This Photo was taken by Wolfgang Moroder.  
-
-Feel free to use my photos, but please mention me as the author and send me a  message. 
-
-
-
-This image is not in the public domain. Please respect the copyright protection. It may only be used according to the rules mentioned here. This specifically excludes use in social media, if applicable terms of the licenses listed here are not appropriate.
-
-
-
-Please do not upload an updated image here without consultation with the Author. The author would like to make corrections only at his own source. This ensures that the changes are preserved.Please if you think that any changes should be required, please inform the author.Otherwise you can upload a new image with a new name. Please use one of the templates derivative or extract., [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
-- `things/sun/7.jpg`: [Tubla sun Juac cun Odles y Stevia Gherdëina.jpg](https://commons.wikimedia.org/wiki/File:Tubla_sun_Juac_cun_Odles_y_Stevia_Gherd%C3%ABina.jpg), This Photo was taken by Wolfgang Moroder.  
-
-Feel free to use my photos, but please mention me as the author and send me a  message. 
-
-
-
-This image is not in the public domain. Please respect the copyright protection. It may only be used according to the rules mentioned here. This specifically excludes use in social media, if applicable terms of the licenses listed here are not appropriate.
-
-
-
-Please do not upload an updated image here without consultation with the Author. The author would like to make corrections only at his own source. This ensures that the changes are preserved.Please if you think that any changes should be required, please inform the author.Otherwise you can upload a new image with a new name. Please use one of the templates derivative or extract., [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
 - `things/table/1.jpg`: [Table-banquette by Annie Tribel 1968 - Design Museum Brussels Belgium.jpg](https://commons.wikimedia.org/wiki/File:Table-banquette_by_Annie_Tribel_1968_-_Design_Museum_Brussels_Belgium.jpg), Photographer: Basile Morin
 Product designer: Annie Tribel, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `things/table/2.jpg`: [Santorin (GR), Fira -- 2017 -- 2598.jpg](https://commons.wikimedia.org/wiki/File:Santorin_(GR),_Fira_--_2017_--_2598.jpg), Dietmar Rabich, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
@@ -767,11 +747,8 @@ Product designer: Annie Tribel, [CC BY-SA 4.0](https://creativecommons.org/licen
 - `things/table/7.jpg`: [Wooden table and chairs on a balcony over the Mekong at sunrise in Don Det Si Phan Don Laos.jpg](https://commons.wikimedia.org/wiki/File:Wooden_table_and_chairs_on_a_balcony_over_the_Mekong_at_sunrise_in_Don_Det_Si_Phan_Don_Laos.jpg), Basile Morin, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `things/teddy/1.jpg`: [2023 Pluszowy miś.jpg](https://commons.wikimedia.org/wiki/File:2023_Pluszowy_mi%C5%9B.jpg), Jacek Halicki, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `things/teddy/2.jpg`: [Handmade teddy bear.jpg](https://commons.wikimedia.org/wiki/File:Handmade_teddy_bear.jpg), Clément Bucco-Lechat, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
-- `things/teddy/3.jpg`: [Cylindropuntia bigelovii (Teddy Bear cholla).jpg](https://commons.wikimedia.org/wiki/File:Cylindropuntia_bigelovii_(Teddy_Bear_cholla).jpg), Bernard Gagnon, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
 - `things/teddy/4.jpg`: [Shimokitazawa Teddy bears-20091016-RM-191205.jpg](https://commons.wikimedia.org/wiki/File:Shimokitazawa_Teddy_bears-20091016-RM-191205.jpg), Reinhold Möller Ermell, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-- `things/teddy/5.jpg`: [Helianthus annuus - Teddy Bear.jpg](https://commons.wikimedia.org/wiki/File:Helianthus_annuus_-_Teddy_Bear.jpg), Photograph by Mike Peel (www.mikepeel.net)., [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `things/teddy/6.jpg`: [Ours en peluche - 15.jpg](https://commons.wikimedia.org/wiki/File:Ours_en_peluche_-_15.jpg), Clément Bucco-Lechat, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
-- `things/teddy/7.jpg`: [Jörg Mahlstedt, Friedhof Heerstraße - Mutter Erde fec.JPG](https://commons.wikimedia.org/wiki/File:J%C3%B6rg_Mahlstedt,_Friedhof_Heerstra%C3%9Fe_-_Mutter_Erde_fec.JPG), Mutter Erde, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `things/thunderstorm/1.jpg`: [Lightning Pritzerbe 01 (MK).jpg](https://commons.wikimedia.org/wiki/File:Lightning_Pritzerbe_01_(MK).jpg), Mathias Krumbholz, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
 - `things/thunderstorm/2.jpg`: [2013-08-07 04-23-26-foudre-belfort.jpg](https://commons.wikimedia.org/wiki/File:2013-08-07_04-23-26-foudre-belfort.jpg), Thomas Bresson, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
 - `things/thunderstorm/3.jpg`: [London MMB »1E6 Lightning.jpg](https://commons.wikimedia.org/wiki/File:London_MMB_%C2%BB1E6_Lightning.jpg), mattbuck (category), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
@@ -788,6 +765,7 @@ Product designer: Annie Tribel, [CC BY-SA 4.0](https://creativecommons.org/licen
 - `things/umbrella/4.jpg`: [Beige and brown oil-paper umbrella on the edge of a wooden house in Luang Prabang Laos.jpg](https://commons.wikimedia.org/wiki/File:Beige_and_brown_oil-paper_umbrella_on_the_edge_of_a_wooden_house_in_Luang_Prabang_Laos.jpg), Basile Morin, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `things/volcano/1.jpg`: [001 Volcano eruption of Litli-Hrútur in Iceland in 2023 Photo by Giles Laurent.jpg](https://commons.wikimedia.org/wiki/File:001_Volcano_eruption_of_Litli-Hr%C3%BAtur_in_Iceland_in_2023_Photo_by_Giles_Laurent.jpg), Giles Laurent, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `things/volcano/2.jpg`: [Bromo and Semeru volcanoes, Java, Indonesia, 20220820 0717 9517.jpg](https://commons.wikimedia.org/wiki/File:Bromo_and_Semeru_volcanoes,_Java,_Indonesia,_20220820_0717_9517.jpg), Jakub Hałun, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- `things/wheelbarrow-2/1.jpg`: [Wooden wheelbarrow.jpg](https://commons.wikimedia.org/wiki/File:Wooden_wheelbarrow.jpg), DeFacto, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `things/xylophone/1.jpg`: [Nusa-Dua Bali Indonesia Xylophone-player-01.jpg](https://commons.wikimedia.org/wiki/File:Nusa-Dua_Bali_Indonesia_Xylophone-player-01.jpg), CEphoto, Uwe Aranas, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
 - `things/xylophone/2.jpg`: [Sieben prismatische Farben 003 2023 03 16.jpg](https://commons.wikimedia.org/wiki/File:Sieben_prismatische_Farben_003_2023_03_16.jpg), Friedrich Haag, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `things/xylophone/3.jpg`: [(Xylophone) Centro Histórico Quito.JPG](https://commons.wikimedia.org/wiki/File:(Xylophone)_Centro_Hist%C3%B3rico_Quito.JPG), David Adam Kess, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
@@ -831,6 +809,8 @@ Product designer: Annie Tribel, [CC BY-SA 4.0](https://creativecommons.org/licen
 - `vehicles/boat/5.jpg`: [Water reflection of sunset with gray and orange clouds and boats moored to the bank in Pakse Laos.jpg](https://commons.wikimedia.org/wiki/File:Water_reflection_of_sunset_with_gray_and_orange_clouds_and_boats_moored_to_the_bank_in_Pakse_Laos.jpg), Basile Morin, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `vehicles/boat/6.jpg`: [Tourist Boat in Sundarbans, West Bengal, India 03.jpg](https://commons.wikimedia.org/wiki/File:Tourist_Boat_in_Sundarbans,_West_Bengal,_India_03.jpg), Kingshuk Mondal, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - `vehicles/boat/7.jpg`: [A boat rests unused near the Acheloos river delta.jpg](https://commons.wikimedia.org/wiki/File:A_boat_rests_unused_near_the_Acheloos_river_delta.jpg), Dimitrios Tzortzis, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- `vehicles/boat/8.jpg`: [Viking Sky (ship, 2017) - Sète - December 2018 - 02.jpg](https://commons.wikimedia.org/wiki/File:Viking_Sky_(ship,_2017)_-_S%C3%A8te_-_December_2018_-_02.jpg), Christian Ferrer, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- `vehicles/boat/9.jpg`: [Sun dog with reflection over Brofjorden.jpg](https://commons.wikimedia.org/wiki/File:Sun_dog_with_reflection_over_Brofjorden.jpg), W.carter, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `vehicles/bulldozer/1.jpg`: [Komatsu bulldozer pushing coal in Power plant Ljubljana (winter 2017).jpg](https://commons.wikimedia.org/wiki/File:Komatsu_bulldozer_pushing_coal_in_Power_plant_Ljubljana_(winter_2017).jpg), Petar Milošević, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `vehicles/bulldozer/2.jpg`: [Caterpillar 950k Wheel Loader.jpg](https://commons.wikimedia.org/wiki/File:Caterpillar_950k_Wheel_Loader.jpg), Matthew T Rader, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `vehicles/bulldozer/3.jpg`: [Liebherr bulldozer-20240815-RM-171958.jpg](https://commons.wikimedia.org/wiki/File:Liebherr_bulldozer-20240815-RM-171958.jpg), Reinhold Möller Ermell, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
@@ -865,7 +845,6 @@ Retouched by: LiveChocolate (Talk), [CC BY-SA 3.0](https://creativecommons.org/l
 - `vehicles/cement-mixer/3.jpg`: [Ocean Concrete 02.JPG](https://commons.wikimedia.org/wiki/File:Ocean_Concrete_02.JPG), Xicotencatl, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `vehicles/cement-mixer/4.jpg`: [2016 Betonowóz.jpg](https://commons.wikimedia.org/wiki/File:2016_Betonow%C3%B3z.jpg), Jacek Halicki, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `vehicles/cement-mixer/5.jpg`: [Moscow - 2026 - Construction of Bolotnaya Embankment footbridge12.jpg](https://commons.wikimedia.org/wiki/File:Moscow_-_2026_-_Construction_of_Bolotnaya_Embankment_footbridge12.jpg), Юрий Д.К., [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-- `vehicles/cement-mixer/6.jpg`: [Moscow - 2026 - Construction of Bolotnaya Embankment footbridge9.jpg](https://commons.wikimedia.org/wiki/File:Moscow_-_2026_-_Construction_of_Bolotnaya_Embankment_footbridge9.jpg), Юрий Д.К., [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - `vehicles/cement-mixer/7.jpg`: [Moscow - 2026 - Construction of Bolotnaya Embankment footbridge13.jpg](https://commons.wikimedia.org/wiki/File:Moscow_-_2026_-_Construction_of_Bolotnaya_Embankment_footbridge13.jpg), Юрий Д.К., [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - `vehicles/crane/1.jpg`: [Drei Baukräne an der Bahnbaustelle Leipzig Anger-Crottendorf.jpg](https://commons.wikimedia.org/wiki/File:Drei_Baukr%C3%A4ne_an_der_Bahnbaustelle_Leipzig_Anger-Crottendorf.jpg), August Geyler, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `vehicles/crane/2.jpg`: [Cologne Germany TAKRAF-crane-in-Deutzer-Hafen-01.jpg](https://commons.wikimedia.org/wiki/File:Cologne_Germany_TAKRAF-crane-in-Deutzer-Hafen-01.jpg), CEphoto, Uwe Aranas, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
@@ -945,14 +924,10 @@ Please do not upload an edited image here without consulting me.  I would like t
 - `vehicles/road-roller/6.jpg`: [Singapore SAKAI-W300-Road-Roller-01.jpg](https://commons.wikimedia.org/wiki/File:Singapore_SAKAI-W300-Road-Roller-01.jpg), CEphoto, Uwe Aranas, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
 - `vehicles/road-roller/7.jpg`: [Monument of road roller in Kingisepp (1).jpg](https://commons.wikimedia.org/wiki/File:Monument_of_road_roller_in_Kingisepp_(1).jpg), Reda Kerbouche, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `vehicles/rocket/2.jpg`: [Fusée de tintin à l'aéroport de Bruxelles.jpg](https://commons.wikimedia.org/wiki/File:Fus%C3%A9e_de_tintin_%C3%A0_l%27a%C3%A9roport_de_Bruxelles.jpg), Fawaz.tairou, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-- `vehicles/rocket/3.jpg`: [Volgograd Panorama Museum BM-13NMM Rocket Launcher 2023-07-16 6587.jpg](https://commons.wikimedia.org/wiki/File:Volgograd_Panorama_Museum_BM-13NMM_Rocket_Launcher_2023-07-16_6587.jpg), Mike1979 Russia, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
-- `vehicles/rocket/4.jpg`: [Spent rocket stage 02.jpg](https://commons.wikimedia.org/wiki/File:Spent_rocket_stage_02.jpg), Vsatinet, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `vehicles/rocket/6.jpg`: [Байконур, ракета Союз (3).jpg](https://commons.wikimedia.org/wiki/File:%D0%91%D0%B0%D0%B9%D0%BA%D0%BE%D0%BD%D1%83%D1%80,_%D1%80%D0%B0%D0%BA%D0%B5%D1%82%D0%B0_%D0%A1%D0%BE%D1%8E%D0%B7_(3).jpg), Nikolai Bulykin, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-- `vehicles/submarine/1.jpg`: [Submarine M-296 2016 G2.jpg](https://commons.wikimedia.org/wiki/File:Submarine_M-296_2016_G2.jpg), George Chernilevsky, Public domain
 - `vehicles/submarine/2.jpg`: [USS Torsk (SS-423) in Baltimore.jpg](https://commons.wikimedia.org/wiki/File:USS_Torsk_(SS-423)_in_Baltimore.jpg), Joe Ravi, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
 - `vehicles/submarine/3.jpg`: [Submarine M-296 2016 G1.jpg](https://commons.wikimedia.org/wiki/File:Submarine_M-296_2016_G1.jpg), George Chernilevsky, Public domain
 - `vehicles/submarine/4.jpg`: [Suomenlinna, submarine Vesikko.jpg](https://commons.wikimedia.org/wiki/File:Suomenlinna,_submarine_Vesikko.jpg), Pudelek (Marcin Szala), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
-- `vehicles/submarine/5.jpg`: [Submarine M-296 2016 G4.jpg](https://commons.wikimedia.org/wiki/File:Submarine_M-296_2016_G4.jpg), George Chernilevsky, Public domain
 - `vehicles/submarine/6.jpg`: [Submarine PZS-50 Project 633RV 2008 G5.jpg](https://commons.wikimedia.org/wiki/File:Submarine_PZS-50_Project_633RV_2008_G5.jpg), George Chernilevsky, Public domain
 - `vehicles/submarine/7.jpg`: [Submarine M-296 2016 G3.jpg](https://commons.wikimedia.org/wiki/File:Submarine_M-296_2016_G3.jpg), George Chernilevsky, Public domain
 - `vehicles/taxi/2.jpg`: [Dülmen, Karthaus, -London Taxi- -- 2014 -- 0224.jpg](https://commons.wikimedia.org/wiki/File:D%C3%BClmen,_Karthaus,_-London_Taxi-_--_2014_--_0224.jpg), Dietmar Rabich, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)

@@ -90,6 +90,7 @@ lorry,lastbil,kuorma-auto,lorry,der Lastwagen
 monkey,apa,apina,monkey,der Affe
 moon,måne,kuu,moon,der Mond
 motorbike,motorcykel,moottoripyörä,motorbike,das Motorrad
+mountain,ett berg,vuori,mountain,der Berg
 mouse,mus,hiiri,mouse,die Maus
 mushroom,svamp,sieni,mushroom,der Pilz
 nest,ett fågelbo,pesä,nest,das Nest
@@ -124,6 +125,7 @@ seal,säl,hylje,seal,die Robbe
 shark,haj,hai,shark,der Hai
 sheep,ett får,lammas,sheep,das Schaf
 shell,ett skal,kuori,shell,die Schale
+sky,himmel,taivas,sky,der Himmel
 snail,snigel,etana,snail,die Schnecke
 snake,orm,käärme,snake,die Schlange
 snowman,snögubbe,lumiukko,snowman,der Schneemann
@@ -155,6 +157,7 @@ whale,val,valas,whale,der Wal
 wheat,ett veteax,vehnä,wheat,die Ähre
 wheel-loader,hjullastare,pyöräkuormaaja,wheel loader,der Radlader
 wheelbarrow,skottkärra,kottikärryt,wheelbarrow,die Schubkarre
+wheelbarrow-2,skottkärra,kottikärry,wheelbarrow,die Schubkarre
 wolf,varg,susi,wolf,der Wolf
 xylophone,xylofon,ksylofoni,xylophone,das Xylofon
 yacht,segelbåt,purjevene,yacht,die Yacht
