@@ -64,7 +64,7 @@ def main():
                 continue
             if ext in PHOTO:
                 meta = folder / ".sources" / (src.stem + ".json")
-                if not meta.exists():
+                if not meta.exists() or json.loads(meta.read_text()).get("private"):   # own, or from a pasted link
                     skipped.append(str(rel))
                     continue
                 out = DEST / rel.with_suffix(".jpg")

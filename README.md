@@ -168,13 +168,21 @@ On the page:
   More photos of the same thing: **Add photos of this** in the word's **⋯** menu.
   **Also shows** in a picture's panel lists the other things in it (see
   [One photo, several words](#one-photo-several-words)).
-- **Commons:** search Wikimedia Commons for photos and add them straight to a word (**Add to**),
+- **Find photos:** search **Wikimedia Commons** or **Openverse** (Flickr, museums and other
+  collections together: many more photos, less carefully sorted) and add them straight to a word (**Add to**),
   or to **To sort** to name them there. Only freely licensed photos are shown, and each one keeps
   its title, author and license in `.sources/<n>.json` next to it, which moves with the photo; the
-  credits list (`content/CREDITS-PICTURES.md`) is made from those files. **Find on Commons** in a
+  credits list (`content/CREDITS-PICTURES.md`) is made from those files. **Find photos of it** in a
   word's **⋯** menu searches for that word. Photos you have already are marked "✓ here". Tap a
   result to see it big, with its credit and **+ Add** under it; ‹ ›, ← →, the mouse wheel or a
-  swipe go to the next one. Only the search words go to Wikimedia.
+  swipe go to the next one.
+  **🔗 Add from a link** takes a picture from anywhere else: search with **🦆 DuckDuckGo images ↗**
+  (it opens in a new tab with the words typed above), Google or any website, use **Copy image
+  address** (or copy the page's address) and paste it. Such pictures usually belong to someone, so
+  they are kept **private**: they come up at home, but are never copied to GitHub (their
+  `.sources` file says `"private": true`, with the link). Only addresses on the internet are
+  fetched, never the laptop or the home network. Only the search words, or the pasted link, leave
+  the laptop.
 - **Words:** every word in every language, as a table with a thumbnail. ▶ plays what the voice will say.
   The whole list can be downloaded as `words.csv`, filled in with any spreadsheet program
   (a translator adding a language, say), and uploaded again.
@@ -489,7 +497,8 @@ entries) for pictures in the repository, so family names don't leak, and rewrite
 
 ### Finding more photos
 
-The easiest way is the **Commons** tab on the grown-ups' page (see above): search, then **+ Add**.
+The easiest way is the **Find photos** tab on the grown-ups' page (see above): search Wikimedia
+Commons or Openverse, then **+ Add**; or paste a picture's address under **Add from a link**.
 From a terminal, `tools/commons.py` searches Wikimedia Commons for freely licensed photos and saves their
 author and license with them, either as candidates to choose from or straight into a word folder:
 

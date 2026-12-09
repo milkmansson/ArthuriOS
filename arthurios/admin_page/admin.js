@@ -169,7 +169,8 @@ function picCard(p, wordKey) {
       <button class="showlaptop" data-showlaptop title="Show it on the laptop now">💻</button></div>
     <div class="row">${switchButton(p.hidden)}<span class="fname">${esc(name)}</span>
       ${p.colour ? `<span class="swatch" style="background:${SWATCH[p.colour]}" title="${esc(p.colour)}"></span>` : ""}
-      ${p.source ? "" : '<span class="own" title="Your own photo (no source): never copied to GitHub">own</span>'}</div>
+      ${p.source === "private" ? '<span class="own" title="From a pasted link: never copied to GitHub">private</span>'
+        : p.source ? "" : '<span class="own" title="Your own photo (no source): never copied to GitHub">own</span>'}</div>
     ${p.also.length ? `<div class="row">${p.also.map(id => `<span class="chip">${esc(labels[id] || id)}</span>`).join("")}</div>` : ""}
   </div>`;
 }
@@ -404,7 +405,7 @@ function wordMenu(btn, key) {
   const w = findWord(key), cat = key.split("/")[0];
   const items = [
     { label: "📷 Add photos of this…", run: () => pickFiles(f => uploadFiles(key, f).catch(fail)) },
-    { label: "🔎 Find on Commons", run: () => findOnCommons(key) },
+    { label: "🔎 Find photos of it", run: () => findOnCommons(key) },
     { label: "✏️ Edit names", run: () => editNames(w.id) },
     { label: "🎙 Record your own voice", run: () => goRecord(`word=${encodeURIComponent(key)}`) },
     { label: "↪ Move to another category…", run: () => openMenu(btn, S.categories.filter(c => c.name !== cat)
@@ -590,9 +591,11 @@ async function drawCredit(rel) {
   try {
     const c = await api(`/api/source?p=${encodeURIComponent(rel)}`);
     html = !c.license ? "Your own photo: it stays on the laptop (never copied to GitHub)."
+      : c.private ? `From <a href="${esc(c.page)}" target="_blank" rel="noopener noreferrer">${esc(c.author || "a link")}</a>
+          (pasted link). Private: it stays on the laptop, never copied to GitHub.`
       : `<a href="${esc(c.page)}" target="_blank" rel="noopener noreferrer">${esc(c.title)}</a><br>
          by ${esc(c.author || "unknown")}, ${c.license_url
-           ? `<a href="${esc(c.license_url)}" target="_blank" rel="noopener noreferrer">${esc(c.license)}</a>` : esc(c.license)}`;
+           ? `<a href="${esc(c.license_url)}" target="_blank" rel="noopener noreferrer">${esc(c.license)}</a>` : esc(c.license)}${c.via ? ` · via ${esc(c.via)}` : ""}`;
   } catch { html = "(couldn't read the source details)"; }
   if (photoOpen === rel && $("#photocredit")) $("#photocredit").innerHTML = html;
 }
@@ -1768,7 +1771,8 @@ document.addEventListener("click", e => {
 
 // ---------- photos from Wikimedia Commons ----------
 
-let commonsQuery = null;         // {q, quality, offset} of the last search, for "More"
+let commonsQuery = null;         // {q, quality, offset, where} of the last search, for "More"
+let commonsWhere = "commons";     // where to search: commons | openverse
 
 function drawCommonsTarget() {
   const sel = $("#cto"), keep = sel.value || "@inbox";
@@ -1782,7 +1786,7 @@ const commonsName = title => title.replace(/^File:/, "").replace(/\.[a-z]+$/i, "
 function commonsCard(r) {
   return `<div class="pic ${r.have ? "added" : ""}" data-title="${esc(r.title)}">
     <img loading="lazy" src="${esc(r.thumb)}" data-big="${esc(r.big)}" alt="" title="See it big" referrerpolicy="no-referrer">
-    <div class="row ctitle" title="${esc(commonsName(r.title))}">${esc(commonsName(r.title))}</div>
+    <div class="row ctitle" title="${esc(r.name || commonsName(r.title))}">${esc(r.name || commonsName(r.title))}</div>
     <div class="row cby" title="${esc(r.author)}, ${esc(r.license)}">${esc(r.author || "?")} · ${esc(r.license)}
       <a href="${esc(r.page)}" target="_blank" rel="noopener noreferrer" title="On Commons">↗</a></div>
     <div class="row">${r.have ? `<span class="chip" title="${esc(r.have)}">✓ here: ${esc(r.have.replace(/^\.inbox\//, "to sort/"))}</span>`
@@ -1793,20 +1797,21 @@ function commonsCard(r) {
 async function commonsSearch(more) {
   const q = $("#cq").value.trim();
   if (!q) return $("#cq").focus();
-  if (!more) commonsQuery = { q, quality: $("#cquality").checked, offset: 0 };
+  if (!more) commonsQuery = { q, quality: $("#cquality").checked, offset: 0, where: commonsWhere };
   $("#cnote").textContent = "Searching…";
   if (!more) $("#cgrid").innerHTML = "";
   $("#cmore").innerHTML = "";
   try {
     const c = commonsQuery;
-    const r = await api(`/api/commons/search?q=${encodeURIComponent(c.q)}&quality=${c.quality ? 1 : 0}&offset=${c.offset}`);
+    const r = await api(`/api/commons/search?q=${encodeURIComponent(c.q)}&quality=${c.quality ? 1 : 0}&offset=${c.offset}&where=${c.where}`);
     if (c !== commonsQuery) return;                     // another search started meanwhile
     c.quality = r.quality; c.offset = r.more;
     $("#cgrid").insertAdjacentHTML("beforeend", r.results.map(commonsCard).join(""));
     const n = $("#cgrid").children.length;
     $("#cnote").textContent = !n ? `Nothing found for "${c.q}". Try other words, or in English.`
       : `${n} photo${n === 1 ? "" : "s"} for "${c.q}"` +
-        (r.quality ? " (only the best photos: untick it for more)" : $("#cquality").checked ? " (none among the best photos, so all of them)" : "");
+        (c.where !== "commons" ? " on Openverse" : r.quality ? " (only the best photos: untick it for more)"
+          : $("#cquality").checked ? " (none among the best photos, so all of them)" : "");
     if (r.more != null) $("#cmore").innerHTML = `<button class="btn" id="cmorebtn">More</button>`;
   } catch (e) { $("#cnote").textContent = ""; fail(e); }
 }
@@ -1821,6 +1826,39 @@ function findOnCommons(key) {
 }
 
 $("#cgo").onclick = () => commonsSearch();
+$("#cwhere").addEventListener("click", e => {
+  const b = e.target.closest("[data-where]");
+  if (!b || b.dataset.where === commonsWhere) return;
+  commonsWhere = b.dataset.where;
+  for (const x of document.querySelectorAll("#cwhere button")) x.classList.toggle("on", x === b);
+  $("#cq").placeholder = "🔍 Search " + (commonsWhere === "openverse" ? "Openverse (Flickr, museums…)" : "Wikimedia Commons");
+  $("#cqualitybox").classList.toggle("hidden", commonsWhere !== "commons");
+  if ($("#cq").value.trim()) commonsSearch();
+});
+
+// A picture from anywhere, by its address: kept private (never copied to GitHub).
+async function addLink() {
+  const url = $("#linkurl").value.trim();
+  if (!url) return $("#linkurl").focus();
+  const to = $("#cto").value, word = to === "@inbox" ? "" : to;
+  $("#linkgo").disabled = true; $("#linkgo").textContent = "Adding…";
+  try {
+    const r = await api("/api/link/add", { url, word });
+    $("#linkurl").value = "";
+    if (word) openNodes.add(word);
+    toast(word ? "Added (private): " + r.path : "Added to To sort, on Pictures (private)");
+    load();
+  } catch (err) { fail(err); }
+  $("#linkgo").disabled = false; $("#linkgo").textContent = "+ Add";
+}
+$("#linkgo").onclick = addLink;
+// DuckDuckGo has no search for programs to use, so it opens in a new tab with the same words;
+// a picture found there comes back through the link box.
+$("#ddg").addEventListener("click", () => {
+  const q = $("#cq").value.trim();
+  $("#ddg").href = "https://duckduckgo.com/?ia=images&iax=images&kp=1" + (q ? "&q=" + encodeURIComponent(q) : "");
+});
+$("#linkurl").addEventListener("keydown", e => { if (e.key === "Enter") addLink(); });
 $("#cq").addEventListener("keydown", e => { if (e.key === "Enter") commonsSearch(); });
 $("#cquality").onchange = () => { if ($("#cq").value.trim()) commonsSearch(); };
 $("#cmore").addEventListener("click", e => { if (e.target.id === "cmorebtn") commonsSearch(true); });

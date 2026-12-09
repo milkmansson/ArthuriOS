@@ -30,7 +30,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
 
-from . import commons, config, content, dictionary, game_lines, games, remove, screenshots, settings, tts, voices
+from . import commons, config, content, dictionary, game_lines, games, openverse, remove, screenshots, settings, tts, voices, weblink
 from .lang import COLOURS, LANGS
 
 PAGE_DIR = Path(__file__).resolve().parent / "admin_page"
@@ -471,7 +471,7 @@ class Admin:
                     "path": rel, "colour": pic_settings.get(rel, {}).get("colour", ""),
                     "also": also,
                     "hidden": pic_settings.get(rel, {}).get("hidden", "").lower() in ("yes", "1", "true"),
-                    "source": (folder / ".sources" / (img.stem + ".json")).exists()})
+                    "source": self._kind(folder / ".sources" / (img.stem + ".json"))})
                 for other in also:
                     also_from.setdefault(other, []).append(rel)
             cats.setdefault(cat, []).append(info)
@@ -979,6 +979,16 @@ class Admin:
 
     # ---- photos from Wikimedia Commons ----
 
+    @staticmethod
+    def _kind(meta: Path):
+        """What a photo's .sources file says: "private" (from a pasted link), True (free license), False (none)."""
+        if not meta.is_file():
+            return False
+        try:
+            return "private" if json.loads(meta.read_text()).get("private") else True
+        except (OSError, ValueError):
+            return True
+
     def source(self, rel: str) -> dict:
         """Who made a picture and its license, for the photo panel: from .sources/<n>.json, or the
         OpenMoji license for a drawing; {} for your own photo."""
@@ -988,7 +998,8 @@ class Admin:
             m = json.loads(meta.read_text())
             lic = m.get("license", "")
             return {"title": m.get("title", "").removeprefix("File:"), "page": m.get("page", ""),
-                    "author": m.get("author", ""), "license": lic, "license_url": commons.license_url(lic) or ""}
+                    "author": m.get("author", ""), "license": lic, "license_url": commons.license_url(lic) or "",
+                    "private": bool(m.get("private")), "via": "Openverse" if m.get("openverse") else ""}
         if img.suffix.lower() == ".png":
             return {"title": "OpenMoji", "page": "https://openmoji.org", "author": "OpenMoji",
                     "license": "CC BY-SA 4.0", "license_url": commons.license_url("CC BY-SA 4.0")}
@@ -999,18 +1010,32 @@ class Admin:
         have = {}
         for meta in self.root.glob("**/.sources/*.json"):
             try:
-                title = json.loads(meta.read_text()).get("title")
+                m = json.loads(meta.read_text())
             except (OSError, ValueError):
                 continue
             img = meta.parent.parent / (meta.stem + ".jpg")
-            if title and img.is_file():
-                have[title] = content.nfc(str(img.relative_to(self.root)))
+            if not img.is_file():
+                continue
+            where = content.nfc(str(img.relative_to(self.root)))
+            for key in (m.get("title"), m.get("openverse") and "openverse:" + m["openverse"],
+                        m.get("private") and m.get("thumb") and "link:" + m["thumb"]):
+                if key:
+                    have[key] = where
         return have
 
-    def commons_search(self, query: str, quality: bool, offset: int) -> dict:
+    def commons_search(self, query: str, quality: bool, offset: int, where: str = "commons") -> dict:
         query = " ".join(query.split())[:100]
         if not query:
             raise ValueError("type what to look for")
+        if where == "openverse":
+            try:
+                found, more = openverse.search(query, openverse.PAGE, max(1, offset))
+            except OSError as e:
+                raise ValueError(f"couldn't reach Openverse ({e})")
+            have = self.commons_have()
+            for r in found:
+                r["have"] = have.get(r["title"], "")
+            return {"results": found, "more": more, "quality": False}
         try:
             found, more = commons.search(query, 24, quality, offset)
             if quality and not found and not offset:          # nothing among the best: look at all
@@ -1029,18 +1054,39 @@ class Admin:
         have = self.commons_have().get(title)
         if have:
             raise ValueError(f"that photo is here already: {have}")
+        if title.startswith("openverse:"):                  # from Openverse (Flickr, museums…)
+            try:
+                r = openverse.details(title.removeprefix("openverse:"))
+            except OSError as e:
+                raise ValueError(f"couldn't reach Openverse ({e})")
+            try:
+                data = commons.get(r["url"])
+            except OSError as e:
+                raise ValueError(f"couldn't fetch it from {r['provider'] or 'its website'} ({e})")
+            return self._save_with_source(word, data, openverse.source_record(r))
         try:
             r = commons.details(title)
             data = commons.get(r["thumb"])
         except OSError as e:
             raise ValueError(f"couldn't reach Wikimedia Commons ({e})")
+        return self._save_with_source(word, data, commons.source_record(r))
+
+    def link_add(self, url: str, word: str = "") -> str:
+        """A picture from a pasted link: kept private (never copied to GitHub), the link kept with it."""
+        data, record = weblink.fetch(url)
+        have = self.commons_have().get("link:" + record["thumb"]) if record["thumb"] else None
+        if have:
+            raise ValueError(f"that picture is here already: {have}")
+        return self._save_with_source(word, data, record)
+
+    def _save_with_source(self, word: str, data: bytes, record: dict) -> str:
         with self.lock:
             folder = self._folder(word) if word else self.root / self.INBOX
             rel = self._save_image(folder, data)
             img = self.root / rel
             (img.parent / ".sources").mkdir(exist_ok=True)
             (img.parent / ".sources" / (img.stem + ".json")).write_text(
-                json.dumps(commons.source_record(r), ensure_ascii=False, indent=1))
+                json.dumps(record, ensure_ascii=False, indent=1))
         return rel
 
     def upload(self, word: str, data: bytes) -> str:
@@ -1306,7 +1352,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, self.admin.source(q.get("p", "")))
             if path == "/api/commons/search":
                 return self.send(200, self.admin.commons_search(q.get("q", ""), q.get("quality", "1") == "1",
-                                                                int(q.get("offset", 0) or 0)))
+                                                                int(q.get("offset", 0) or 0), q.get("where", "commons")))
             if path == "/api/voices/available":
                 L = LANGS[q["lang"]]
                 return self.send(200, voices.available(L.voice_locales or [L.voice.split("-")[0]]))
@@ -1369,6 +1415,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/category/remove":
                 a.remove_category(str(d.get("name", "")))
                 return self.send(200, {"ok": True})
+            if path == "/api/link/add":
+                return self.send(200, {"path": a.link_add(str(d.get("url", ""))[:200000], str(d.get("word", "")))})
             if path == "/api/commons/add":
                 return self.send(200, {"path": a.commons_add(str(d.get("title", "")), str(d.get("word", "")))})
             if path == "/api/restore":
