@@ -69,8 +69,8 @@ pictures are made by `tools/readme_shots.py` and, like the photo, are CC BY-SA 4
   starting from the one on screen. Handy for checking which photos make sense to a small child.
   Any picture shown has its folder and file name in small print at the top.
 - **Left / Right arrows** switch to the next or previous game. A small child presses the arrows
-  a lot, so a setting (**The arrow keys need Ctrl**, on the page's Settings) makes all four work
-  only with Ctrl held down; on their own they then do nothing.
+  a lot, so a setting (**The arrow keys need Ctrl**, on the page's Settings; off until you tick
+  it) makes all four work only with Ctrl held down; on their own they then do nothing.
 - **Backspace** in the letter game goes back to the pictures shown before, up to 30, e.g. to hide
   one that went by (Ctrl + Shift + Delete, below). Pictures switched off since are skipped.
 - **Ctrl + Shift + Delete** while a picture is on screen hides it: it stays on screen (marked
