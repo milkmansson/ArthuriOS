@@ -98,8 +98,8 @@ nothing until every one of them is up again.
 ## The grown-ups' page
 
 A web page for the pictures, the words, recordings and the settings, used from a phone or a
-computer on the same home network. No Linux needed. The page is in English, Swedish, Finnish or
-German: the phone's or computer's own language at first, then whatever is chosen under
+computer on the same home network. No Linux needed. The page is in English, Swedish, Finnish, German
+or Spanish: the phone's or computer's own language at first, then whatever is chosen under
 Settings, **This page** (kept per browser, so each grown-up can have their own; the
 language on the laptop is separate). The translations are new: corrections are welcome, in
 `arthurios/admin_page/lang/` (see [Adding a language](#adding-a-language), step 5).
@@ -521,7 +521,7 @@ author and license with them, either as candidates to choose from or straight in
 
 ## Languages
 
-Swedish, Finnish, British English and German. Which ones the globe offers is set on the
+Swedish, Finnish, British English, German and Spanish. Which ones the globe offers is set on the
 grown-ups' page (Settings). German is there but switched off on an existing installation until
 you tick it. The German voice is Piper's `de_DE-thorsten-medium` (others, such as `de_DE-kerstin-medium`, can
 be tried on the page under Settings, Voices); the letters have no Ü key, so German words starting with Ü don't come up.

@@ -53,5 +53,6 @@
             "no_name": "Das Wort hat keinen Namen in dieser Sprache", "screenshot": "Bildschirmfoto gespeichert",
             "hide_failed": "Das Bild konnte nicht ausgeblendet werden",
             "page_scan": "Elternseite: mit dem Handy scannen", "page_code": "Code",
-            "page_on": "Elternseite ist an", "page_close": "Strg+Umschalt+Einfg schließt sie", "restarting": "Startet neu…", "shutting_down": "Fährt herunter…"}
+            "page_on": "Elternseite ist an", "page_close": "Strg+Umschalt+Einfg schließt sie", "page_failed": "Die Seite konnte nicht starten (siehe app.log)", "power_failed": "Neustart oder Ausschalten ging nicht: {err}",
+            "restarting": "Startet neu…", "shutting_down": "Fährt herunter…"}
 }

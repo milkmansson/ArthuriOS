@@ -55,5 +55,6 @@
             "hide_failed": "No se pudo ocultar la imagen",
             "page_scan": "Página para adultos: escanéalo con el móvil", "page_code": "Código",
             "page_on": "La página para adultos está abierta", "page_close": "Ctrl+Mayús+Insert la cierra",
+            "page_failed": "No se pudo abrir la página (ver app.log)", "power_failed": "No se pudo reiniciar ni apagar: {err}",
             "restarting": "Reiniciando…", "shutting_down": "Apagando…"}
 }

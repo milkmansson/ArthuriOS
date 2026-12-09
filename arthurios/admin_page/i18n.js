@@ -4,7 +4,7 @@
 // tools/page_strings.py lists the texts and what each language still lacks.
 "use strict";
 
-const PAGE_LANGS = { en: "English", sv: "Svenska", fi: "Suomi", de: "Deutsch" };
+const PAGE_LANGS = { en: "English", sv: "Svenska", fi: "Suomi", de: "Deutsch", es: "Español" };
 const PAGE_LANG_KEY = "arthurios-page-lang";
 
 function pickPageLang() {

@@ -495,7 +495,7 @@ class App:
             size = int(self.H * 0.34)
             self.qr_surf = pygame.transform.scale(surf, (size, size))
         else:
-            self.notice = ("Could not start the page (see app.log)", time.monotonic())
+            self.notice = (self.L.admin.get("page_failed", "Could not start the page (see app.log)"), time.monotonic())
 
     def admin_off(self):
         self.admin.stop()
@@ -695,7 +695,7 @@ class App:
             ok, err = False, str(e)
         if not ok:                                    # stay up, say so, let them try again
             print(f"{method} failed: {err}", file=sys.stderr, flush=True)
-            self.notice = (f"{method} failed: {err}"[:80], time.monotonic())
+            self.notice = (self.L.admin.get("power_failed", "{err}").format(err=err)[:80], time.monotonic())
             self.admin.want_power = None
             self.power_at = None
         else:

@@ -38,5 +38,6 @@
             "no_name": "Sanalla ei ole nimeä tällä kielellä", "screenshot": "Kuvakaappaus tallennettu",
             "hide_failed": "Kuvaa ei voitu piilottaa",
             "page_scan": "Aikuisten sivu: skannaa puhelimella", "page_code": "Koodi",
-            "page_on": "Aikuisten sivu on auki", "page_close": "Ctrl+Shift+Insert sulkee", "restarting": "Käynnistetään uudelleen…", "shutting_down": "Sammutetaan…"}
+            "page_on": "Aikuisten sivu on auki", "page_close": "Ctrl+Shift+Insert sulkee", "page_failed": "Sivua ei voitu käynnistää (katso app.log)", "power_failed": "Uudelleenkäynnistys tai sammutus ei onnistunut: {err}",
+            "restarting": "Käynnistetään uudelleen…", "shutting_down": "Sammutetaan…"}
 }
