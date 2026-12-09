@@ -68,6 +68,7 @@ async function load() {
   drawTree();
   drawWords();
   drawSettings();
+  drawLangNow();
   drawGames();
   drawShots();
   drawCommonsTarget();
@@ -1476,6 +1477,26 @@ $("#takeshot").onclick = async () => {
   } catch (e) { fail(e); }
 };
 $("#reloadshots").onclick = load;
+
+// ---------- the language on the laptop (top bar) ----------
+
+function drawLangNow() {
+  const now = S.lang_now, small = innerWidth < 1400;   // the full name only where the top bar has room
+  const langs = S.languages.filter(l => l.on || l.code === now);
+  $("#langnow").innerHTML = langs.map(l =>
+    `<option value="${l.code}" title="${esc(l.name)}">${esc(small ? l.code.toUpperCase() : l.name)}</option>`).join("");
+  $("#langnow").value = now || "";
+  $("#langnowbox").classList.toggle("hidden", !now || langs.length < 2);
+}
+$("#langnow").onchange = async e => {
+  const code = e.target.value;
+  try {
+    await api("/api/language", { code });
+    S.lang_now = code;
+    toast("The laptop now speaks " + S.languages.find(l => l.code === code).name);
+  } catch (err) { fail(err); drawLangNow(); }
+};
+addEventListener("resize", () => { if (S) drawLangNow(); });
 
 // ---------- restart / shut down the laptop ----------
 

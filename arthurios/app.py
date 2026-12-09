@@ -181,6 +181,7 @@ class App:
         self.globe_hold_start = None
         self.picker_open_at = None       # the language picker has been open since this time
         self.admin = admin.Admin(self.pictures_root)   # the grown-ups' page (Ctrl+Shift+Insert)
+        self.admin.lang_now = self.lang
         self.admin_checked = 0.0
         self.qr_surf = None
         self.notice = None               # (text, time): a short message for grown-ups
@@ -250,6 +251,7 @@ class App:
             return
         self.lang = code
         self.L = LANGS[code]
+        self.admin.lang_now = code
         save_lang(code)
         for md in self.modes:
             md.set_lang()
@@ -633,6 +635,9 @@ class App:
             self.sounds.speak(*self.admin.to_say.get())
         while not self.admin.to_play.empty():         # a voice sample from the page
             self.sounds.play(self.admin.to_play.get())
+        while not self.admin.to_lang.empty():         # a language picked on the page
+            self.wake(now)
+            self.switch_lang(self.admin.to_lang.get(), now)
         while not self.admin.to_show.empty():         # a picture tapped on the page
             self.show_from_page(*self.admin.to_show.get(), now)
         if self.admin.want_power and self.power_at is None:    # Restart / Shut down on the page

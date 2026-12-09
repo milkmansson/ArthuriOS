@@ -117,7 +117,9 @@ class Admin:
         self.tts_lock = threading.Lock()
         self.thumbs = {}
         self.want_screenshot = threading.Event()   # "Take a screenshot" on the page
-        self.want_power = None                     # "reboot" / "poweroff" from Settings
+        self.want_power = None                     # "reboot" / "poweroff" from the top bar
+        self.to_lang = queue.Queue()               # a language picked on the page
+        self.lang_now = None                       # the language on the laptop (the app keeps it up to date)
         self.to_say = queue.Queue()        # (language, text) for the app to say out loud
         self.handoffs = {}                 # one-time link token -> (until, path) for the HTTPS page
         self.tls_server = None
@@ -468,6 +470,7 @@ class Admin:
         return {
             "languages": [{"code": c, "name": LANGS[c].name.rstrip("!"), "on": c in st["languages"]}
                           for c in LANGS],
+            "lang_now": self.lang_now,
             "columns": langs_csv,
             "categories": [{"name": c, "private": c.lower() in PRIVATE, "words": ws}
                            for c, ws in sorted(cats.items())],
@@ -1391,6 +1394,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, {"ok": True})
             if path == "/api/also":
                 return self.send(200, {"also": a.set_also(d["path"], list(d.get("words") or []))})
+            if path == "/api/language":                   # the language picker in the top bar
+                code = str(d.get("code", ""))
+                if code not in LANGS:
+                    raise ValueError("unknown language")
+                a.to_lang.put(code)
+                a.lang_now = code
+                return self.send(200, {"ok": True})
             if path == "/api/power":                      # Restart / Shut down on Settings
                 action = d.get("action")
                 if action not in ("reboot", "poweroff"):
