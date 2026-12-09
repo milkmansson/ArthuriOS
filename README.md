@@ -178,7 +178,9 @@ On the page:
   swipe go to the next one.
   The third choice, **🔗 From a link**, takes a picture from anywhere else: **🦆 Search DuckDuckGo ↗**
   opens its image search in a new tab with the words typed (or use Google or any website), then
-  **Copy image address** (or copy the page's address) and paste it in the box. Such pictures usually belong to someone, so
+  **Copy image address** (or copy the page's address) and paste it in the box. The laptop fetches it
+  and shows it, with where it's from and its size, before **+ Add** can be pressed (and says so if
+  you have it already). Such pictures usually belong to someone, so
   they are kept **private**: they come up at home, but are never copied to GitHub (their
   `.sources` file says `"private": true`, with the link). Only addresses on the internet are
   fetched, never the laptop or the home network. Only the search words, or the pasted link, leave

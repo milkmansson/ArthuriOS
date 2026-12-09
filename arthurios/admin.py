@@ -1071,9 +1071,32 @@ class Admin:
             raise ValueError(f"couldn't reach Wikimedia Commons ({e})")
         return self._save_with_source(word, data, commons.source_record(r))
 
+    def link_preview(self, url: str) -> dict:
+        """What a pasted link would add, small, to look at before adding (kept for link_add, so the
+        picture isn't fetched twice)."""
+        import base64
+        import cv2
+        import numpy as np
+        data, record = weblink.fetch(url)
+        img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_UNCHANGED)
+        if img is None:
+            raise ValueError("that isn't a picture the laptop can read (try another size or format)")
+        img = on_white(img)
+        h, w = img.shape[:2]
+        f = 640 / max(h, w)
+        small = cv2.resize(img, (int(w * f), int(h * f)), interpolation=cv2.INTER_AREA) if f < 1 else img
+        ok, jpg = cv2.imencode(".jpg", small, [cv2.IMWRITE_JPEG_QUALITY, 82])
+        self.link_cache = (url, data, record)
+        have = self.commons_have().get("link:" + record["thumb"]) if record["thumb"] else None
+        return {"image": "data:image/jpeg;base64," + base64.b64encode(jpg.tobytes()).decode(),
+                "width": w, "height": h, "from": record["author"] or "a pasted picture",
+                "title": record["title"], "have": have or ""}
+
     def link_add(self, url: str, word: str = "") -> str:
         """A picture from a pasted link: kept private (never copied to GitHub), the link kept with it."""
-        data, record = weblink.fetch(url)
+        cached = getattr(self, "link_cache", None)
+        data, record = cached[1:] if cached and cached[0] == url else weblink.fetch(url)
+        self.link_cache = None
         have = self.commons_have().get("link:" + record["thumb"]) if record["thumb"] else None
         if have:
             raise ValueError(f"that picture is here already: {have}")
@@ -1415,6 +1438,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/category/remove":
                 a.remove_category(str(d.get("name", "")))
                 return self.send(200, {"ok": True})
+            if path == "/api/link/preview":
+                return self.send(200, a.link_preview(str(d.get("url", ""))[:200000]))
             if path == "/api/link/add":
                 return self.send(200, {"path": a.link_add(str(d.get("url", ""))[:200000], str(d.get("word", "")))})
             if path == "/api/commons/add":

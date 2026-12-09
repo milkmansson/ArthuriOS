@@ -105,6 +105,10 @@
   #cwhere .narrow { display:none; }
   @media (max-width: 600px) { #cwhere .wide { display:none; } #cwhere .narrow { display:inline; } }
   #linkbox { margin:0 0 .8rem; background:#fff; border:1px solid var(--line); border-radius:.6rem; padding:.7rem .8rem .1rem; }
+  #linkprev { display:flex; gap:.8rem; align-items:flex-start; flex-wrap:wrap; margin:.7rem 0 0; }
+  #linkprev img { max-width:min(22rem, 100%); max-height:16rem; border-radius:.5rem; background:#f3f2f6; cursor:zoom-in; }
+  #linkprev .lpinfo { flex:1 1 12rem; font-size:.9rem; }
+  #linkprev.busy { opacity:.5; }
   .linkrow { display:flex; gap:.5rem; flex-wrap:wrap; }
   .linkrow .clearable { flex:1 1 18rem; }
   .linkrow input { width:100%; }
@@ -365,7 +369,8 @@
       <div id="linkbox" class="hidden">
         <div class="linkrow"><span class="clearable"><input type="url" id="linkurl" autocomplete="off" enterkeyhint="go"
           placeholder="Paste a picture's address, or its page's"><button type="button" class="clear" title="Clear" tabindex="-1">✕</button></span>
-          <button class="btn primary" id="linkgo">+ Add</button></div>
+          <button class="btn primary" id="linkgo" disabled>+ Add</button></div>
+        <div id="linkprev" class="hidden"></div>
         <p class="small muted">For a picture from anywhere: Google Images, a shop, any website. <b>Search DuckDuckGo ↗</b> above
           opens its image search in a new tab (or search wherever you like). Open the picture, use <b>Copy image address</b>
           (or copy the page's address) and paste it here; it goes to the place chosen in <b>Add to</b>.

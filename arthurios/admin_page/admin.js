@@ -1851,24 +1851,52 @@ function searchDuckDuckGo() {
     "_blank", "noopener");
 }
 
-// A picture from anywhere, by its address: kept private (never copied to GitHub).
+// A picture from anywhere, by its address: kept private (never copied to GitHub). It is shown
+// first (fetched by the laptop, small), and + Add only works once you've seen it.
+let linkShown = "";               // the address the preview is of
+function linkAddress() { return $("#linkurl").value.trim(); }
+async function previewLink() {
+  const url = linkAddress(), box = $("#linkprev");
+  linkShown = ""; $("#linkgo").disabled = true;
+  if (!url) { box.classList.add("hidden"); return; }
+  box.classList.remove("hidden"); box.classList.add("busy");
+  box.innerHTML = '<div class="lpinfo muted">Fetching the picture…</div>';
+  try {
+    const r = await api("/api/link/preview", { url });
+    if (url !== linkAddress()) return;                 // something else was pasted meanwhile
+    box.innerHTML = `<img src="${r.image}" alt="" title="See it big">
+      <div class="lpinfo"><b>${esc(r.title)}</b><br><span class="muted">from ${esc(r.from)} · ${r.width} × ${r.height}</span>
+        ${r.have ? `<p><span class="chip">✓ here already: ${esc(r.have)}</span></p>` : ""}
+        <p class="muted small">It will be kept private (never copied to GitHub).</p></div>`;
+    linkShown = url; $("#linkgo").disabled = !!r.have;
+  } catch (err) {
+    if (url === linkAddress()) box.innerHTML = `<div class="lpinfo" style="color:var(--bad)">${esc(err.message)}</div>`;
+  }
+  box.classList.remove("busy");
+}
+let linkTimer = null;
+$("#linkurl").addEventListener("input", () => { clearTimeout(linkTimer); linkTimer = setTimeout(previewLink, 500); });
+$("#linkprev").addEventListener("click", e => { if (e.target.tagName === "IMG") showBig([e.target.src]); });
+
 async function addLink() {
-  const url = $("#linkurl").value.trim();
+  const url = linkAddress();
   if (!url) return $("#linkurl").focus();
+  if (url !== linkShown) return previewLink();          // look first
   const to = $("#cto").value, word = to === "@inbox" ? "" : to;
   $("#linkgo").disabled = true; $("#linkgo").textContent = "Adding…";
   try {
     const r = await api("/api/link/add", { url, word });
-    $("#linkurl").value = "";
+    $("#linkurl").value = ""; linkShown = "";
+    $("#linkprev").classList.add("hidden");
     if (word) openNodes.add(word);
     toast(word ? "Added (private): " + r.path : "Added to To sort, on Pictures (private)");
     load();
-  } catch (err) { fail(err); }
-  $("#linkgo").disabled = false; $("#linkgo").textContent = "+ Add";
+  } catch (err) { fail(err); $("#linkgo").disabled = false; }
+  $("#linkgo").textContent = "+ Add";
 }
 $("#linkgo").onclick = addLink;
 
-$("#linkurl").addEventListener("keydown", e => { if (e.key === "Enter") addLink(); });
+$("#linkurl").addEventListener("keydown", e => { if (e.key === "Enter") { clearTimeout(linkTimer); addLink(); } });
 $("#cq").addEventListener("keydown", e => { if (e.key === "Enter") $("#cgo").click(); });
 $("#cquality").onchange = () => { if ($("#cq").value.trim()) commonsSearch(); };
 $("#cmore").addEventListener("click", e => { if (e.target.id === "cmorebtn") commonsSearch(true); });
