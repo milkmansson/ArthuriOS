@@ -205,6 +205,10 @@ class App:
         self.woke_at = -10.0
         self._idle_fid = -1
         self._idle_checked = 0.0
+        # One action per key press, and a hand on the keyboard counts as one press (key_gate).
+        self.keys_down = {}              # key -> last time the keyboard said it is down
+        self.mashed = False              # several keys at once: ignore keys until all are up
+        self.eat_text = False            # the TEXTINPUT that follows a swallowed KEYDOWN
 
     # ---------- languages and games ----------
 
@@ -795,6 +799,57 @@ class App:
 
     # ---------- events ----------
 
+    MODIFIERS = {pygame.K_LSHIFT, pygame.K_RSHIFT, pygame.K_LCTRL, pygame.K_RCTRL, pygame.K_LALT,
+                 pygame.K_RALT, pygame.K_LGUI, pygame.K_RGUI, pygame.K_MODE, pygame.K_CAPSLOCK,
+                 pygame.K_NUMLOCK}
+    MASH_KEYS = 3                        # this many keys down at once is a hand, not a finger
+    HELD_STALE = 1.5                     # a key the keyboard hasn't repeated for this long is up
+
+    def key_gate(self, ev, now):
+        """A held key does its thing once, not again and again with the keyboard's auto-repeat,
+        and a hand on the keyboard is one press of Space (every game's "do something" key);
+        then keys do nothing until all of them are let go. Returns the event to handle, or None."""
+        if ev.type == pygame.WINDOWFOCUSLOST:
+            self.keys_down.clear()
+            self.mashed = False
+            return ev
+        if ev.type == pygame.KEYUP:
+            self.keys_down.pop(ev.key or ev.scancode, None)
+            if not any(k not in self.MODIFIERS for k in self.keys_down):
+                self.mashed = False
+            return ev
+        if ev.type == pygame.TEXTINPUT:
+            if self.eat_text:
+                self.eat_text = False
+                return None
+            return ev
+        if ev.type != pygame.KEYDOWN:
+            return ev
+        self.eat_text = False
+        key = ev.key or ev.scancode
+        # A key whose KEYUP got lost (it never repeats any more) shouldn't count as held forever.
+        for k, t in list(self.keys_down.items()):
+            if now - t > self.HELD_STALE:
+                del self.keys_down[k]
+        if key in self.keys_down:        # auto-repeat of a key that is held down
+            self.keys_down[key] = now
+            self.eat_text = True
+            return None
+        self.keys_down[key] = now
+        if key in self.MODIFIERS:
+            return ev
+        if self.mashed:
+            self.eat_text = True
+            return None
+        if sum(k not in self.MODIFIERS for k in self.keys_down) >= self.MASH_KEYS:
+            self.mashed = True
+            self.eat_text = True
+            if self.picker_open_at is not None:
+                return None              # don't pick a language by accident
+            return pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE, scancode=44, mod=0,
+                                      unicode=" ", window=None)
+        return ev
+
     def handle(self, ev, now):
         """Returns True if the app should end (log out)."""
         if ev.type == pygame.QUIT:
@@ -802,6 +857,9 @@ class App:
             # so exit with another code and run-app.sh restarts the app.
             self.camera.stop()
             sys.exit(3)
+        ev = self.key_gate(ev, now)
+        if ev is None:
+            return False
         if ev.type in self.INPUT:
             if self.active(now):
                 return False             # the touch that wakes the screen does nothing else
