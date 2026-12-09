@@ -3,21 +3,22 @@
 Turn an old laptop into a safe first computer for a young child.
 
 ArthuriOS started as a present for Arthuri, a three-year-old who hears Swedish and
-Finnish at home, on a 2015 Lenovo laptop that was too slow for anything else. When the
+Finnish at home, on a 2015 Lenovo laptop that was too slow/old for anything else. When the
 child logs in, the app is all there is: no desktop, no browser, no way out except a door
-button that has to be held for three seconds. The parents' account keeps the normal desktop. It runs
-on Linux, free, on laptops too old for Windows 11 or the latest macOS (see [Why Linux](#why-linux)).
+button. (This must be held for three seconds, using the mouse, to prevent accidental exits.)  The 
+parents' account is unchanged, and is a normal desktop. ArthuriOS runs on Linux, free, 
+on laptops too old for Windows 11 or the latest macOS (see [Why Linux](#why-linux)).
 
-It speaks **Swedish**, **Finnish**, **British English** and **German**. Adding another
-language is one data file and a voice (see [Adding a language](#adding-a-language)).
-Questions, ideas and bugs: [Issues](https://github.com/milkmansson/ArthuriOS/issues).
+Currently it speaks **Swedish**, **Finnish**, **British English** and **German**. 
+Adding another language is one data file and a voice engine, added from free/open source 
+capabilities. (See [Adding a language](#adding-a-language)). Questions, ideas and bugs? Please raise an [issue](https://github.com/milkmansson/ArthuriOS/issues).
 
 > **Please look through the pictures yourself.** We've chosen every photo with care and checked
-> them one by one, but nobody catches everything: a photo can show more than you notice at first,
-> and what suits one family doesn't suit another. Before your child uses ArthuriOS, go through the
-> pictures (Up / Down on the laptop, or the Pictures tab on the grown-ups' page) and switch off
-> anything you'd rather they didn't see. ArthuriOS is free software, given as it is, and you use it
-> at your own risk.
+> them one by one, however, AI was used in finding the pictures, and nobody catches everything:
+> a photo can show more than you notice at first and what suits one family doesn't suit another.
+> Before your child uses ArthuriOS, go through the pictures (Up / Down on the laptop, or the
+> Pictures tab on the grown-ups' page) and switch off anything you'd rather they didn't see.
+> ArthuriOS is free software, given as it is, and you use it at your own risk.
 
 ![The same picture in the four languages: G for grävmaskin, K for kaivinkone, D for digger, B for Bagger](docs/languages-digger.png)
 
@@ -300,13 +301,12 @@ ArthuriOS is developed on **Ubuntu 24.04 LTS** (desktop), and `install.sh` is wr
 it uses `apt`, GDM (Ubuntu's login screen) and `ufw`. Other systems built on Ubuntu or
 Debian with GDM should work with small changes; on anything else, expect to adapt the script.
 
-Installing Linux itself is best explained by the people who make it, so follow their guide
-rather than one copied here:
+Installing Linux itself is best explained by the people who make it, so follow their guides:
 
 - Ubuntu: [Install Ubuntu Desktop](https://ubuntu.com/tutorials/install-ubuntu-desktop)
   (the official tutorial; other systems have their own).
 
-What you need before you start:
+What you need to install Linux:
 
 - **A USB stick** of 8 GB or more. It's wiped when the installer is written to it.
 - **A backup of anything on the laptop you want to keep.** Installing Linux as the only
@@ -321,7 +321,7 @@ What you need before you start:
 During the installation, create **your own account** (the grown-up's, with a password and
 admin rights). The child's account comes later, in [Installing](#installing).
 
-## Requirements
+## Full System Requirements
 
 - Ubuntu 24.04 (other Linux systems with GDM and systemd should work with small changes).
 - `cage` (the kiosk compositor), `rsync`, `curl`, Python 3.12 with `venv`.
