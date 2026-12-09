@@ -26,7 +26,10 @@ def _tidy(text: str) -> str:
     """Spaces left by an empty part ("{article} {word}" for a name), and a capital first letter."""
     text = re.sub(r"\s+", " ", text).strip()
     text = re.sub(r"\s+([!.,?])", r"\1", text)
-    return text[:1].upper() + text[1:] if text and not _phonemes(text) else text
+    if not text or _phonemes(text):
+        return text
+    i = len(text) - len(text.lstrip("¡¿\"'"))           # Spanish starts with ¡ or ¿: capitalise after it
+    return text[:i] + text[i:i + 1].upper() + text[i + 1:]
 
 
 class Language:
@@ -60,6 +63,8 @@ class Language:
         self.colours = data["colours"]                 # colour -> {article: form, "": plain}
         self.colour_template = data.get("colour_phrase", "{colour} {word}!")
         self.colour_template_name = data.get("colour_phrase_name", self.colour_template)
+        # the colour after the word ("un tulipán rojo"), as the phrase has it: the screen shows it that way too
+        self.colour_after = self.colour_template.find("{word}") < self.colour_template.find("{colour}")
         self.a = data.get("a", {})                     # article -> "a"/"an"/"ein"/"eine"...
         self.a_before_vowel = data.get("a_before_vowel", "")
         self.idle_text = data["idle_text"]

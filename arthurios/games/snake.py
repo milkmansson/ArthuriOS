@@ -430,10 +430,10 @@ def clamp(x, limit):
 GAMES = [Game(
     "snake", SnakeGame, order=46,
     about="A shy snake looks for apples; wave in front of it to make it turn and lead it there.",
-    names={"sv": "Ormen!", "fi": "Käärme!", "en": "Snake!", "de": "Schlange!"},
+    names={"sv": "Ormen!", "fi": "Käärme!", "en": "Snake!", "de": "Schlange!", "es": "¡Serpiente!"},
     lines={"done": Line("When the snake has eaten all its apples", {
         "sv": "Ormen är mätt!", "fi": "Käärme on kylläinen!", "en": "The snake is full!",
-        "de": "Die Schlange ist satt!"})},
+        "de": "Die Schlange ist satt!", "es": "¡La serpiente está llena!"})},
     options={"goal": Option("Apples until it's full", 10, 3, 30),
              "speed": Option("Speed (1 = slow)", 2, 1, 5),
              "follow": Option("Follows the hand (easier) instead of turning away from it", False),

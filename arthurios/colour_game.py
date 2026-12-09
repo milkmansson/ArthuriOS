@@ -119,9 +119,14 @@ class ColourGame(LetterGame):
         return self.glyph_surfs[colour]
 
     def render_word(self, item):
-        adj = self.shell.L.colour_word(item.colour, item.word.article)
-        first = self.font_word.render(adj + " ", True, ink(item.colour, 0.9))
-        rest = self.font_word.render(item.word.word, True, INK)
+        L = self.shell.L
+        adj = L.colour_word(item.colour, item.word.article)
+        if L.colour_after:                   # "tulipán rojo"
+            first = self.font_word.render(item.word.word + " ", True, INK)
+            rest = self.font_word.render(adj, True, ink(item.colour, 0.9))
+        else:                                # "röd tulpan"
+            first = self.font_word.render(adj + " ", True, ink(item.colour, 0.9))
+            rest = self.font_word.render(item.word.word, True, INK)
         surf = pygame.Surface((first.get_width() + rest.get_width(),
                                max(first.get_height(), rest.get_height())), pygame.SRCALPHA)
         surf.blit(first, (0, 0))

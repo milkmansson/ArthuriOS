@@ -13,7 +13,7 @@ parents' normal account is unchanged, and when logging in as them it is a normal
 ArthuriOS runs on Linux, which is free and good for laptops that are too old for Windows 11
 or the latest macOS, etc (see [Why Linux](#why-linux)).
 
-Currently it speaks **Swedish**, **Finnish**, **British English** and **German**. 
+Currently it speaks **Swedish**, **Finnish**, **British English**, **German** and **Spanish**. 
 Adding another language is one data file and a voice engine, added from free/open source 
 capabilities. (See [Adding a language](#adding-a-language)). Questions, ideas and bugs? Please 
 raise an [issue](https://github.com/milkmansson/ArthuriOS/issues).
@@ -525,6 +525,8 @@ Swedish, Finnish, British English and German. Which ones the globe offers is set
 grown-ups' page (Settings). German is there but switched off on an existing installation until
 you tick it. The German voice is Piper's `de_DE-thorsten-medium` (others, such as `de_DE-kerstin-medium`, can
 be tried on the page under Settings, Voices); the letters have no Ü key, so German words starting with Ü don't come up.
+Spanish (Spain) is off until ticked too. Its voice is `es_ES-davefx-medium` (Piper has no female voice from
+Spain; `es_AR-daniela-high` from Argentina and the Mexican ones can be tried on the page), and there is no Ñ key.
 
 On the page, the Words tab shows how many words have a name in each language, and which
 language columns to show (pick the one you're filling in, and one to translate from).
@@ -567,11 +569,18 @@ Each language is one data file, `arthurios/languages/<code>.json`; no Python nee
      ignore before looking a name up, English "a", "the");
    - `phrase`, e.g. `"{letter} is for {word}!"` (`{article}` too, if it's said);
    - `letters` (how the voice should say each letter: check by ear, and use phonemes like
-     `"[[ ˈeɪ ]]"` where the voice gets one wrong), `numbers`, `slow` (texts said at another speed);
+     `"[[ ˈeɪ ]]"` where the voice gets one wrong), `numbers`, `counting` (10 to 20, for the
+     games that count), `slow` (texts said at another speed). Every letter on the keyboard needs
+     an entry, Å Ä Ö too, even where the language has no words starting with them;
    - `colours`: the plain form under `""` plus a form per article (`"der": "roter"`), and
      `colour_phrase`, e.g. `"{a} {colour} {word}!"` with `a` mapping articles to "a"/"ein"/"eine";
+     where the colour comes after the word (Spanish `"¡{a} {word} {colour}!"`, "¡una vaca roja!"),
+     the screen shows it in that order too;
    - `idle_text`, `tiles` (the names of the games), `says` (peekaboo), `admin` (notes shown on
      the screen for grown-ups).
+   Games that keep their own names and lines (moles, snake, add-ons: `names={...}` and
+   `Line(..., {...})` in `arthurios/games/`) need the new code added there too; without it they
+   use English.
 2. **The words:** add a column to `words.csv` with the code as its heading, and fill it in on the
    grown-ups' page (Words: show just the new column and one to translate from) or in a
    spreadsheet program.
@@ -605,7 +614,7 @@ background (a few minutes).
   the time and three dots while it loads, and logs how long each step took in `app.log`
   (`Ready: imports … first picture …`).
 - Speech: [Piper](https://github.com/rhasspy/piper), with the voices `sv_SE-alma-medium`,
-  `fi_FI-harri-medium`, `en_GB-alba-medium` and `de_DE-thorsten-medium`. Each phrase is saved as a wav file in
+  `fi_FI-harri-medium`, `en_GB-alba-medium`, `de_DE-thorsten-medium` and `es_ES-davefx-medium`. Each phrase is saved as a wav file in
   `/var/cache/arthurios/speech/`.
 - Camera games: [MediaPipe](https://ai.google.dev/edge/mediapipe) face landmarks. The camera image
   is levelled per colour channel, as cheap webcams look washed out in room light.

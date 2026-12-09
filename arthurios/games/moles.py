@@ -498,9 +498,9 @@ class MoleGame(CameraMode):
 GAMES = [Game(
     "moles", MoleGame, order=44,
     about="Moles pop up all over the picture; wave to bonk them, and the voice counts.",
-    names={"sv": "Mullvadar!", "fi": "Myyrät!", "en": "Moles!", "de": "Maulwürfe!"},
+    names={"sv": "Mullvadar!", "fi": "Myyrät!", "en": "Moles!", "de": "Maulwürfe!", "es": "¡Topos!"},
     lines={"done": Line("When all the moles are bonked", {
-        "sv": "Du fick alla!", "fi": "Sait ne kaikki!", "en": "You got them all!", "de": "Du hast sie alle!"})},
+        "sv": "Du fick alla!", "fi": "Sait ne kaikki!", "en": "You got them all!", "de": "Du hast sie alle!", "es": "¡Los tienes todos!"})},
     options={"at_once": Option("Moles up at the same time", 3, 1, 6),
              "goal": Option("Bonk this many to win", 10, 3, 20)},
 )]

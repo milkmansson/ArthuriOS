@@ -486,7 +486,7 @@ class Admin:
             cats.setdefault(content.nfc(cat.name), [])
             loose += [content.nfc(str(f.relative_to(self.root))) for f in content.images_in(cat)]
         return {
-            "languages": [{"code": c, "name": LANGS[c].name.rstrip("!"), "on": c in st["languages"]}
+            "languages": [{"code": c, "name": LANGS[c].name.strip("!¡"), "on": c in st["languages"]}
                           for c in LANGS],
             "lang_now": self.lang_now,
             "recent": self.recent_list(),
@@ -600,8 +600,8 @@ class Admin:
         out = []
         for g in games.all_games():
             out.append({
-                "key": g.key, "name": games.name(g.key, LANGS["en"]).rstrip("!"), "on": g.key in on,
-                "names": {c: games.name(g.key, LANGS[c]).rstrip("!") for c in LANGS},
+                "key": g.key, "name": games.name(g.key, LANGS["en"]).strip("!¡"), "on": g.key in on,
+                "names": {c: games.name(g.key, LANGS[c]).strip("!¡") for c in LANGS},
                 "about": g.about, "addon": not g.source.startswith("built-in"),
                 "options": [{"name": n, "label": o.label, "low": o.low, "high": o.high,
                              "kind": "bool" if isinstance(o.default, bool) else "int",

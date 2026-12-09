@@ -1,0 +1,59 @@
+{
+  "code": "es",
+  "order": 5,
+  "name": "¡Español!",
+  "flag": {"type": "stripes", "colours": [[170, 21, 27], [241, 191, 0], [241, 191, 0], [170, 21, 27]]},
+  "voice": "es_ES-davefx-medium",
+  "voice_locales": ["es_ES", "es_MX", "es_AR"],
+  "speed": 1.3,
+  "notes": "There is no Ñ key on a Swedish keyboard, so words starting with Ñ don't come up.",
+
+  "words": {
+    "articles": ["el", "la", "los", "las"],
+    "say_article": false,
+    "gender_articles": {"m": "el", "f": "la"},
+    "help": "Start with el/la (el coche, la vaca); without one it's a name (Abuela).",
+    "example": "e.g. el coche, la vaca, Abuela"
+  },
+  "phrase": "¡{letter} de {word}!",
+  "letters": {
+    "A": "A", "B": "Be", "C": "Ce", "D": "De", "E": "E", "F": "Efe",
+    "G": "Ge", "H": "Hache", "I": "I", "J": "Jota", "K": "Ka", "L": "Ele",
+    "M": "Eme", "N": "Ene", "O": "O", "P": "Pe", "Q": "Cu", "R": "Erre",
+    "S": "Ese", "T": "Te", "U": "U", "V": "Uve", "W": "Uve doble", "X": "Equis",
+    "Y": "I griega", "Z": "Zeta", "Å": "A", "Ä": "A", "Ö": "O"
+  },
+  "numbers": {"1": "Uno", "2": "Dos", "3": "Tres", "4": "Cuatro", "5": "Cinco",
+              "6": "Seis", "7": "Siete", "8": "Ocho", "9": "Nueve"},
+  "counting": {"10": "Diez", "11": "Once", "12": "Doce", "13": "Trece", "14": "Catorce", "15": "Quince",
+               "16": "Dieciséis", "17": "Diecisiete", "18": "Dieciocho", "19": "Diecinueve", "20": "Veinte"},
+
+  "colours": {
+    "red": {"": "rojo", "el": "rojo", "la": "roja", "los": "rojos", "las": "rojas"},
+    "yellow": {"": "amarillo", "el": "amarillo", "la": "amarilla", "los": "amarillos", "las": "amarillas"},
+    "blue": {"": "azul", "los": "azules", "las": "azules"},
+    "green": {"": "verde", "los": "verdes", "las": "verdes"},
+    "orange": {"": "naranja"},
+    "purple": {"": "morado", "el": "morado", "la": "morada", "los": "morados", "las": "moradas"},
+    "brown": {"": "marrón", "los": "marrones", "las": "marrones"},
+    "black": {"": "negro", "el": "negro", "la": "negra", "los": "negros", "las": "negras"},
+    "white": {"": "blanco", "el": "blanco", "la": "blanca", "los": "blancos", "las": "blancas"}
+  },
+  "colour_phrase": "¡{a} {word} {colour}!",
+  "colour_phrase_name": "¡{word}, {colour}!",
+  "a": {"el": "un", "la": "una", "los": "unos", "las": "unas"},
+
+  "idle_text": "¡Pulsa una letra!",
+  "tiles": {"abc": "¡Letras!", "dog": "¡Perro!", "cat": "¡Gato!", "lion": "¡León!",
+            "firefighter": "¡Bombero!", "builder": "¡Albañil!", "crown": "¡Corona!",
+            "bubbles": "¡Burbujas!", "police": "¡Policía!", "snow": "¡Nieve!", "leaves": "¡Hojas!",
+            "peekaboo": "¡Cucú!", "paint": "¡Pintar!", "xylophone": "¡Xilófono!", "colours": "¡Colores!"},
+  "says": {"peekaboo_hidden": "¿Dónde estás?", "peekaboo_found": "¡Cucú!"},
+  "admin": {"hidden": "Oculta  (Ctrl+Mayús+Supr la vuelve a mostrar)",
+            "not_loaded": "La imagen es nueva: inténtalo otra vez en un momento",
+            "no_name": "La palabra no tiene nombre en este idioma", "screenshot": "Captura guardada",
+            "hide_failed": "No se pudo ocultar la imagen",
+            "page_scan": "Página para adultos: escanéalo con el móvil", "page_code": "Código",
+            "page_on": "La página para adultos está abierta", "page_close": "Ctrl+Mayús+Insert la cierra",
+            "restarting": "Reiniciando…", "shutting_down": "Apagando…"}
+}
