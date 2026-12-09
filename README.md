@@ -156,7 +156,7 @@ On the page:
   highest volume (the volume bar on the laptop shows the part above it in red), when the screen
   goes dark and the app logs out, the voices, and for checking: whether Up / Down also show
   switched-off pictures, and the camera games' movement rings. **Restart** and **Shut down** the
-  laptop are at the bottom, each asking first. Shutting down needs no extra permissions: Ubuntu lets
+  laptop are in the top bar, beside Close page, each asking first. Shutting down needs no extra permissions: Ubuntu lets
   the session on the screen (the child's) power off, as its own power menu would. After a shut
   down, someone has to press the power button to start it again.
 - **Screenshots:** take a screenshot of the laptop's screen, and see, download or delete the

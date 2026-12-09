@@ -19,8 +19,14 @@
   @media (max-width: 480px) { header h1 { display:none; } nav button { padding:.4rem .5rem; } }
   nav button { border:0; background:none; padding:.45rem .7rem; border-radius:.5rem; font:inherit; color:var(--soft); }
   nav button.on { background:#f1eee6; color:var(--ink); font-weight:600; }
-  #done { margin-left:.3rem; background:var(--accent); color:#fff; border:0; border-radius:.5rem;
-          padding:.5rem 1rem; font:inherit; font-weight:600; }
+  #topbtns { display:flex; gap:.4rem; margin-left:.3rem; }
+  .topbtn { display:inline-flex; align-items:center; gap:.35rem; white-space:nowrap; font:inherit; font-weight:600;
+            padding:.5rem .9rem; border-radius:.5rem; border:1px solid var(--line); background:#fff; color:var(--ink); }
+  .topbtn:hover { background:#f1eee6; }
+  .topbtn.off { color:var(--bad); }
+  .topbtn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .topbtn.primary:hover { filter:brightness(.95); }
+  @media (max-width: 760px) { .topbtn span { display:none; } .topbtn { padding:.5rem .65rem; } }
   main { padding:.75rem; max-width:1100px; margin:0 auto; }
   button.small, .small { font-size:.85rem; }
   button { cursor:pointer; }
@@ -269,7 +275,11 @@
        title="ArthuriOS on GitHub: the code, the guide to making games, and where to report problems">
       <svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
       <span>GitHub</span></a>
-    <button id="done" title="Switches the page off. Changes are already saved as you make them.">Close page</button>
+    <div id="topbtns">
+      <button class="topbtn" id="powerreboot" title="Restart the laptop. It comes back to the login screen by itself.">🔄 <span>Restart</span></button>
+      <button class="topbtn off" id="poweroff" title="Turn the laptop off. Someone at home has to press the power button to start it again.">⏻ <span>Shut down</span></button>
+      <button class="topbtn primary" id="done" title="Switches the page off. Changes are already saved as you make them.">Close page</button>
+    </div>
   </header>
   <main>
     <section id="pictures">
@@ -425,13 +435,6 @@
           <span class="savedmark" id="saved-show_motion"></span></label>
         <p class="muted small" style="margin:.2rem 0 0">Rings where the camera sees movement, dots on the faces and hands it
           finds, and the areas a game listens to (the xylophone's bars, the moles' heads).</p>
-      </fieldset>
-      <fieldset><legend>The laptop</legend>
-        <div class="row"><button class="btn" id="powerreboot">🔄 Restart</button>
-          <button class="btn danger" id="poweroff">⏻ Shut down</button></div>
-        <p class="muted small" style="margin:.5rem 0 0"><b>Restart</b> turns the laptop off and on again; it comes back to
-          the login screen by itself, and remote help works again once it's up. <b>Shut down</b> turns it off: someone at
-          home has to press the power button to start it again, and until then nobody can reach it from outside.</p>
       </fieldset>
       <p class="muted small">Everything is saved as you change it (<span style="color:#2e9d4a">✓ Saved</span>) and shows on the
         laptop a moment later. <b>Close page</b> just switches the page off.</p>
