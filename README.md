@@ -377,7 +377,7 @@ It runs fine on an i3-5005U with 4 GB of RAM.
 
    This puts the program in `/opt/arthurios`, downloads the voices and the face-tracking
    model, copies the base pictures to `/srv/arthurios/pictures`, makes the speech for every
-   word in advance, and adds the login session "ArthuriOS". It also turns on the firewall (ufw):
+   word in advance (on the laptop itself; see [How it works](#how-it-works)), and adds the login session "ArthuriOS". It also turns on the firewall (ufw):
    nothing may connect in except SSH, and the grown-ups' page from home-network addresses
    (skip this with `sudo FIREWALL=no ./install.sh`).
 
@@ -618,8 +618,16 @@ background (a few minutes).
   the time and three dots while it loads, and logs how long each step took in `app.log`
   (`Ready: imports … first picture …`).
 - Speech: [Piper](https://github.com/rhasspy/piper), with the voices `sv_SE-alma-medium`,
-  `fi_FI-harri-medium`, `en_GB-alba-medium`, `de_DE-thorsten-medium` and `es_ES-davefx-medium`. Each phrase is saved as a wav file in
-  `/var/cache/arthurios/speech/`.
+  `fi_FI-harri-medium`, `en_GB-alba-medium`, `de_DE-thorsten-medium` and `es_ES-davefx-medium`.
+  The speech is made on the laptop itself, never downloaded or kept in this repository: every
+  home has its own words, names, languages and voice settings (and family names stay private).
+  Each phrase is saved once as a wav file in `/var/cache/arthurios/speech/`, named after the voice,
+  speed and text, so changing a word, a voice or its speed makes new speech and leaves the old
+  unused. `install.sh` makes what's missing; the app also starts a background job for it when it
+  starts and after changes on the page, and a phrase still missing when needed (▶ on the page,
+  Find it's questions) is made there and then, after a short pause. The first time takes a
+  while on an old laptop (tens of minutes with every language and Find it on); after that, only
+  new words. The folder can be deleted at any time: it is all made again.
 - Camera games: [MediaPipe](https://ai.google.dev/edge/mediapipe) face landmarks. The camera image
   is levelled per colour channel, as cheap webcams look washed out in room light.
 - The grown-ups' page (`arthurios/admin.py`, `arthurios/admin_page/`) runs inside the app, as the
