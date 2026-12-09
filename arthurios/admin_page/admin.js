@@ -1477,6 +1477,23 @@ $("#takeshot").onclick = async () => {
 };
 $("#reloadshots").onclick = load;
 
+// ---------- restart / shut down the laptop ----------
+
+async function power(action) {
+  const ask = action === "reboot"
+    ? "Restart the laptop now? Whatever is on the screen stops."
+    : "Shut the laptop down now?\n\nSomeone at home will need to press the power button to start it again. Until then it can't be reached from outside.";
+  if (!confirm(ask)) return;
+  try {
+    await api("/api/power", { action });
+    $("main").innerHTML = `<section><h2>${action === "reboot" ? "The laptop is restarting" : "The laptop is shutting down"}</h2>
+      <p>${action === "reboot" ? "It will be back at the login screen in a minute or two. Switch the page on again from the laptop (Ctrl + Shift + Insert)."
+        : "You can close this page."}</p></section>`;
+  } catch (e) { fail(e); }
+}
+$("#powerreboot").onclick = () => power("reboot");
+$("#poweroff").onclick = () => power("poweroff");
+
 // ---------- tabs, done ----------
 
 function showTab(name) {

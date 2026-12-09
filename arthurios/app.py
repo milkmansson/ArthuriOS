@@ -6,6 +6,7 @@ The globe at the top right: hold it for 3 seconds to choose the language.
 The door at the top left: hold it for 3 seconds to log out.
 """
 
+import subprocess
 import time
 
 STARTED = time.monotonic()      # for the "Ready" line in the log: how long the start took
@@ -129,6 +130,7 @@ def save_lang(code):
 class App:
     def __init__(self, screen, sounds=None, lang=None, camera=None):
         self.screen = screen
+        self.power_at = None             # when Restart / Shut down was asked for on the page
         self.shot_wanted = False
         self.W, self.H = screen.get_size()
         self.bar_h = int(self.H * BAR)
@@ -633,6 +635,13 @@ class App:
             self.sounds.play(self.admin.to_play.get())
         while not self.admin.to_show.empty():         # a picture tapped on the page
             self.show_from_page(*self.admin.to_show.get(), now)
+        if self.admin.want_power and self.power_at is None:    # Restart / Shut down on the page
+            self.power_at = now
+            self.wake(now)
+            key = "restarting" if self.admin.want_power == "reboot" else "shutting_down"
+            self.notice = (self.L.admin.get(key, "…"), now)
+        if self.power_at is not None and now - self.power_at > 2.5:   # time for the page's answer and the notice
+            self.power(self.admin.want_power)
         if self.admin.want_screenshot.is_set():       # "Take a screenshot" on the page
             self.admin.want_screenshot.clear()
             self.shot_wanted = True
@@ -646,6 +655,28 @@ class App:
             self.admin_on()
         elif self.admin.running and (self.admin.done or self.admin.idle()):
             self.admin_off()
+
+    def power(self, action):
+        """Restart or shut down through logind. Allowed for the session on the screen, no password."""
+        print(f"Page asked to {action}", file=sys.stderr, flush=True)
+        self.camera.stop()
+        self.restore_brightness()
+        method = "Reboot" if action == "reboot" else "PowerOff"
+        try:
+            r = subprocess.run(["busctl", "call", "org.freedesktop.login1", "/org/freedesktop/login1",
+                                "org.freedesktop.login1.Manager", method, "b", "false"],
+                               capture_output=True, text=True, timeout=10)
+            ok = r.returncode == 0
+            err = r.stderr.strip()
+        except (OSError, subprocess.SubprocessError) as e:
+            ok, err = False, str(e)
+        if not ok:                                    # stay up, say so, let them try again
+            print(f"{method} failed: {err}", file=sys.stderr, flush=True)
+            self.notice = (f"{method} failed: {err}"[:80], time.monotonic())
+            self.admin.want_power = None
+            self.power_at = None
+        else:
+            self.power_at = float("inf")              # asked once; the system takes it from here
 
     def draw_admin(self, now):
         if not self.admin.running:

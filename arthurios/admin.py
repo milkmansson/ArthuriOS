@@ -117,6 +117,7 @@ class Admin:
         self.tts_lock = threading.Lock()
         self.thumbs = {}
         self.want_screenshot = threading.Event()   # "Take a screenshot" on the page
+        self.want_power = None                     # "reboot" / "poweroff" from Settings
         self.to_say = queue.Queue()        # (language, text) for the app to say out loud
         self.handoffs = {}                 # one-time link token -> (until, path) for the HTTPS page
         self.tls_server = None
@@ -1390,6 +1391,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, {"ok": True})
             if path == "/api/also":
                 return self.send(200, {"also": a.set_also(d["path"], list(d.get("words") or []))})
+            if path == "/api/power":                      # Restart / Shut down on Settings
+                action = d.get("action")
+                if action not in ("reboot", "poweroff"):
+                    raise ValueError("unknown action")
+                a.want_power = action
+                return self.send(200, {"ok": True})
             if path == "/api/screenshot":
                 a.want_screenshot.set()
                 return self.send(200, {"ok": True})

@@ -51,5 +51,5 @@
             "no_name": "Ordet har inget namn på det här språket", "screenshot": "Skärmbild sparad",
             "hide_failed": "Kunde inte dölja bilden",
             "page_scan": "Vuxensidan: skanna med mobilen", "page_code": "Kod",
-            "page_on": "Vuxensidan är på", "page_close": "Ctrl+Shift+Insert stänger"}
+            "page_on": "Vuxensidan är på", "page_close": "Ctrl+Shift+Insert stänger", "restarting": "Startar om…", "shutting_down": "Stänger av…"}
 }

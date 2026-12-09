@@ -42,5 +42,5 @@
             "no_name": "The word has no name in this language", "screenshot": "Screenshot saved",
             "hide_failed": "Could not hide the picture",
             "page_scan": "Grown-ups' page: scan with your phone", "page_code": "Code",
-            "page_on": "Grown-ups' page is on", "page_close": "Ctrl+Shift+Insert closes it"}
+            "page_on": "Grown-ups' page is on", "page_close": "Ctrl+Shift+Insert closes it", "restarting": "Restarting…", "shutting_down": "Shutting down…"}
 }
