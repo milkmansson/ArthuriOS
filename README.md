@@ -202,7 +202,7 @@ On the page:
 
 ## Recording your own voice
 
-On the grown-ups' page, **🎙 Record** under a word opens the recording page: for each language,
+On the grown-ups' page, **🎤 Record** under a word opens the recording page: for each language,
 **● Record**, say the word (or the whole phrase), **■ Stop**, listen, **Save**. Silence at both
 ends is cut off and the loudness evened out. From then on the app plays the recording instead
 of the computer voice. **Delete** brings the voice back (the recording goes to the archive), and
@@ -242,7 +242,7 @@ the same one twice in a row:
 
 - **texts**, said by the computer voice: type one and press **Add**. Without any of your own,
   the language's standard text (in grey) is used;
-- **recordings**: **🎙 Record** opens the recording page for that line ("Where is Arthuri?!" in
+- **recordings**: **🎤 Record** opens the recording page for that line ("Where is Arthuri?!" in
   your own voice), or upload a sound file. Each one saved is added as another version.
 
 The dot by each version switches it off (a red ✕) without deleting it, and on again: the standard

@@ -295,7 +295,7 @@ function drawTree() {
           <span class="wordname">${esc(label(w))}</span><span class="badges">${badges(w)}</span>
           <span class="count">${w.pictures.length} picture${w.pictures.length === 1 ? "" : "s"}${w.also_from.length ? ` (+ ${w.also_from.length} filed elsewhere)` : ""}${w.pictures.some(p => p.hidden) ? `, ${w.pictures.filter(p => p.hidden).length} hidden` : ""}</span>
           ${w.in_list ? "" : '<span class="badge no">not in words list</span>'}
-          ${w.recordings.length ? `<span class="count">🎙 ${w.recordings.join(", ")}</span>` : ""}
+          ${w.recordings.length ? `<span class="count">🎤 ${w.recordings.join(", ")}</span>` : ""}
           <button class="more" data-wmenu="${esc(key)}" title="More for this word">⋯</button></summary>
         <div class="says">${says || '<span>No name in any language yet: add one under Words.</span>'}</div>
         <div class="grid">${isOpen(key) ? gridFor(w, key) : ""}</div>
@@ -408,7 +408,7 @@ function wordMenu(btn, key) {
     { label: "📷 Add photos of this…", run: () => pickFiles(f => uploadFiles(key, f).catch(fail)) },
     { label: "🔎 Find photos of it", run: () => findOnCommons(key) },
     { label: "✏️ Edit names", run: () => editNames(w.id) },
-    { label: "🎙 Record your own voice", run: () => goRecord(`word=${encodeURIComponent(key)}`) },
+    { label: "🎤 Record your own voice", run: () => goRecord(`word=${encodeURIComponent(key)}`) },
     { label: "↪ Move to another category…", run: () => openMenu(btn, S.categories.filter(c => c.name !== cat)
         .map(c => ({ label: esc(c.name), run: () => moveWord(key, c.name) }))
         .concat([{ label: "+ New category…", run: () => moveWord(key, "+") }]), "Move the word, with its photos, to") },
@@ -1284,7 +1284,7 @@ function drawGames() {
             ${d.own ? `<button class="link" data-gdel="${i}" ${q} title="Remove">×</button>` : `<span class="small">(standard)</span>`}
           </span>`).join(" ");
         const recs = d.recordings.map(n => `<span class="chip ${off.has("file:" + n) ? "off" : ""}">
-            ${sw("file:" + n)}<button class="link" data-grecplay="${esc(n)}" ${q}>▶</button> 🎙 ${esc(n)}
+            ${sw("file:" + n)}<button class="link" data-grecplay="${esc(n)}" ${q}>▶</button> 🎤 ${esc(n)}
             <button class="link" data-grecdel="${esc(n)}" ${q} title="Remove">×</button></span>`).join(" ");
         const nOn = d.texts.filter(t => !off.has("text:" + t)).length + d.recordings.filter(n => !off.has("file:" + n)).length;
         return `<div class="gline" ${q}>
@@ -1293,7 +1293,7 @@ function drawGames() {
           <div class="actions">
             <input data-gnew placeholder="Another version…" maxlength="100">
             <button class="btn small" data-gadd ${q}>Add</button>
-            <button class="btn small" data-grec ${q}>🎙 Record</button>
+            <button class="btn small" data-grec ${q}>🎤 Record</button>
             <label class="btn small">Upload sound <input type="file" data-gupload ${q} accept=".wav,.mp3,.ogg,audio/*" hidden></label>
           </div></div>`;
       }).join("");
