@@ -23,7 +23,7 @@ async function api(path, body, raw) {
     headers: raw ? {} : { "Content-Type": "application/json" } };
   const r = await fetch(path, opts);
   const data = await r.json().catch(() => ({}));
-  if (r.status === 401) throw new Error("not logged in here: go back to the page and press Record again");
+  if (r.status === 401) throw new Error(tr("not logged in here: go back to the page and press Record again"));
   if (!r.ok) throw new Error(data.error || r.statusText);
   return data;
 }
@@ -33,32 +33,32 @@ const back = params.get("back") || "";
 $("#back").href = /^https?:\/\//.test(back) ? back : `http://${location.hostname}:8080/`;
 
 async function load() {
-  try { S = await api("/api/state"); } catch (e) { $("#title").textContent = e.message; return; }
+  try { S = await api("/api/state"); } catch (e) { $("#title").textContent = tmsg(e.message); return; }
   if (GAME) return loadGame();
   const [cat, id] = WORD.split("/");
   W = S.categories.find(c => c.name === cat)?.words.find(w => w.id === id);
-  if (!W) { $("#title").textContent = "No such word: " + WORD; return; }
-  $("#title").textContent = W.names.en || W.names.sv || W.names.fi || W.id;
+  if (!W) { $("#title").textContent = tr("No such word: {word}", { word: WORD }); return; }
+  $("#title").textContent = W.names[PAGE_LANG] || W.names.en || W.names.sv || W.names.fi || W.id;
   if (W.pictures[0]) $("#pic").src = `/img?p=${encodeURIComponent(W.pictures[0].path)}&w=320&v=${encodeURIComponent(S.v[W.pictures[0].path] || "")}`;
   if (!navigator.mediaDevices?.getUserMedia) {
     $("#nomic").hidden = false;
-    $("#nomic").textContent = "This browser doesn't offer the microphone here. You can still upload a sound file.";
+    $("#nomic").textContent = tr("This browser doesn't offer the microphone here. You can still upload a sound file.");
   }
   const langs = [...S.languages].sort((a, b) => b.on - a.on);
   $("#langs").innerHTML = langs.map(l => {
     const has = W.recordings.includes(l.code);
     return `<div class="lang" data-lang="${l.code}">
-      <h3>${esc(l.name)}${l.on ? "" : ' <span class="muted">(off in the app)</span>'}</h3>
-      <div class="say">${esc(W.says[l.code] || W.names[l.code] || "no name in this language yet")}</div>
+      <h3>${esc(l.name)}${l.on ? "" : ` <span class="muted">${tr("(off in the app)")}</span>`}</h3>
+      <div class="say">${esc(W.says[l.code] || W.names[l.code] || tr("no name in this language yet"))}</div>
       <div class="row">
-        <button class="btn rec" data-rec>● Record</button>
+        <button class="btn rec" data-rec>${tr("● Record")}</button>
         <audio data-preview controls hidden></audio>
-        <button class="btn" data-save hidden>Save</button>
+        <button class="btn" data-save hidden>${tr("Save")}</button>
       </div>
       <div class="row" style="margin-top:.4rem">
-        ${has ? `<span class="muted">Saved recording:</span> <audio controls preload="none" src="/rec?word=${encodeURIComponent(WORD)}&lang=${l.code}&n=${Date.now()}"></audio>
-          <button class="btn" data-del>Delete</button>` : '<span class="muted">No recording yet: the voice says it.</span>'}
-        <label class="btn">Upload a file <input type="file" accept="audio/*,.mp3,.ogg,.wav" data-upload hidden></label>
+        ${has ? `<span class="muted">${tr("Saved recording:")}</span> <audio controls preload="none" src="/rec?word=${encodeURIComponent(WORD)}&lang=${l.code}&n=${Date.now()}"></audio>
+          <button class="btn" data-del>${tr("Delete")}</button>` : `<span class="muted">${tr("No recording yet: the voice says it.")}</span>`}
+        <label class="btn">${tr("Upload a file")} <input type="file" accept="audio/*,.mp3,.ogg,.wav" data-upload hidden></label>
       </div>
     </div>`;
   }).join("");
@@ -68,25 +68,24 @@ async function load() {
 function loadGame() {
   const lang = params.get("lang"), line = params.get("line");
   const g = S.game_lines?.[GAME], d = g?.langs?.[lang]?.[line];
-  if (!d) { $("#title").textContent = "No such game line"; return; }
+  if (!d) { $("#title").textContent = tr("No such game line"); return; }
   const L = S.languages.find(l => l.code === lang);
   $("#pic").hidden = true;
   $("#title").textContent = `${GAME[0].toUpperCase() + GAME.slice(1)}: ${L ? L.name : lang}`;
-  $("#intro").textContent = "Record as many versions as you like (\"Where is Arthuri?\", \"Where did you go?\"…): " +
-    "each one you save is added, and the game picks one at random. Silence at both ends is cut off.";
+  $("#intro").textContent = tr("Record as many versions as you like (\"Where is Arthuri?\", \"Where did you go?\"…): each one you save is added, and the game picks one at random. Silence at both ends is cut off.");
   $("#langs").innerHTML = `<div class="lang" data-lang="${esc(lang)}">
       <h3>${esc(g.lines[line])}</h3>
-      <div class="say muted">The voice's versions: ${d.texts.map(esc).join(" · ") || "none"}</div>
+      <div class="say muted">${tr("The voice's versions:")} ${d.texts.map(esc).join(" · ") || tr("none")}</div>
       <div class="row">
-        <button class="btn rec" data-rec>● Record</button>
+        <button class="btn rec" data-rec>${tr("● Record")}</button>
         <audio data-preview controls hidden></audio>
-        <button class="btn" data-save hidden>Save</button>
-        <label class="btn">Upload a file <input type="file" accept="audio/*,.mp3,.ogg,.wav" data-upload hidden></label>
+        <button class="btn" data-save hidden>${tr("Save")}</button>
+        <label class="btn">${tr("Upload a file")} <input type="file" accept="audio/*,.mp3,.ogg,.wav" data-upload hidden></label>
       </div>
       ${d.recordings.map(n => `<div class="row" style="margin-top:.4rem"><span class="muted">${esc(n)}</span>
         <audio controls preload="none" src="/gamerec?${GQ}&name=${encodeURIComponent(n)}"></audio>
-        <button class="btn" data-gdel="${esc(n)}">Delete</button></div>`).join("")
-        || '<p class="muted">No recordings yet.</p>'}
+        <button class="btn" data-gdel="${esc(n)}">${tr("Delete")}</button></div>`).join("")
+        || `<p class="muted">${tr("No recordings yet.")}</p>`}
     </div>`;
 }
 
@@ -106,7 +105,7 @@ async function start(row) {
   node.connect(ctx.destination);           // needed for the node to run; it outputs silence
   rec = { ctx, stream, node, chunks, row, rate: ctx.sampleRate };
   const b = $("[data-rec]", row);
-  b.textContent = "■ Stop";
+  b.textContent = tr("■ Stop");
   b.classList.add("recording");
   rec.timer = setTimeout(() => stop(), 30000);  // 30 seconds at most
 }
@@ -134,7 +133,7 @@ function stop() {
   const row = rec.row, blob = wav(rec.chunks, rec.rate);
   rec = null;
   const b = $("[data-rec]", row);
-  b.textContent = "● Record again";
+  b.textContent = tr("● Record again");
   b.classList.remove("recording");
   const audio = $("[data-preview]", row);
   audio.src = URL.createObjectURL(blob);
@@ -144,14 +143,14 @@ function stop() {
 }
 
 async function save(row, blob, ext) {
-  toast("Saving…");
+  toast(tr("Saving…"));
   if (GAME) {
     await api(`/api/game-recording?${GQ}&ext=${encodeURIComponent(ext)}`, blob, true);
-    toast("Saved: one more version for the game");
+    toast(tr("Saved: one more version for the game"));
     return load();
   }
   await api(`/api/recording?word=${encodeURIComponent(WORD)}&lang=${row.dataset.lang}&ext=${ext}`, blob, true);
-  toast("Saved: the laptop plays it from now on");
+  toast(tr("Saved: the laptop plays it from now on"));
   load();
 }
 
@@ -166,18 +165,18 @@ $("#langs").addEventListener("click", async e => {
     } else if ("save" in t.dataset && row.blob) {
       await save(row, row.blob, "wav");
     } else if (t.dataset.gdel) {
-      if (!confirm("Delete this recording? (It's kept in the archive.)")) return;
+      if (!confirm(tr("Delete this recording? (It's kept in the archive.)"))) return;
       await api("/api/game-recording/remove", { game: GAME, lang: params.get("lang"), line: params.get("line"), name: t.dataset.gdel });
-      toast("Deleted");
+      toast(tr("Deleted"));
       load();
     } else if ("del" in t.dataset) {
-      if (!confirm("Delete this recording? (It's kept in the archive.)")) return;
+      if (!confirm(tr("Delete this recording? (It's kept in the archive.)"))) return;
       await api("/api/recording/remove", { word: WORD, lang: row.dataset.lang });
-      toast("Deleted: the voice says it again");
+      toast(tr("Deleted: the voice says it again"));
       load();
     }
   } catch (err) {
-    toast(err.name === "NotAllowedError" ? "The microphone wasn't allowed" : "Error: " + err.message);
+    toast(err.name === "NotAllowedError" ? tr("The microphone wasn't allowed") : tr("Error: {msg}", { msg: tmsg(err.message) }));
   }
 });
 
@@ -185,7 +184,7 @@ $("#langs").addEventListener("change", async e => {
   const t = e.target;
   if (!("upload" in t.dataset) || !t.files[0]) return;
   const f = t.files[0], ext = (f.name.split(".").pop() || "").toLowerCase();
-  try { await save(t.closest(".lang"), f, ext); } catch (err) { toast("Error: " + err.message); }
+  try { await save(t.closest(".lang"), f, ext); } catch (err) { toast(tr("Error: {msg}", { msg: tmsg(err.message) })); }
 });
 
-load();
+pageLangReady.then(load);

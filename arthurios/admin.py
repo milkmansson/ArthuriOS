@@ -601,6 +601,7 @@ class Admin:
         for g in games.all_games():
             out.append({
                 "key": g.key, "name": games.name(g.key, LANGS["en"]).rstrip("!"), "on": g.key in on,
+                "names": {c: games.name(g.key, LANGS[c]).rstrip("!") for c in LANGS},
                 "about": g.about, "addon": not g.source.startswith("built-in"),
                 "options": [{"name": n, "label": o.label, "low": o.low, "high": o.high,
                              "kind": "bool" if isinstance(o.default, bool) else "int",
@@ -1339,6 +1340,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, (PAGE_DIR / "admin.js").read_bytes(), "text/javascript; charset=utf-8")
             if path == "/record.js":
                 return self.send(200, (PAGE_DIR / "record.js").read_bytes(), "text/javascript; charset=utf-8")
+            if path == "/i18n.js":
+                return self.send(200, (PAGE_DIR / "i18n.js").read_bytes(), "text/javascript; charset=utf-8")
+            m = re.fullmatch(r"/lang/([a-z]{2})\.json", path)
+            if m and (PAGE_DIR / "lang" / f"{m[1]}.json").is_file():   # the page in other languages
+                return self.send(200, (PAGE_DIR / "lang" / f"{m[1]}.json").read_bytes(), "application/json; charset=utf-8")
             if path == "/record.html":
                 return self.send(200, (PAGE_DIR / "record.html").read_bytes(), "text/html; charset=utf-8")
             if path == "/handoff" and self.secure:            # from the HTTP page: log in here too

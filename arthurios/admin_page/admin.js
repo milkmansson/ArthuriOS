@@ -31,7 +31,7 @@ function toast(msg) {
 
 function fail(e) {
   if (e.message === "login") return;
-  toast("Error: " + e.message);
+  toast(tr("Error: {msg}", { msg: tmsg(e.message) }));
   if (/reloads/.test(e.message)) load();      // the page was out of date: show what's there now
 }
 
@@ -49,7 +49,7 @@ async function login() {
     $("#login").classList.add("hidden");
     load();
   } catch (e) {
-    $("#loginmsg").textContent = e.message === "wrong code" ? "Wrong code." : e.message;
+    $("#loginmsg").textContent = e.message === "wrong code" ? tr("Wrong code.") : tmsg(e.message);
   }
 }
 $("#go").onclick = login;
@@ -73,10 +73,19 @@ async function load() {
   drawShots();
   drawCommonsTarget();
   if (!load.done) { load.done = true; restoreSpot(); }
+  fitHeader();
 }
 
 const langOn = code => S.languages.find(l => l.code === code)?.on;
-const label = w => w.names.en || w.names.sv || w.names.fi || w.id;
+const gameName = g => (g.names && g.names[PAGE_LANG]) || g.name;          // in the page's language
+
+// The page's own language (Settings, and the login box): kept in this browser.
+for (const sel of document.querySelectorAll("select.pagelang")) {
+  sel.innerHTML = Object.entries(PAGE_LANGS).map(([c, n]) => `<option value="${c}">${n}</option>`).join("");
+  sel.value = PAGE_LANG;
+  sel.onchange = () => setPageLang(sel.value);
+}
+const label = w => w.names[PAGE_LANG] || w.names.en || w.names.sv || w.names.fi || w.id;   // in the page's language first
 
 function allWords() {
   const out = [];
@@ -98,18 +107,18 @@ const playWhere = () => localStorage.getItem("arthurios-play") || "laptop";
 $("#playwhere").value = playWhere();
 $("#playwhere").onchange = e => {
   localStorage.setItem("arthurios-play", e.target.value);
-  toast(e.target.value === "laptop" ? "▶ plays on the laptop" : "▶ plays on this device");
+  toast(e.target.value === "laptop" ? tr("▶ plays on the laptop") : tr("▶ plays on this device"));
 };
 
 async function play(lang, text) {
   if (!text) return;
   if (playWhere() === "laptop") {
-    toast("Playing on the laptop…");
+    toast(tr("Playing on the laptop…"));
     try { await api("/api/say", { lang, text }); } catch (e) { fail(e); }
     return;
   }
   // On this device. The sound is fetched first, so any problem shows as a message.
-  toast("Playing…");
+  toast(tr("Playing…"));
   try {
     const r = await fetch(`/api/say?lang=${encodeURIComponent(lang)}&text=${encodeURIComponent(text)}`);
     if (r.status === 401) return showLogin();
@@ -117,7 +126,7 @@ async function play(lang, text) {
     const audio = new Audio(URL.createObjectURL(await r.blob()));
     await audio.play();
   } catch (e) {
-    toast("Could not play here (" + (e.name === "NotAllowedError" ? "the browser blocked the sound" : e.message) + ")");
+    toast(tr("Could not play here ({why})", { why: e.name === "NotAllowedError" ? tr("the browser blocked the sound") : tmsg(e.message) }));
   }
 }
 
@@ -126,7 +135,7 @@ const allNames = w => [...Object.values(w.names), w.id].filter(Boolean).join("|"
 const namesById = () => Object.fromEntries(allWords().map(({ w }) => [w.id, allNames(w)]));
 
 function moveOptions(current) {
-  let html = `<option value="">Move to…</option>`;
+  let html = `<option value="">${tr("Move to…")}</option>`;
   for (const c of S.categories) {
     html += `<optgroup label="${esc(c.name)}">`;
     for (const w of c.words) {
@@ -150,13 +159,13 @@ function alsoOptions(p, ownId) {
   const labels = wordLabels();
   const ids = Object.keys(labels).filter(id => id !== ownId && !p.also.includes(id))
     .sort((a, b) => labels[a].localeCompare(labels[b]));
-  return `<option value="">+ Also shows…</option>` +
+  return `<option value="">${tr("+ Also shows…")}</option>` +
     ids.map(id => `<option value="${esc(id)}" data-s="${esc(namesById()[id] || id)}">${esc(labels[id])}</option>`).join("");
 }
 
 // The on/off switch: green dot = comes up in the app, red ✕ = switched off.
 const switchButton = (off, title) => `<button class="switch" data-act="hide" data-hidden="${off ? 1 : 0}"
-  title="${title || (off ? "Switched off: tap to switch on" : "Comes up in the app: tap to switch off")}">${off ? '<span class="x">✕</span>' : '<span class="dot ok"></span>'}</button>`;
+  title="${title || (off ? tr("Switched off: tap to switch on") : tr("Comes up in the app: tap to switch off"))}">${off ? '<span class="x">✕</span>' : '<span class="dot ok"></span>'}</button>`;
 
 // The version in the address changes when the file does, so a cached thumbnail is never stale.
 const imgUrl = (rel, w) => `/img?p=${encodeURIComponent(rel)}&w=${w}&v=${encodeURIComponent(S.v[rel] || "")}`;
@@ -165,12 +174,12 @@ function picCard(p, wordKey) {
   const name = p.path.split("/").pop();
   const labels = p.also.length ? wordLabels() : {};
   return `<div class="pic ${p.hidden ? "off" : ""}" data-path="${esc(p.path)}" data-word="${esc(wordKey.split("/")[1])}">
-    <div class="picimg"><img loading="lazy" src="${imgUrl(p.path, 320)}" alt="${esc(name)}" title="Open">
-      <button class="showlaptop" data-showlaptop title="Show it on the laptop now">💻</button></div>
+    <div class="picimg"><img loading="lazy" src="${imgUrl(p.path, 320)}" alt="${esc(name)}" title="${tr("Open")}">
+      <button class="showlaptop" data-showlaptop title="${tr("Show it on the laptop now")}">💻</button></div>
     <div class="row">${switchButton(p.hidden)}<span class="fname">${esc(name)}</span>
       ${p.colour ? `<span class="swatch" style="background:${SWATCH[p.colour]}" title="${esc(p.colour)}"></span>` : ""}
-      ${p.source === "private" ? '<span class="own" title="From a pasted link: never copied to GitHub">private</span>'
-        : p.source ? "" : '<span class="own" title="Your own photo (no source): never copied to GitHub">own</span>'}</div>
+      ${p.source === "private" ? `<span class="own" title="${tr("From a pasted link: never copied to GitHub")}">${tr("private")}</span>`
+        : p.source ? "" : `<span class="own" title="${tr("Your own photo (no source): never copied to GitHub")}">${tr("own")}</span>`}</div>
     ${p.also.length ? `<div class="row">${p.also.map(id => `<span class="chip">${esc(labels[id] || id)}</span>`).join("")}</div>` : ""}
   </div>`;
 }
@@ -178,10 +187,10 @@ function picCard(p, wordKey) {
 // A picture filed under another word that also shows this one.
 function elsewhereCard(rel, wordId) {
   return `<div class="pic elsewhere" data-path="${esc(rel)}" data-word="${esc(wordId)}">
-    <div class="picimg"><img loading="lazy" src="${imgUrl(rel, 320)}" alt="" title="Open">
-      <button class="showlaptop" data-showlaptop title="Show it on the laptop now, as this word">💻</button></div>
-    <div class="row muted">Filed under ${esc(rel.split("/").slice(0, 2).join("/"))}</div>
-    <div class="row"><button class="btn small" data-unalso="${esc(wordId)}">Not for this word</button></div>
+    <div class="picimg"><img loading="lazy" src="${imgUrl(rel, 320)}" alt="" title="${tr("Open")}">
+      <button class="showlaptop" data-showlaptop title="${tr("Show it on the laptop now, as this word")}">💻</button></div>
+    <div class="row muted">${tr("Filed under {where}", { where: esc(rel.split("/").slice(0, 2).join("/")) })}</div>
+    <div class="row"><button class="btn small" data-unalso="${esc(wordId)}">${tr("Not for this word")}</button></div>
   </div>`;
 }
 
@@ -194,6 +203,7 @@ function colourCard(p, key) {
 // The colours game's colours, as a category of their own: every photo with that colour.
 const COLOURS_NODE = "#colours";
 const colourName = (c, code) => S.lang_info?.[code]?.colours?.[c] || "";
+const colourLabel = c => (PAGE_LANG !== "en" && colourName(c, PAGE_LANG)) || c;     // in the page's language
 function colourPics(c) {
   const out = [];
   for (const { cat, w } of allWords()) for (const p of w.pictures)
@@ -217,17 +227,16 @@ function drawColours(q, opened) {
       <summary><span class="swatch big" style="background:${SWATCH[c]}"></span>
         <span class="wordname">${esc(c)}</span>
         <span class="count">${esc([...new Set(names)].filter(n => n !== c).join(" · "))}</span>
-        <span class="count">${pics.length} picture${pics.length === 1 ? "" : "s"}${pics.length > on ? `, ${pics.length - on} switched off` : ""}</span>
-        ${on ? "" : '<span class="badge no">not in the game</span>'}</summary>
+        <span class="count">${trn(pics.length, "{n} picture", "{n} pictures")}${pics.length > on ? tr(", {n} switched off", { n: pics.length - on }) : ""}</span>
+        ${on ? "" : `<span class="badge no">${tr("not in the game")}</span>`}</summary>
       <div class="grid">${isOpen(node) ? colourGrid(c) : ""}</div>
     </details>`;
   }).join("");
   if (!rows) return "";
   const total = S.colours.reduce((n, c) => n + colourPics(c).length, 0);
   return `<details data-node="${COLOURS_NODE}" class="coloursnode" ${isOpen(COLOURS_NODE) ? "open" : ""}>
-    <summary><b>🎨 colours</b> <span class="count">${S.colours.length} colours, ${total} pictures · the colours game</span></summary>
-    <div class="says"><span>Every photo that has a colour, by colour. The photos stay filed under their own
-      words; open one to change its colour. A colour with no pictures doesn't come up in the game.</span></div>
+    <summary><b>🎨 ${tr("colours")}</b> <span class="count">${tr("{n} colours, {total} pictures · the colours game", { n: S.colours.length, total })}</span></summary>
+    <div class="says"><span>${tr("Every photo that has a colour, by colour. The photos stay filed under their own words; open one to change its colour. A colour with no pictures doesn't come up in the game.")}</span></div>
     ${rows}
   </details>`;
 }
@@ -250,10 +259,10 @@ const named = w => S.languages.some(l => l.on && w.ok[l.code]);
 const allOff = w => w.pictures.length > 0 && w.pictures.every(p => p.hidden);
 
 function wordSwitch(w) {
-  if (!named(w)) return `<span class="switch" title="No name in a language that's on, so it doesn't show"><span class="dot"></span></span>`;
+  if (!named(w)) return `<span class="switch" title="${tr("No name in a language that's on, so it doesn't show")}"><span class="dot"></span></span>`;
   if (!w.pictures.length) return `<span class="switch"><span class="dot ${w.also_from.length ? "ok" : ""}"></span></span>`;
-  return switchButton(allOff(w), allOff(w) ? "All its pictures are switched off: tap to switch them all on"
-    : "Tap to switch off all its pictures").replace('data-act="hide"', `data-act="hideword" data-id="${esc(w.id)}"`);
+  return switchButton(allOff(w), allOff(w) ? tr("All its pictures are switched off: tap to switch them all on")
+    : tr("Tap to switch off all its pictures")).replace('data-act="hide"', `data-act="hideword" data-id="${esc(w.id)}"`);
 }
 
 // The search box: words whose name (in any language), id or category contains the text,
@@ -289,32 +298,33 @@ function drawTree() {
       const key = c.name + "/" + w.id;
       if (onlyOff) { openNodes.add(key); openNodes.add(c.name); }
       const says = S.languages.filter(l => w.says[l.code]).map(l =>
-        `<span><button title="Play" data-say="${l.code}" data-text="${esc(w.says[l.code])}">▶</button>${esc(w.says[l.code])}</span>`).join("");
+        `<span><button title="${tr("Play")}" data-say="${l.code}" data-text="${esc(w.says[l.code])}">▶</button>${esc(w.says[l.code])}</span>`).join("");
       return `<details data-node="${esc(key)}" ${isOpen(key) ? "open" : ""}>
         <summary>${wordSwitch(w)}
           <span class="wordname">${esc(label(w))}</span><span class="badges">${badges(w)}</span>
-          <span class="count">${w.pictures.length} picture${w.pictures.length === 1 ? "" : "s"}${w.also_from.length ? ` (+ ${w.also_from.length} filed elsewhere)` : ""}${w.pictures.some(p => p.hidden) ? `, ${w.pictures.filter(p => p.hidden).length} hidden` : ""}</span>
-          ${w.in_list ? "" : '<span class="badge no">not in words list</span>'}
+          <span class="count">${trn(w.pictures.length, "{n} picture", "{n} pictures")}${w.also_from.length ? tr(" (+ {n} filed elsewhere)", { n: w.also_from.length }) : ""}${w.pictures.some(p => p.hidden) ? tr(", {n} hidden", { n: w.pictures.filter(p => p.hidden).length }) : ""}</span>
+          ${w.in_list ? "" : `<span class="badge no">${tr("not in words list")}</span>`}
           ${w.recordings.length ? `<span class="count">🎤 ${w.recordings.join(", ")}</span>` : ""}
-          <button class="more" data-wmenu="${esc(key)}" title="More for this word">⋯</button></summary>
-        <div class="says">${says || '<span>No name in any language yet: add one under Words.</span>'}</div>
+          <button class="more" data-wmenu="${esc(key)}" title="${tr("More for this word")}">⋯</button></summary>
+        <div class="says">${says || `<span>${tr("No name in any language yet: add one under Words.")}</span>`}</div>
         <div class="grid">${isOpen(key) ? gridFor(w, key) : ""}</div>
       </details>`;
     }).join("");
     return `<details data-node="${esc(c.name)}" ${isOpen(c.name) ? "open" : ""}>
-      <summary><b>${esc(c.name)}</b> <span class="count">${c.words.length} words, ${nPics} pictures</span>
-        ${c.private ? '<span class="count">(private: never copied to GitHub)</span>' : ""}
-        <button class="more" data-cmenu="${esc(c.name)}" title="More for this category">⋯</button></summary>
+      <summary><b>${esc(c.name)}</b> <span class="count">${trn(c.words.length, "{n} word", "{n} words")}, ${trn(nPics, "{n} picture", "{n} pictures")}</span>
+        ${c.private ? `<span class="count">${tr("(private: never copied to GitHub)")}</span>` : ""}
+        <button class="more" data-cmenu="${esc(c.name)}" title="${tr("More for this category")}">⋯</button></summary>
       ${words}
     </details>`;
   }).join("") + drawColours(q, isOpen);
   const nc = q ? drawColours.found : 0;
-  $("#picfound").textContent = !q ? "" : !found && !nc ? "Nothing found" : [found && `${found} word${found === 1 ? "" : "s"}`,
-    nc && `${nc} colour${nc === 1 ? "" : "s"}`].filter(Boolean).join(" and ") + " found";
+  $("#picfound").textContent = !q ? "" : !found && !nc ? tr("Nothing found")
+    : found && nc ? tr("{words} and {colours} found", { words: trn(found, "{n} word", "{n} words"), colours: trn(nc, "{n} colour", "{n} colours") })
+    : found ? trn(found, "{n} word found", "{n} words found") : trn(nc, "{n} colour found", "{n} colours found");
   const loose = S.loose_pictures.length + S.unfiled_words.length;
   $("#loose").innerHTML = !loose ? "" : `<div class="help">
-    ${S.loose_pictures.length ? `<p>Pictures not in a word folder (they don't show): ${S.loose_pictures.map(esc).join(", ")}</p>` : ""}
-    ${S.unfiled_words.length ? `<p>Words in the list without a folder: ${S.unfiled_words.map(esc).join(", ")}</p>` : ""}</div>`;
+    ${S.loose_pictures.length ? `<p>${tr("Pictures not in a word folder (they don't show):")} ${S.loose_pictures.map(esc).join(", ")}</p>` : ""}
+    ${S.unfiled_words.length ? `<p>${tr("Words in the list without a folder:")} ${S.unfiled_words.map(esc).join(", ")}</p>` : ""}</div>`;
 }
 
 $("#tree").addEventListener("toggle", e => {
@@ -372,7 +382,7 @@ const findWord = key => {
 async function newWord(cat) {
   try {
     const r = await api("/api/word", { category: cat, names: {} });
-    toast("New word: give it its names at the top");
+    toast(tr("New word: give it its names at the top"));
     await load();
     const card = [...document.querySelectorAll("#unnamed .namecard")].find(c => c.dataset.id === r.id);
     if (card) { card.scrollIntoView({ behavior: "smooth", block: "center" }); $("input", card)?.focus(); }
@@ -380,24 +390,25 @@ async function newWord(cat) {
 }
 
 async function removeEmpty(word, cat) {
-  const what = word ? `the word "${word.split("/")[1]}" (it has no pictures)` : `the category "${cat}" (it has no words)`;
-  if (!confirm(`Remove ${what}?`)) return;
+  const ask = word ? tr('Remove the word "{word}" (it has no pictures)?', { word: word.split("/")[1] })
+    : tr('Remove the category "{cat}" (it has no words)?', { cat });
+  if (!confirm(ask)) return;
   try {
     await api(word ? "/api/word/remove" : "/api/category/remove", word ? { word } : { name: cat });
     openNodes.delete(word || cat);
-    toast("Removed");
+    toast(tr("Removed"));
     load();
   } catch (err) { fail(err); }
 }
 
 async function moveWord(key, cat) {
-  if (cat === "+") cat = (prompt("Name of the new category (e.g. toys):") || "").trim();
+  if (cat === "+") cat = (prompt(tr("Name of the new category (e.g. toys):")) || "").trim();
   if (!cat) return;
   try {
     const r = await api("/api/word/move", { word: key, category: cat });
     openNodes.delete(key);
     openNodes.add(r.word.split("/")[0]);
-    toast("Moved to " + r.word.split("/")[0]);
+    toast(tr("Moved to {where}", { where: r.word.split("/")[0] }));
     load();
   } catch (err) { fail(err); }
 }
@@ -405,26 +416,26 @@ async function moveWord(key, cat) {
 function wordMenu(btn, key) {
   const w = findWord(key), cat = key.split("/")[0];
   const items = [
-    { label: "📷 Add photos of this…", run: () => pickFiles(f => uploadFiles(key, f).catch(fail)) },
-    { label: "🔎 Find photos of it", run: () => findOnCommons(key) },
-    { label: "✏️ Edit names", run: () => editNames(w.id) },
-    { label: "🎤 Record your own voice", run: () => goRecord(`word=${encodeURIComponent(key)}`) },
-    { label: "↪ Move to another category…", run: () => openMenu(btn, S.categories.filter(c => c.name !== cat)
+    { label: tr("📷 Add photos of this…"), run: () => pickFiles(f => uploadFiles(key, f).catch(fail)) },
+    { label: tr("🔎 Find photos of it"), run: () => findOnCommons(key) },
+    { label: tr("✏️ Edit names"), run: () => editNames(w.id) },
+    { label: tr("🎤 Record your own voice"), run: () => goRecord(`word=${encodeURIComponent(key)}`) },
+    { label: tr("↪ Move to another category…"), run: () => openMenu(btn, S.categories.filter(c => c.name !== cat)
         .map(c => ({ label: esc(c.name), run: () => moveWord(key, c.name) }))
-        .concat([{ label: "+ New category…", run: () => moveWord(key, "+") }]), "Move the word, with its photos, to") },
+        .concat([{ label: tr("+ New category…"), run: () => moveWord(key, "+") }]), tr("Move the word, with its photos, to")) },
   ];
   if (!w.pictures.length && !w.also_from.length)
-    items.push({ label: "🗑 Remove this empty word", danger: true, run: () => removeEmpty(key) });
+    items.push({ label: tr("🗑 Remove this empty word"), danger: true, run: () => removeEmpty(key) });
   openMenu(btn, items, label(w));
 }
 
 function categoryMenu(btn, cat) {
   const c = S.categories.find(x => x.name === cat);
   const items = [
-    { label: "📷 Add new photos (each its own new word)…", run: () => pickFiles(f => uploadFiles(cat, f, true).catch(fail)) },
-    { label: "+ New word (no photos yet)", run: () => newWord(cat) },
+    { label: tr("📷 Add new photos (each its own new word)…"), run: () => pickFiles(f => uploadFiles(cat, f, true).catch(fail)) },
+    { label: tr("+ New word (no photos yet)"), run: () => newWord(cat) },
   ];
-  if (!c.words.length) items.push({ label: "🗑 Remove this empty category", danger: true, run: () => removeEmpty(null, cat) });
+  if (!c.words.length) items.push({ label: tr("🗑 Remove this empty category"), danger: true, run: () => removeEmpty(null, cat) });
   openMenu(btn, items, cat);
 }
 
@@ -447,7 +458,7 @@ $("#tree").addEventListener("click", async e => {
     e.preventDefault();
     try {
       await api("/api/show", { path: card.dataset.path, word: card.dataset.word });
-      toast("Showing it on the laptop");
+      toast(tr("Showing it on the laptop"));
     } catch (err) { fail(err); }
     return;
   }
@@ -464,14 +475,14 @@ $("#tree").addEventListener("click", async e => {
     }
     try {
       for (const path of paths) await api("/api/hidden", { path, hidden, v: S.v[path] });
-      toast(hidden ? `Switched off (${paths.length})` : `Switched on (${paths.length})`);
+      toast(hidden ? tr("Switched off ({n})", { n: paths.length }) : tr("Switched on ({n})", { n: paths.length }));
       load();
     } catch (err) { fail(err); }
     return;
   }
   if (t.dataset.unalso) {
     const rel = t.closest(".pic").dataset.path, p = findPic(rel);
-    if (p) try { await setAlso(rel, p.also.filter(x => x !== t.dataset.unalso)); toast("Removed"); } catch (err) { fail(err); }
+    if (p) try { await setAlso(rel, p.also.filter(x => x !== t.dataset.unalso)); toast(tr("Removed")); } catch (err) { fail(err); }
     return;
   }
 });
@@ -554,32 +565,32 @@ function drawPhoto() {
   if (!p || !where) { $("#photo").close(); return; }
   const key = where.cat + "/" + where.w.id;
   const labels = wordLabels();
-  const colours = [`<option value="">none</option>`]
-    .concat(S.colours.map(c => `<option value="${c}" ${p.colour === c ? "selected" : ""}>${c}</option>`)).join("");
+  const colours = [`<option value="">${tr("none")}</option>`]
+    .concat(S.colours.map(c => `<option value="${c}" ${p.colour === c ? "selected" : ""}>${esc(colourLabel(c))}</option>`)).join("");
   const at = photoList.indexOf(rel), n = photoList.length;
   $("#photo").innerHTML = `<div class="photo-body">
     <div class="photo-img"><img src="${imgUrl(rel, 1280)}" alt="">
-      ${n > 1 ? `<button class="pnav prev" data-pact="prev" title="Previous (←)">‹</button>
-        <button class="pnav next" data-pact="next" title="Next (→)">›</button>
+      ${n > 1 ? `<button class="pnav prev" data-pact="prev" title="${tr("Previous (←)")}">‹</button>
+        <button class="pnav next" data-pact="next" title="${tr("Next (→)")}">›</button>
         <span class="pcount">${at + 1} / ${n}</span>` : ""}</div>
     <div class="photo-side">
       <h3>${esc(label(where.w))} <span class="muted small">${esc(where.cat)} · ${esc(rel.split("/").pop())}</span></h3>
       <div class="btnrow">
-        <button class="btn primary" data-pact="show">▶ Show on the laptop</button>
-        <button class="btn" data-pact="hide">${p.hidden ? '<span class="dot ok"></span> Switch on' : '<b style="color:#c62828">✕</b> Switch off'}</button>
+        <button class="btn primary" data-pact="show">${tr("▶ Show on the laptop")}</button>
+        <button class="btn" data-pact="hide">${p.hidden ? `<span class="dot ok"></span> ${tr("Switch on")}` : `<b style="color:#c62828">✕</b> ${tr("Switch off")}`}</button>
       </div>
-      ${p.hidden ? '<div class="small" style="color:#c62828">Switched off: it doesn\'t come up in the app.</div>' : ""}
-      <label class="field"><span>Colour (colours game)</span>
+      ${p.hidden ? `<div class="small" style="color:#c62828">${tr("Switched off: it doesn't come up in the app.")}</div>` : ""}
+      <label class="field"><span>${tr("Colour (colours game)")}</span>
         <select data-pact="colour">${colours}</select>
-        <span class="small muted">Only for plain things (a car), not ones with an owner or a name (Grandpa's car).</span></label>
-      <div class="field"><span>Also shows</span>
-        <div>${p.also.map(id => `<span class="chip">${esc(labels[id] || id)}<button data-pact="unalso" data-id="${esc(id)}" title="Not for this word">×</button></span>`).join(" ") || '<span class="small muted">Nothing else.</span>'}</div>
+        <span class="small muted">${tr("Only for plain things (a car), not ones with an owner or a name (Grandpa's car).")}</span></label>
+      <div class="field"><span>${tr("Also shows")}</span>
+        <div>${p.also.map(id => `<span class="chip">${esc(labels[id] || id)}<button data-pact="unalso" data-id="${esc(id)}" title="${tr("Not for this word")}">×</button></span>`).join(" ") || `<span class="small muted">${tr("Nothing else.")}</span>`}</div>
         <select class="pick" data-pact="also">${alsoOptions(p, where.w.id)}</select></div>
-      <label class="field"><span>Move to another word</span><select class="pick" data-pact="move">${moveOptions(key)}</select></label>
-      <div class="field"><span>Credit</span><span class="small muted" id="photocredit">…</span></div>
+      <label class="field"><span>${tr("Move to another word")}</span><select class="pick" data-pact="move">${moveOptions(key)}</select></label>
+      <div class="field"><span>${tr("Credit")}</span><span class="small muted" id="photocredit">…</span></div>
       <div class="btnrow bottom">
-        <button class="btn danger" data-pact="remove">🗑 Remove</button>
-        <button class="btn" data-pact="close">Close</button>
+        <button class="btn danger" data-pact="remove">${tr("🗑 Remove")}</button>
+        <button class="btn" data-pact="close">${tr("Close")}</button>
       </div>
     </div></div>`;
   drawCredit(rel);
@@ -591,13 +602,14 @@ async function drawCredit(rel) {
   let html;
   try {
     const c = await api(`/api/source?p=${encodeURIComponent(rel)}`);
-    html = !c.license ? "Your own photo: it stays on the laptop (never copied to GitHub)."
-      : c.private ? `From <a href="${esc(c.page)}" target="_blank" rel="noopener noreferrer">${esc(c.author || "a link")}</a>
-          (pasted link). Private: it stays on the laptop, never copied to GitHub.`
+    const lic = c.license_url
+      ? `<a href="${esc(c.license_url)}" target="_blank" rel="noopener noreferrer">${esc(c.license)}</a>` : esc(c.license);
+    html = !c.license ? tr("Your own photo: it stays on the laptop (never copied to GitHub).")
+      : c.private ? tr("From {link} (pasted link). Private: it stays on the laptop, never copied to GitHub.", {
+          link: `<a href="${esc(c.page)}" target="_blank" rel="noopener noreferrer">${esc(c.author || tr("a link"))}</a>` })
       : `<a href="${esc(c.page)}" target="_blank" rel="noopener noreferrer">${esc(c.title)}</a><br>
-         by ${esc(c.author || "unknown")}, ${c.license_url
-           ? `<a href="${esc(c.license_url)}" target="_blank" rel="noopener noreferrer">${esc(c.license)}</a>` : esc(c.license)}${c.via ? ` · via ${esc(c.via)}` : ""}`;
-  } catch { html = "(couldn't read the source details)"; }
+         ${tr("by {author}, {license}", { author: esc(c.author || tr("unknown")), license: lic })}${c.via ? " · " + tr("via {where}", { where: esc(c.via) }) : ""}`;
+  } catch { html = tr("(couldn't read the source details)"); }
   if (photoOpen === rel && $("#photocredit")) $("#photocredit").innerHTML = html;
 }
 
@@ -618,18 +630,18 @@ $("#photo").addEventListener("click", async e => {
       case "next": return stepPhoto(1);
       case "show":
         await api("/api/show", { path: rel, word: photoWord(rel).w.id });
-        return toast("Showing it on the laptop");
+        return toast(tr("Showing it on the laptop"));
       case "hide":
         await api("/api/hidden", { path: rel, hidden: !p.hidden, v: S.v[rel] });
-        toast(p.hidden ? "Switched on" : "Switched off");
+        toast(p.hidden ? tr("Switched on") : tr("Switched off"));
         return refreshPhoto();
       case "unalso":
         await api("/api/also", { path: rel, words: p.also.filter(x => x !== t.dataset.id) });
         return refreshPhoto();
       case "remove":
-        if (!confirm("Remove this photo?\n\nIt goes to the archive on the laptop (Removed, at the top), and can be put back.")) return;
+        if (!confirm(tr("Remove this photo?") + "\n\n" + tr("It goes to the archive on the laptop (Removed, at the top), and can be put back."))) return;
         await api("/api/remove", { path: rel, v: S.v[rel] });
-        toast("Removed");
+        toast(tr("Removed"));
         {                                       // carry on with the next one, if there is one
           const i = photoList.indexOf(rel);
           photoList.splice(i, 1);
@@ -647,18 +659,18 @@ $("#photo").addEventListener("change", async e => {
   try {
     if (t.dataset.pact === "colour") {
       await api("/api/colour", { path: rel, colour: t.value });
-      toast(t.value ? "Colour: " + t.value : "No colour");
+      toast(t.value ? tr("Colour: {colour}", { colour: colourLabel(t.value) }) : tr("No colour"));
       return refreshPhoto();
     }
     if (t.dataset.pact === "also" && t.value) {
       await api("/api/also", { path: rel, words: [...p.also, t.value] });
-      toast("Also shows " + (wordLabels()[t.value] || t.value));
+      toast(tr("Also shows {word}", { word: wordLabels()[t.value] || t.value }));
       return refreshPhoto();
     }
     if (t.dataset.pact === "move" && t.value) {
       const r = await api("/api/move", { path: rel, word: t.value, v: S.v[rel] });
       openNodes.add(t.value); openNodes.add(t.value.split("/")[0]);
-      toast("Moved to " + t.value.split("/")[1]);
+      toast(tr("Moved to {where}", { where: t.value.split("/")[1] }));
       photoOpen = r.path || rel;
       photoList = photoList.map(x => x === rel ? photoOpen : x);
       return refreshPhoto();
@@ -695,15 +707,14 @@ $("#photo").addEventListener("touchend", e => {
 
 function drawRemoved() {
   const list = S.removed || [];
-  $("#removedview").innerHTML = !list.length ? '<p class="muted">Nothing has been removed.</p>' :
-    `<p class="small muted">Removed photos, newest first. They're in the archive on the laptop (not in the app);
-      put one back into the word it came from, or into another.</p>
+  $("#removedview").innerHTML = !list.length ? `<p class="muted">${tr("Nothing has been removed.")}</p>` :
+    `<p class="small muted">${tr("Removed photos, newest first. They're in the archive on the laptop (not in the app); put one back into the word it came from, or into another.")}</p>
     <div class="grid removed">${list.map(r => `<div class="pic" data-rpath="${esc(r.path)}">
-      <img loading="lazy" src="/img?removed=1&w=320&p=${encodeURIComponent(r.path)}" alt="" title="See it big">
+      <img loading="lazy" src="/img?removed=1&w=320&p=${encodeURIComponent(r.path)}" alt="" title="${tr("See it big")}">
       <div class="row">${esc(r.path.split("/").slice(0, -1).join("/") || "?")}</div>
-      <div class="row small">${new Date(r.when * 1000).toLocaleString()}</div>
-      <div class="row">${r.word ? `<button class="btn small" data-restore>Put back</button>` : ""}
-        <select class="pick" data-restoreto>${moveOptions("").replace("Move to…", r.word ? "…or into:" : "Put it into…")}</select></div>
+      <div class="row small">${new Date(r.when * 1000).toLocaleString(PAGE_LANG)}</div>
+      <div class="row">${r.word ? `<button class="btn small" data-restore>${tr("Put back")}</button>` : ""}
+        <select class="pick" data-restoreto>${moveOptions("").replace(tr("Move to…"), r.word ? tr("…or into:") : tr("Put it into…"))}</select></div>
     </div>`).join("")}</div>`;
 }
 
@@ -714,14 +725,14 @@ $("#removedview").addEventListener("click", async e => {
     const imgs = [...document.querySelectorAll("#removedview img")];
     showBig(imgs.map(i => i.src.replace(/w=\d+/, "w=1280")), imgs.indexOf(t));
   } else if ("restore" in t.dataset) {
-    try { const r = await api("/api/restore", { path: card.dataset.rpath }); toast("Put back: " + r.path); load(); }
+    try { const r = await api("/api/restore", { path: card.dataset.rpath }); toast(tr("Put back: {where}", { where: r.path })); load(); }
     catch (err) { fail(err); }
   }
 });
 $("#removedview").addEventListener("change", async e => {
   const t = e.target, card = t.closest("[data-rpath]");
   if (!card || !("restoreto" in t.dataset) || !t.value) return;
-  try { const r = await api("/api/restore", { path: card.dataset.rpath, word: t.value }); toast("Put back: " + r.path); load(); }
+  try { const r = await api("/api/restore", { path: card.dataset.rpath, word: t.value }); toast(tr("Put back: {where}", { where: r.path })); load(); }
   catch (err) { fail(err); }
 });
 
@@ -748,13 +759,14 @@ async function shrink(file) {
 async function uploadFiles(key, files, asNew) {
   let n = 0;
   for (const file of files) {
-    toast(`Sending ${++n} of ${files.length}…`);
+    toast(tr("Sending {n} of {total}…", { n: ++n, total: files.length }));
     let blob;
     try { blob = await shrink(file); } catch { blob = file; }
     await api(`/api/upload?${asNew ? "category" : "word"}=${encodeURIComponent(key)}`, blob, true);
   }
   if (!asNew) openNodes.add(key);
-  toast(`Added ${n} picture${n === 1 ? "" : "s"}` + (asNew ? ": give them names at the top" : ""));
+  toast(asNew ? trn(n, "Added {n} picture: give it a name at the top", "Added {n} pictures: give them names at the top")
+    : trn(n, "Added {n} picture", "Added {n} pictures"));
   await load();
   if (asNew) $("#unnamed").scrollIntoView({ behavior: "smooth" });
 }
@@ -769,7 +781,7 @@ const wordHelp = () => S.languages.filter(l => S.lang_info?.[l.code]?.help)
 const unnamed = () => allWords().filter(({ w }) => !Object.values(w.names).some(v => v && v.trim()));
 
 function wordSelect(excludeId) {
-  let html = `<option value="">…or it's a photo of:</option>`;
+  let html = `<option value="">${tr("…or it's a photo of:")}</option>`;
   for (const c of S.categories) {
     const ws = c.words.filter(w => w.id !== excludeId && Object.values(w.names).some(v => v));
     if (!ws.length) continue;
@@ -801,8 +813,8 @@ function drawSameHint(card) {
   const box = $(".samehint", card);
   if (!box) return;
   const list = sameWords(card, card.dataset.id);
-  box.innerHTML = list.map(({ cat, w }) => `<div><b>${esc(label(w))}</b> is already a word (${esc(cat)}, ${w.pictures.length}
-    picture${w.pictures.length === 1 ? "" : "s"}) · <button class="btn small primary" data-putthere="${esc(cat + "/" + w.id)}">Put it there</button></div>`).join("");
+  box.innerHTML = list.map(({ cat, w }) => `<div>${tr("{word} is already a word ({where})", { word: `<b>${esc(label(w))}</b>`,
+    where: esc(cat) + ", " + trn(w.pictures.length, "{n} picture", "{n} pictures") })} · <button class="btn small primary" data-putthere="${esc(cat + "/" + w.id)}">${tr("Put it there")}</button></div>`).join("");
   box.classList.toggle("hidden", !list.length);
 }
 
@@ -830,31 +842,31 @@ function drawInbox() {
   const inputs = (i, ls, d) => ls.map(l => `<label for="in-${i}-${l.code}">${esc(l.name)}</label>
       <input id="in-${i}-${l.code}" data-lang="${l.code}" autocomplete="off" value="${esc(d[l.code] || "")}"
         placeholder="${esc(EXAMPLE[l.code] || "")}">${rowButtons()}`).join("");
-  $("#inbox").innerHTML = !list.length ? "" : `<h3>To sort (${list.length})</h3>
-    <p class="muted small">Pick a category and type a name (Enter saves and goes to the next), or choose the word it's another photo of.</p>` + list.map((path, i) => {
+  $("#inbox").innerHTML = !list.length ? "" : `<h3>${tr("To sort ({n})", { n: list.length })}</h3>
+    <p class="muted small">${tr("Pick a category and type a name (Enter saves and goes to the next), or choose the word it's another photo of.")}</p>` + list.map((path, i) => {
     const d = inboxDrafts[path] || {};
     const cat = d.cat ?? (cats.includes(lastCategory) ? lastCategory : "");
     const again = lastFiled && findWord(lastFiled);
     return `<div class="namecard" data-path="${esc(path)}">
-      ${again ? `<div class="again">Is this a <b>${esc(label(again))}</b> too?
-        <button class="btn small primary" data-putthere="${esc(lastFiled)}">Yes, put it there</button></div>` : ""}
+      ${again ? `<div class="again">${tr("Is this a {word} too?", { word: `<b>${esc(label(again))}</b>` })}
+        <button class="btn small primary" data-putthere="${esc(lastFiled)}">${tr("Yes, put it there")}</button></div>` : ""}
       <img src="${imgUrl(path, 320)}" alt="">
       <div class="names">
-        <label>Category</label>
-        <select data-icat><option value="">choose…</option>
+        <label>${tr("Category")}</label>
+        <select data-icat><option value="">${tr("choose…")}</option>
           ${cats.map(c => `<option ${c === cat ? "selected" : ""}>${esc(c)}</option>`).join("")}
           ${d.cat && !cats.includes(d.cat) ? `<option selected>${esc(d.cat)}</option>` : ""}
-          <option value="+new">+ New category…</option></select>
+          <option value="+new">${tr("+ New category…")}</option></select>
         <span></span>
         ${inputs(i, on, d)}
-        ${off.length ? `<details class="more"><summary class="small muted">Languages switched off in the app</summary>
+        ${off.length ? `<details class="more"><summary class="small muted">${tr("Languages switched off in the app")}</summary>
           <div class="names">${inputs(i, off, d)}</div></details>` : ""}
       </div>
       <div class="samehint hidden"></div>
       <div class="actions" style="flex-basis:100%">
-        <button class="btn" data-isave>Save</button>
+        <button class="btn" data-isave>${tr("Save")}</button>
         <select class="pick" data-iword>${wordSelect("")}</select>
-        <button class="btn small" data-iremove>Remove</button>
+        <button class="btn small" data-iremove>${tr("Remove")}</button>
       </div>
     </div>`;
   }).join("");
@@ -883,14 +895,14 @@ async function saveInboxCard(card) {
   const names = {};
   for (const i of card.querySelectorAll("input[data-lang]")) if (i.value.trim()) names[i.dataset.lang] = i.value.trim();
   const category = $("[data-icat]", card).value;
-  if (!category || category === "+new") return toast("Choose a category first");
-  if (!Object.keys(names).length) return toast("Type a name (or pick the word it's a photo of)");
+  if (!category || category === "+new") return toast(tr("Choose a category first"));
+  if (!Object.keys(names).length) return toast(tr("Type a name (or pick the word it's a photo of)"));
   try {
     const r = await fileInbox(card, { category, names });
     lastCategory = category; localStorage.setItem("arthurios-lastcat", category);
     toast(r.category && r.category !== category
-      ? `Saved with the word already in ${r.category}: ${Object.values(names)[0]}`    // not a second word of the same name
-      : "Saved: " + Object.values(names)[0]);
+      ? tr("Saved with the word already in {where}: {name}", { where: r.category, name: Object.values(names)[0] })    // not a second word of the same name
+      : tr("Saved: {name}", { name: Object.values(names)[0] }));
   } catch (e) { fail(e); }
 }
 
@@ -899,15 +911,15 @@ $("#importfiles").onchange = async e => {
   e.target.value = "";
   let n = 0;
   for (const f of files) {
-    toast(`Importing ${n + 1} of ${files.length}…`);
+    toast(tr("Importing {n} of {total}…", { n: n + 1, total: files.length }));
     try {
       let blob;
       try { blob = await shrink(f); } catch { blob = f; }   // smaller before sending, as elsewhere
       await api("/api/upload?inbox=1", blob, true);
       n++;
-    } catch (err) { toast(`${f.name}: ${err.message}`); }
+    } catch (err) { toast(`${f.name}: ${tmsg(err.message)}`); }
   }
-  toast(`Imported ${n} photo${n === 1 ? "" : "s"}: sort them under "To sort"`);
+  toast(trn(n, 'Imported {n} photo: sort it under "To sort"', 'Imported {n} photos: sort them under "To sort"'));
   await load();
   $("#inbox").scrollIntoView({ behavior: "smooth" });
   $("#inbox input[data-lang]")?.focus({ preventScroll: true });
@@ -917,17 +929,17 @@ $("#inbox").addEventListener("click", async e => {
   const t = e.target, card = t.closest(".namecard");
   if (!card) return;
   if (t.dataset.putthere) {
-    try { await fileInbox(card, { word: t.dataset.putthere }); toast("Added to " + label(findWord(t.dataset.putthere))); } catch (err) { fail(err); }
+    try { await fileInbox(card, { word: t.dataset.putthere }); toast(tr("Added to {word}", { word: label(findWord(t.dataset.putthere)) })); } catch (err) { fail(err); }
   } else if (t.tagName === "IMG") {
     showBig([t.src.replace(/w=\d+/, "w=1280")]);
   } else if ("isave" in t.dataset) {
     saveInboxCard(card);
   } else if ("iremove" in t.dataset) {
-    if (!confirm("Remove this photo?\n\nIt's moved to the archive, not deleted.")) return;
+    if (!confirm(tr("Remove this photo?") + "\n\n" + tr("It's moved to the archive, not deleted."))) return;
     try {
       const path = card.dataset.path;
       await api("/api/remove", { path, v: S.v[path] });
-      card.remove(); saveInboxDrafts(); toast("Removed"); load();
+      card.remove(); saveInboxDrafts(); toast(tr("Removed")); load();
     } catch (err) { fail(err); }
   }
 });
@@ -936,12 +948,12 @@ $("#inbox").addEventListener("change", async e => {
   const t = e.target, card = t.closest(".namecard");
   if (!card) return;
   if ("icat" in t.dataset && t.value === "+new") {
-    const name = (prompt("Name of the new category (e.g. vehicles, animals, food):") || "").trim().toLowerCase();
+    const name = (prompt(tr("Name of the new category (e.g. vehicles, animals, food):")) || "").trim().toLowerCase();
     if (!name) { t.value = ""; return; }
     t.insertAdjacentHTML("afterbegin", `<option>${esc(name)}</option>`);
     t.value = name;
   } else if ("iword" in t.dataset && t.value) {
-    try { await fileInbox(card, { word: t.value }); toast("Added to " + t.value.split("/")[1]); } catch (err) { fail(err); }
+    try { await fileInbox(card, { word: t.value }); toast(tr("Added to {word}", { word: t.value.split("/")[1] })); } catch (err) { fail(err); }
   }
 });
 
@@ -955,9 +967,9 @@ $("#inbox").addEventListener("keydown", e => {
 // Beside each name box: ⇅ copies the name into the card's other boxes, 🌐 translates it (offline
 // dictionary from Wiktionary). Both fill only boxes that are empty or still hold an earlier fill.
 const rowButtons = () => `<span class="rowbtns"><button type="button" class="rowbtn" data-copyrow tabindex="-1"
-    title="Copy this name into the other empty boxes (names, brands…)">⇅</button>${S.can_translate ? `<button
+    title="${tr("Copy this name into the other empty boxes (names, brands…)")}">⇅</button>${S.can_translate ? `<button
     type="button" class="rowbtn" data-translate tabindex="-1"
-    title="Translate this name into the other languages (offline dictionary, from Wiktionary)">🌐</button>` : ""}</span>`;
+    title="${tr("Translate this name into the other languages (offline dictionary, from Wiktionary)")}">🌐</button>` : ""}</span>`;
 
 function fillCard(card, from, names) {
   let n = 0;
@@ -975,22 +987,22 @@ function fillCard(card, from, names) {
 async function translateRow(btn) {
   const card = btn.closest(".namecard"), from = btn.closest(".rowbtns").previousElementSibling;
   const text = from.value.trim();
-  if (!text) return toast("Type a name in this box first");
+  if (!text) return toast(tr("Type a name in this box first"));
   card.querySelector(".choices")?.remove();
   let r;
   try { r = await api("/api/translate", { lang: from.dataset.lang, text }); } catch (err) { return fail(err); }
-  if (!r.choices.length) return toast(`"${text}" isn't in the dictionary: type the others, or use ⇅`);
+  if (!r.choices.length) return toast(tr('"{text}" isn\'t in the dictionary: type the others, or use ⇅', { text }));
   const use = c => {
     const n = fillCard(card, from, c.names);
-    toast(n ? `Filled ${n} (a suggestion: check it, and der/die/das, en/ett)` : "The other boxes already have names");
+    toast(n ? tr("Filled {n} (a suggestion: check it, and der/die/das, en/ett)", { n }) : tr("The other boxes already have names"));
   };
   if (r.choices.length === 1) return use(r.choices[0]);
   const box = document.createElement("div");
   box.className = "choices";
-  box.innerHTML = `<div class="small muted">Which one?</div>` + r.choices.map((c, k) =>
+  box.innerHTML = `<div class="small muted">${tr("Which one?")}</div>` + r.choices.map((c, k) =>
     `<button type="button" data-choice="${k}"><b>${esc(c.en)}</b>${c.sense ? ` <span class="muted">(${esc(c.sense)})</span>` : ""}<br>
       <span class="small">${Object.entries(c.names).filter(([l]) => l !== "en").map(([, v]) => esc(v)).join(" · ")}</span></button>`).join("") +
-    `<button type="button" data-choice="-1" class="muted">None of these</button>`;
+    `<button type="button" data-choice="-1" class="muted">${tr("None of these")}</button>`;
   box.addEventListener("click", e => {
     const b = e.target.closest("[data-choice]");
     if (!b) return;
@@ -1006,9 +1018,9 @@ for (const id of ["#inbox", "#unnamed"]) {
     if (!t) return;
     if ("copyrow" in t.dataset) {
       const from = t.closest(".rowbtns").previousElementSibling, text = from.value.trim();
-      if (!text) return toast("Type a name in this box first");
+      if (!text) return toast(tr("Type a name in this box first"));
       const n = fillCard(t.closest(".namecard"), from, text);
-      toast(n ? `Copied to ${n} more (check the words that need der/die/das, en/ett…)` : "The other boxes already have names");
+      toast(n ? tr("Copied to {n} more (check the words that need der/die/das, en/ett…)", { n }) : tr("The other boxes already have names"));
     } else if ("translate" in t.dataset) translateRow(t);
   });
   $(id).addEventListener("input", e => e.target.classList.remove("suggested"));
@@ -1023,22 +1035,22 @@ function drawUnnamed() {
   const inputs = (w, ls) => ls.map(l => `<label for="nm-${esc(w.id)}-${l.code}">${esc(l.name)}</label>
           <input id="nm-${esc(w.id)}-${l.code}" data-lang="${l.code}" autocomplete="off"
             placeholder="${esc(EXAMPLE[l.code] || "")}">${rowButtons()}`).join("");
-  $("#unnamed").innerHTML = !list.length ? "" : `<h3>Needs names (${list.length})</h3>
-    <p class="muted small">Not in the app until named. A language left empty just doesn't use the word.</p>` + list.map(({ cat, w }) => {
+  $("#unnamed").innerHTML = !list.length ? "" : `<h3>${tr("Needs names ({n})", { n: list.length })}</h3>
+    <p class="muted small">${tr("Not in the app until named. A language left empty just doesn't use the word.")}</p>` + list.map(({ cat, w }) => {
     const pic = w.pictures[0];
     return `<div class="namecard" data-id="${esc(w.id)}" data-cat="${esc(cat)}">
-      ${pic ? `<img src="${imgUrl(pic.path, 320)}" alt="">` : '<div class="muted">no photo</div>'}
+      ${pic ? `<img src="${imgUrl(pic.path, 320)}" alt="">` : `<div class="muted">${tr("no photo")}</div>`}
       <div class="names">
         ${inputs(w, on)}
-        ${off.length ? `<details class="more"><summary class="small muted">Languages switched off in the app (${off.map(l => esc(l.name)).join(", ")})</summary>
+        ${off.length ? `<details class="more"><summary class="small muted">${tr("Languages switched off in the app")} (${off.map(l => esc(l.name)).join(", ")})</summary>
           <div class="names">${inputs(w, off)}</div></details>` : ""}
-        <div class="hint">${esc(cat)}${w.pictures.length > 1 ? ` · ${w.pictures.length} photos` : ""}</div>
+        <div class="hint">${esc(cat)}${w.pictures.length > 1 ? " · " + trn(w.pictures.length, "{n} photo", "{n} photos") : ""}</div>
       </div>
       <div class="samehint hidden"></div>
       <div class="actions" style="flex-basis:100%">
-        <button class="btn" data-savenames>Save</button>
+        <button class="btn" data-savenames>${tr("Save")}</button>
         ${pic ? `<select class="pick" data-fileunder>${wordSelect(w.id)}</select>
-        <button class="btn small" data-removenew="${esc(pic.path)}">Remove</button>` : ""}
+        <button class="btn small" data-removenew="${esc(pic.path)}">${tr("Remove")}</button>` : ""}
       </div>
     </div>`;
   }).join("");
@@ -1054,16 +1066,16 @@ $("#unnamed").addEventListener("click", async e => {
   } else if ("savenames" in t.dataset) {
     const names = {};
     for (const i of card.querySelectorAll("input[data-lang]")) names[i.dataset.lang] = i.value.trim();
-    if (!Object.values(names).some(v => v)) return toast("Type a name in at least one language");
+    if (!Object.values(names).some(v => v)) return toast(tr("Type a name in at least one language"));
     try {
       const r = await api("/api/word", { id: card.dataset.id, names });
       openNodes.add(card.dataset.cat);
-      toast("Saved: " + r.id);
+      toast(tr("Saved: {name}", { name: r.id }));
       load();
     } catch (err) { fail(err); }
   } else if (t.dataset.removenew) {
-    if (!confirm("Remove this photo?\n\nIt's moved to the archive, not deleted.")) return;
-    try { await api("/api/remove", { path: t.dataset.removenew, v: S.v[t.dataset.removenew] }); toast("Removed"); load(); } catch (err) { fail(err); }
+    if (!confirm(tr("Remove this photo?") + "\n\n" + tr("It's moved to the archive, not deleted."))) return;
+    try { await api("/api/remove", { path: t.dataset.removenew, v: S.v[t.dataset.removenew] }); toast(tr("Removed")); load(); } catch (err) { fail(err); }
   }
 });
 
@@ -1082,7 +1094,7 @@ async function fileUnnamedUnder(card, key) {
     for (const p of w.pictures) await api("/api/move", { path: p.path, word: key, v: S.v[p.path] });
     await api("/api/word/remove", { word: card.dataset.cat + "/" + w.id }).catch(() => {});
     openNodes.add(key); openNodes.add(key.split("/")[0]);
-    toast("Added to " + label(findWord(key)));
+    toast(tr("Added to {word}", { word: label(findWord(key)) }));
     load();
   } catch (err) { fail(err); }
 }
@@ -1096,9 +1108,9 @@ $("#unnamed").addEventListener("keydown", e => {
 });
 
 $("#newcat").onclick = async () => {
-  const name = prompt("Name of the new category (e.g. family, toys)");
+  const name = prompt(tr("Name of the new category (e.g. family, toys)"));
   if (!name) return;
-  try { await api("/api/category", { name }); toast("Added"); load(); } catch (e) { fail(e); }
+  try { await api("/api/category", { name }); toast(tr("Added")); load(); } catch (e) { fail(e); }
 };
 
 // ---------- words table ----------
@@ -1117,11 +1129,11 @@ function wordLangs() {
 
 function drawWordLangs() {
   const shown = wordLangs().map(l => l.code), all = allWords();
-  $("#wordlangs").innerHTML = "<b>Show columns for:</b> " + S.languages.map(l => {
+  $("#wordlangs").innerHTML = `<b>${tr("Show columns for:")}</b> ` + S.languages.map(l => {
     const named = all.filter(({ w }) => w.ok[l.code]).length;
-    return `<label class="check" title="${named} of ${all.length} words have a name in ${esc(l.name)}">
+    return `<label class="check" title="${tr("{n} of {total} words have a name in {lang}", { n: named, total: all.length, lang: esc(l.name) })}">
       <input type="checkbox" data-wordlang="${l.code}" ${shown.includes(l.code) ? "checked" : ""}>
-      ${esc(l.name)} <span class="muted">${named}/${all.length}${l.on ? "" : ", off in the app"}</span></label>`;
+      ${esc(l.name)} <span class="muted">${named}/${all.length}${l.on ? "" : tr(", off in the app")}</span></label>`;
   }).join(" ");
 }
 
@@ -1147,12 +1159,12 @@ function drawWords() {
     if (!x !== !y) return x ? -1 : 1;
     return x.localeCompare(y, undefined, { sensitivity: "base" }) * wordSort.dir;
   });
-  const head = (col, text) => `<th data-sort="${col}" title="Sort by this column">${text}
+  const head = (col, text) => `<th data-sort="${col}" title="${tr("Sort by this column")}">${text}
     <span class="arrow">${wordSort.col === col ? (wordSort.dir > 0 ? "▲" : "▼") : "↕"}</span></th>`;
-  $("#wordtable").innerHTML = `<thead><tr><th></th>${head("id", "Word")}${head("n", "Pictures")}${head("cat", "Category")}${langs.map(l => head(l.code, esc(l.name))).join("")}</tr></thead><tbody>` +
+  $("#wordtable").innerHTML = `<thead><tr><th></th>${head("id", tr("Word"))}${head("n", tr("Pictures"))}${head("cat", tr("Category"))}${langs.map(l => head(l.code, esc(l.name))).join("")}</tr></thead><tbody>` +
     rows.map(({ cat, w }) => `<tr><td class="thumb">${w.pictures[0] ? `<img loading="lazy" src="${imgUrl(w.pictures[0].path, 120)}" alt="">` : ""}</td><td>${esc(w.id)}</td>${countCell(w)}<td class="muted">${esc(cat)}</td>${langs.map(l => `
       <td><div class="cell"><input data-id="${esc(w.id)}" data-lang="${l.code}" value="${esc(w.names[l.code] || "")}"
-        class="${w.ok[l.code] ? "" : "missing"}"><button title="Play" data-say="${l.code}" data-id="${esc(w.id)}">▶</button></div></td>`).join("")}</tr>`).join("") + "</tbody>";
+        class="${w.ok[l.code] ? "" : "missing"}"><button title="${tr("Play")}" data-say="${l.code}" data-id="${esc(w.id)}">▶</button></div></td>`).join("")}</tr>`).join("") + "</tbody>";
 }
 const wordSort = { col: "cat", dir: 1 };
 
@@ -1164,8 +1176,8 @@ function picCount(w) {
 }
 function countCell(w) {
   const c = picCount(w);
-  const tip = [`${c.own} own`, c.also && `${c.also} from other words`, c.hidden && `${c.hidden} hidden`].filter(Boolean).join(", ");
-  return `<td class="count" title="${tip}">${c.shown}${c.hidden ? ` <span class="muted small">+${c.hidden} hidden</span>` : ""}</td>`;
+  const tip = [tr("{n} own", { n: c.own }), c.also && tr("{n} from other words", { n: c.also }), c.hidden && tr("{n} hidden", { n: c.hidden })].filter(Boolean).join(", ");
+  return `<td class="count" title="${tip}">${c.shown}${c.hidden ? ` <span class="muted small">${tr("+{n} hidden", { n: c.hidden })}</span>` : ""}</td>`;
 }
 $("#onlymissing").onchange = drawWords;
 
@@ -1176,7 +1188,7 @@ $("#wordtable").addEventListener("change", async e => {
   for (const i of document.querySelectorAll(`#wordtable input[data-id="${CSS.escape(t.dataset.id)}"]`)) names[i.dataset.lang] = i.value;
   try {
     const r = await api("/api/word", { id: t.dataset.id, names });
-    if (r.id !== t.dataset.id) { toast("Saved as " + r.id); return load(); }   // a new word got its real id
+    if (r.id !== t.dataset.id) { toast(tr("Saved as {name}", { name: r.id })); return load(); }   // a new word got its real id
     S = await api("/api/state");
     const w = allWords().find(x => x.w.id === t.dataset.id)?.w;
     t.classList.toggle("missing", !(w && w.ok[t.dataset.lang]));
@@ -1198,13 +1210,13 @@ $("#wordtable").addEventListener("click", e => {
   if (!b.dataset.say) return;
   const w = allWords().find(x => x.w.id === b.dataset.id)?.w;
   if (w && w.says[b.dataset.say]) play(b.dataset.say, w.says[b.dataset.say]);
-  else toast("No name to say yet");
+  else toast(tr("No name to say yet"));
 });
 
 $("#csvfile").onchange = async e => {
   const f = e.target.files[0];
-  if (!f || !confirm("Replace the words list with " + f.name + "?\n(The old one is kept as .words.csv.before-upload.)")) return;
-  try { await api("/api/words.csv", await f.arrayBuffer(), true); toast("Words list replaced"); load(); } catch (err) { fail(err); }
+  if (!f || !confirm(tr("Replace the words list with {file}?", { file: f.name }) + "\n" + tr("(The old one is kept as .words.csv.before-upload.)"))) return;
+  try { await api("/api/words.csv", await f.arrayBuffer(), true); toast(tr("Words list replaced")); load(); } catch (err) { fail(err); }
   e.target.value = "";
 };
 
@@ -1233,13 +1245,10 @@ function restoreSpot() {
 async function goRecord(query) {
   saveSpot();
   try {
-    const then = `/record.html?${query}&back=${encodeURIComponent(location.href)}`;
+    const then = `/record.html?${query}&pl=${PAGE_LANG}&back=${encodeURIComponent(location.href)}`;
     const r = await api(`/api/handoff?then=${encodeURIComponent(then)}`);
     if (!localStorage.getItem("arthurios-https-explained")) {
-      alert("The recording page is on a secure (https) address, with a certificate the laptop made " +
-            "itself. The browser will warn that it's not trusted: that's expected here. Choose " +
-            "\"Advanced\" / \"Show details\", then \"Proceed\" / \"Visit this website\". " +
-            "You only need to do this once per phone or computer.");
+      alert(tr("The recording page is on a secure (https) address, with a certificate the laptop made itself. The browser will warn that it's not trusted: that's expected here. Choose \"Advanced\" / \"Show details\", then \"Proceed\" / \"Visit this website\". You only need to do this once per phone or computer."));
       localStorage.setItem("arthurios-https-explained", "1");
     }
     location.href = r.url;
@@ -1258,7 +1267,7 @@ function gameOptions(g) {
       : `<select id="${id}">${Array.from({ length: o.high - o.low + 1 }, (_, i) => o.low + i)
           .map(n => `<option ${n === o.value ? "selected" : ""}>${n}</option>`).join("")}</select>`;
     return `<label class="gopt" data-game="${g.key}" data-opt="${esc(o.name)}" data-kind="${o.kind}">
-      <span>${esc(o.label)}</span> ${input}</label>`;
+      <span>${esc(tr(o.label))}</span> ${input}</label>`;
   }).join("");
 }
 
@@ -1277,41 +1286,41 @@ function drawGames() {
         // The dot switches a version off (✕) or on again, keeping it; × removes it.
         const off = new Set(d.off || []);
         const sw = id => `<button class="switch" data-goff="${esc(id)}" ${q} title="${off.has(id)
-          ? "Switched off: tap to switch on" : "Said in the game: tap to switch off"}">${off.has(id)
+          ? tr("Switched off: tap to switch on") : tr("Said in the game: tap to switch off")}">${off.has(id)
           ? '<span class="x">✕</span>' : '<span class="dot ok"></span>'}</button>`;
         const chips = d.texts.map((t, i) => `<span class="chip ${d.own ? "" : "muted"} ${off.has("text:" + t) ? "off" : ""}">
             ${sw("text:" + t)}<button class="link" data-gplay="${esc(t)}" ${q}>▶</button> ${esc(t)}
-            ${d.own ? `<button class="link" data-gdel="${i}" ${q} title="Remove">×</button>` : `<span class="small">(standard)</span>`}
+            ${d.own ? `<button class="link" data-gdel="${i}" ${q} title="${tr("Remove")}">×</button>` : `<span class="small">${tr("(standard)")}</span>`}
           </span>`).join(" ");
         const recs = d.recordings.map(n => `<span class="chip ${off.has("file:" + n) ? "off" : ""}">
             ${sw("file:" + n)}<button class="link" data-grecplay="${esc(n)}" ${q}>▶</button> 🎤 ${esc(n)}
-            <button class="link" data-grecdel="${esc(n)}" ${q} title="Remove">×</button></span>`).join(" ");
+            <button class="link" data-grecdel="${esc(n)}" ${q} title="${tr("Remove")}">×</button></span>`).join(" ");
         const nOn = d.texts.filter(t => !off.has("text:" + t)).length + d.recordings.filter(n => !off.has("file:" + n)).length;
         return `<div class="gline" ${q}>
-          <div><b>${esc(what)}</b>${nOn ? "" : ' <span class="small" style="color:#c62828">· all switched off: the game says nothing here</span>'}</div>
+          <div><b>${esc(tr(what))}</b>${nOn ? "" : ` <span class="small" style="color:#c62828">· ${tr("all switched off: the game says nothing here")}</span>`}</div>
           <div>${chips} ${recs}</div>
           <div class="actions">
-            <input data-gnew placeholder="Another version…" maxlength="100">
-            <button class="btn small" data-gadd ${q}>Add</button>
-            <button class="btn small" data-grec ${q}>🎤 Record</button>
-            <label class="btn small">Upload sound <input type="file" data-gupload ${q} accept=".wav,.mp3,.ogg,audio/*" hidden></label>
+            <input data-gnew placeholder="${tr("Another version…")}" maxlength="100">
+            <button class="btn small" data-gadd ${q}>${tr("Add")}</button>
+            <button class="btn small" data-grec ${q}>${tr("🎤 Record")}</button>
+            <label class="btn small">${tr("Upload sound")} <input type="file" data-gupload ${q} accept=".wav,.mp3,.ogg,audio/*" hidden></label>
           </div></div>`;
       }).join("");
       return `<details data-gkey="${esc(key)}" ${open ? "open" : ""}>
-        <summary><b>${esc(l.name)}</b> ${l.on ? "" : '<span class="muted small">(language off)</span>'}</summary>${body}</details>`;
+        <summary><b>${esc(l.name)}</b> ${l.on ? "" : `<span class="muted small">${tr("(language off)")}</span>`}</summary>${body}</details>`;
     }).join("");
-    return `<fieldset><legend>${esc(g.name)} ${g.addon ? '<span class="badge">add-on</span>' : ""}
-        ${g.on ? "" : '<span class="muted small">(switched off in Settings)</span>'}
+    return `<fieldset><legend>${esc(gameName(g))} ${g.addon ? `<span class="badge">${tr("add-on")}</span>` : ""}
+        ${g.on ? "" : `<span class="muted small">${tr("(switched off in Settings)")}</span>`}
         <span class="savedmark" id="saved-opt-${g.key}"></span></legend>
-      ${g.about ? `<p class="muted small">${esc(g.about)}</p>` : ""}
+      ${g.about ? `<p class="muted small">${esc(tr(g.about))}</p>` : ""}
       ${g.options.length ? `<div class="gopts">${gameOptions(g)}</div>` : ""}
       ${perLang}
     </fieldset>`;
   }).join("");
-  const addons = S.games.filter(g => g.addon).map(g => g.name);
-  $("#gameaddons").innerHTML = (addons.length ? `Add-on games: ${addons.map(esc).join(", ")}. ` : "") +
-    (S.game_problems.length ? `<br><b>Not loaded:</b> ${S.game_problems.map(esc).join("<br>")}` : "") +
-    " How to make a game: docs/making-a-game.md in the ArthuriOS repository.";
+  const addons = S.games.filter(g => g.addon).map(gameName);
+  $("#gameaddons").innerHTML = (addons.length ? tr("Add-on games: {list}.", { list: addons.map(esc).join(", ") }) + " " : "") +
+    (S.game_problems.length ? `<br><b>${tr("Not loaded:")}</b> ${S.game_problems.map(esc).join("<br>")}` : "") +
+    " " + tr("How to make a game: docs/making-a-game.md in the ArthuriOS repository.");
 }
 
 $("#gamelines").addEventListener("change", async e => {
@@ -1322,7 +1331,7 @@ $("#gamelines").addEventListener("change", async e => {
   try {
     S.games = await api("/api/game-option", { game, name: opt, value });
     const mark = $("#saved-opt-" + game);
-    mark.textContent = "✓ Saved"; mark.style.opacity = 1;
+    mark.textContent = tr("✓ Saved"); mark.style.opacity = 1;
     clearTimeout(mark.timer);
     mark.timer = setTimeout(() => { mark.style.opacity = 0; }, 2500);
   } catch (err) { fail(err); load(); }
@@ -1344,7 +1353,7 @@ async function addGameText(row) {
   const { game, lang, line } = row.dataset, d = S.game_lines[game].langs[lang][line];
   try {
     await setGameTexts(game, lang, line, [...(d.own ? d.texts : []), text]);
-    toast("Added: the laptop makes the speech in a moment");
+    toast(tr("Added: the laptop makes the speech in a moment"));
   } catch (e) { fail(e); }
 }
 
@@ -1361,21 +1370,21 @@ $("#gamelines").addEventListener("click", async e => {
       const turnOff = !(d.off || []).includes(g.goff);
       S.game_lines = await api("/api/game-line-off", { game: g.game, lang: g.lang, line: g.line, id: g.goff, off: turnOff });
       drawGames();
-      toast(turnOff ? "Switched off (kept)" : "Switched on");
+      toast(turnOff ? tr("Switched off (kept)") : tr("Switched on"));
     } else if (t.dataset.gplay !== undefined) play(lang, t.dataset.gplay);
     else if ("gadd" in t.dataset) addGameText(t.closest(".gline"));
     else if (t.dataset.gdel !== undefined) {
       const d = S.game_lines[game].langs[lang][line];
       await setGameTexts(game, lang, line, d.texts.filter((_, i) => i !== +t.dataset.gdel));
-      toast("Removed");
+      toast(tr("Removed"));
     } else if (t.dataset.grecplay) {
       const name = t.dataset.grecplay;
-      if (playWhere() === "laptop") { await api("/api/game-recording/play", { game, lang, line, name }); toast("Playing on the laptop"); }
+      if (playWhere() === "laptop") { await api("/api/game-recording/play", { game, lang, line, name }); toast(tr("Playing on the laptop")); }
       else await new Audio(`/gamerec?game=${game}&lang=${lang}&line=${line}&name=${encodeURIComponent(name)}`).play();
     } else if (t.dataset.grecdel) {
-      if (!confirm("Remove this recording? It's moved to the archive, not deleted.")) return;
+      if (!confirm(tr("Remove this recording? It's moved to the archive, not deleted."))) return;
       await api("/api/game-recording/remove", { game, lang, line, name: t.dataset.grecdel });
-      toast("Removed"); load();
+      toast(tr("Removed")); load();
     } else if ("grec" in t.dataset) {
       goRecord(`game=${game}&lang=${lang}&line=${line}`);
     }
@@ -1389,7 +1398,7 @@ $("#gamelines").addEventListener("change", async e => {
   const ext = (f.name.split(".").pop() || "wav").toLowerCase();
   try {
     await api(`/api/game-recording?game=${game}&lang=${lang}&line=${line}&ext=${encodeURIComponent(ext)}`, f, true);
-    toast("Uploaded"); load();
+    toast(tr("Uploaded")); load();
   } catch (err) { fail(err); }
 });
 
@@ -1399,9 +1408,9 @@ function drawSettings() {
   const all = allWords();
   $("#setlangs").innerHTML = S.languages.map(l =>
     `<label class="check"><input type="checkbox" data-lang="${l.code}" ${l.on ? "checked" : ""}> ${esc(l.name)}
-      <span class="muted small">(${all.filter(({ w }) => w.ok[l.code]).length} of ${all.length} words named)</span></label>`).join("");
+      <span class="muted small">(${tr("{n} of {total} words named", { n: all.filter(({ w }) => w.ok[l.code]).length, total: all.length })})</span></label>`).join("");
   $("#setgames").innerHTML = S.games.map(g =>
-    `<label class="check"><input type="checkbox" data-game="${g.key}" ${g.on ? "checked" : ""} ${g.key === "abc" ? "disabled" : ""}> ${esc(g.name)}</label>`).join("");
+    `<label class="check"><input type="checkbox" data-game="${g.key}" ${g.on ? "checked" : ""} ${g.key === "abc" ? "disabled" : ""}> ${esc(gameName(g))}</label>`).join("");
   drawVoices();
   $("#maxvol").value = S.max_volume;
   $("#showmotion").checked = !!S.show_motion;
@@ -1417,19 +1426,19 @@ function drawVoices() {
   const V = S.voices, jobs = V._jobs || {};
   $("#setvoices").innerHTML = S.languages.map(l => {
     const v = V[l.code];
-    const opts = v.installed.map(n => `<option value="${esc(n)}" ${n === v.voice ? "selected" : ""}>${esc(n)}${n === v.default_voice ? " (standard)" : ""}</option>`).join("");
+    const opts = v.installed.map(n => `<option value="${esc(n)}" ${n === v.voice ? "selected" : ""}>${esc(n)}${n === v.default_voice ? " " + tr("(standard)") : ""}</option>`).join("");
     const busy = Object.entries(jobs).filter(([n, st]) => v.installed.indexOf(n) < 0 && n.split("-")[0] && (st.endsWith("%") || st.startsWith("failed")))
       .filter(([n]) => (n.startsWith(l.code + "_")))
       .map(([n, st]) => `<span class="small muted">${esc(n)}: ${esc(st)}</span>`).join(" ");
     return `<div class="voicerow" data-lang="${l.code}">
       <b>${esc(l.name)}</b>
       <select data-voice>${opts}</select>
-      <label class="small">speed <input type="range" data-speed min="0.6" max="2.5" step="0.05" value="${v.speed}">
+      <label class="small">${tr("speed")} <input type="range" data-speed min="0.6" max="2.5" step="0.05" value="${v.speed}">
         <span data-speedtxt>${Number(v.speed).toFixed(2)}</span></label>
-      <div class="vbtns"><button class="btn small" data-sample title="Hear a sample">▶</button>
-        <button class="btn small primary" data-savevoice>Use this</button>
-        ${v.chosen ? `<button class="btn small" data-resetvoice title="Back to ${esc(v.default_voice)}, ${v.default_speed}">Standard</button>` : ""}
-        <button class="btn small" data-morevoices>Get another voice…</button></div>
+      <div class="vbtns"><button class="btn small" data-sample title="${tr("Hear a sample")}">▶</button>
+        <button class="btn small primary" data-savevoice>${tr("Use this")}</button>
+        ${v.chosen ? `<button class="btn small" data-resetvoice title="${tr("Back to {voice}, {speed}", { voice: esc(v.default_voice), speed: v.default_speed })}">${tr("Standard")}</button>` : ""}
+        <button class="btn small" data-morevoices>${tr("Get another voice…")}</button></div>
       <div class="vextra"><span data-available></span>${busy}</div>
     </div>`;
   }).join("");
@@ -1448,8 +1457,8 @@ $("#setvoices").addEventListener("click", async e => {
   const lang = row.dataset.lang, voice = $("[data-voice]", row).value, speed = $("[data-speed]", row).value;
   try {
     if ("sample" in t.dataset) {
-      toast("Making a sample…");
-      if (playWhere() === "laptop") { await api("/api/voice-sample", { lang, voice, speed }); toast("Playing on the laptop"); }
+      toast(tr("Making a sample…"));
+      if (playWhere() === "laptop") { await api("/api/voice-sample", { lang, voice, speed }); toast(tr("Playing on the laptop")); }
       else {
         const r = await fetch(`/api/voice-sample?lang=${lang}&voice=${encodeURIComponent(voice)}&speed=${speed}`);
         if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
@@ -1457,24 +1466,24 @@ $("#setvoices").addEventListener("click", async e => {
       }
     } else if ("savevoice" in t.dataset) {
       await api("/api/voice", { lang, voice, speed: parseFloat(speed) });
-      toast("Saved: the laptop is making the new speech in the background");
+      toast(tr("Saved: the laptop is making the new speech in the background"));
       load();
     } else if ("resetvoice" in t.dataset) {
       const v = S.voices[lang];
       await api("/api/voice", { lang, voice: v.default_voice, speed: v.default_speed });
-      toast("Back to the standard voice");
+      toast(tr("Back to the standard voice"));
       load();
     } else if ("morevoices" in t.dataset) {
       const box = $("[data-available]", row);
-      box.textContent = "fetching the list…";
+      box.textContent = tr("fetching the list…");
       const list = await api("/api/voices/available?lang=" + lang);
-      box.innerHTML = !list.length ? "no others for this language" :
+      box.innerHTML = !list.length ? tr("no others for this language") :
         `<select data-pick>${list.map(v => `<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.quality)}, ${v.size_mb} MB)</option>`).join("")}</select>
-         <button class="btn small" data-download>Download</button>`;
+         <button class="btn small" data-download>${tr("Download")}</button>`;
     } else if ("download" in t.dataset) {
       const name = $("[data-pick]", row).value;
       await api("/api/voice/install", { name });
-      toast("Downloading " + name + "…");
+      toast(tr("Downloading {name}…", { name }));
       S = await api("/api/state"); drawVoices();
     }
   } catch (err) { fail(err); }
@@ -1487,7 +1496,7 @@ async function saveSetting(key, value) {
   const mark = $("#saved-" + key);
   try {
     await api("/api/settings", { [key]: value });
-    mark.textContent = "✓ Saved"; mark.style.opacity = 1;
+    mark.textContent = tr("✓ Saved"); mark.style.opacity = 1;
     clearTimeout(mark.timer);
     mark.timer = setTimeout(() => { mark.style.opacity = 0; }, 2500);
     S = await api("/api/state");
@@ -1497,7 +1506,7 @@ async function saveSetting(key, value) {
 
 $("#setlangs").addEventListener("change", e => {
   const languages = [...document.querySelectorAll("#setlangs input:checked")].map(i => i.dataset.lang);
-  if (!languages.length) { e.target.checked = true; return toast("Keep at least one language"); }
+  if (!languages.length) { e.target.checked = true; return toast(tr("Keep at least one language")); }
   saveSetting("languages", languages);
 });
 $("#setgames").addEventListener("change", () =>
@@ -1512,7 +1521,7 @@ $("#quitmin").addEventListener("change", e => saveSetting("quit_minutes", parseI
 function fillMinutes(sel, choices, value) {
   if (!choices.includes(value)) choices = [...choices, value].sort((a, b) => a - b);
   $(sel).innerHTML = choices.map(m => `<option value="${m}"${m === value ? " selected" : ""}>` +
-    (m === 0 ? "never" : m < 60 || m % 60 ? m + " minutes" : (m / 60) + (m === 60 ? " hour" : " hours")) +
+    (m === 0 ? tr("never") : m < 60 || m % 60 ? trn(m, "{n} minute", "{n} minutes") : trn(m / 60, "{n} hour", "{n} hours")) +
     "</option>").join("");
 }
 
@@ -1520,14 +1529,14 @@ function fillMinutes(sel, choices, value) {
 
 function drawShots() {
   const shots = S.screenshots || [];
-  $("#shotgrid").innerHTML = !shots.length ? '<p class="muted">No screenshots yet.</p>' : shots.map(s => {
-    const when = new Date(s.time * 1000).toLocaleString();
+  $("#shotgrid").innerHTML = !shots.length ? `<p class="muted">${tr("No screenshots yet.")}</p>` : shots.map(s => {
+    const when = new Date(s.time * 1000).toLocaleString(PAGE_LANG);
     const src = `/shot?n=${encodeURIComponent(s.name)}`;
     return `<div class="pic" data-shot="${esc(s.name)}">
-      <img loading="lazy" src="${src}&w=480&t=${s.time}" data-full="${src}" alt="${esc(s.name)}" title="See it big">
+      <img loading="lazy" src="${src}&w=480&t=${s.time}" data-full="${src}" alt="${esc(s.name)}" title="${tr("See it big")}">
       <div class="row"><b>${esc(when)}</b></div>
-      <div class="row"><a class="btn small" href="${src}&dl=1" download="${esc(s.name)}">Download</a>
-        <button class="btn small" data-delshot="${esc(s.name)}">Delete</button></div>
+      <div class="row"><a class="btn small" href="${src}&dl=1" download="${esc(s.name)}">${tr("Download")}</a>
+        <button class="btn small" data-delshot="${esc(s.name)}">${tr("Delete")}</button></div>
     </div>`;
   }).join("");
 }
@@ -1538,15 +1547,15 @@ $("#shotgrid").addEventListener("click", async e => {
     const imgs = [...document.querySelectorAll("#shotgrid img[data-full]")];
     showBig(imgs.map(i => i.dataset.full), imgs.indexOf(t));
   } else if (t.dataset.delshot) {
-    if (!confirm("Delete this screenshot? It can't be undone.")) return;
-    try { await api("/api/screenshot/remove", { name: t.dataset.delshot }); toast("Deleted"); load(); } catch (err) { fail(err); }
+    if (!confirm(tr("Delete this screenshot? It can't be undone."))) return;
+    try { await api("/api/screenshot/remove", { name: t.dataset.delshot }); toast(tr("Deleted")); load(); } catch (err) { fail(err); }
   }
 });
 
 $("#takeshot").onclick = async () => {
   try {
     await api("/api/screenshot", {});
-    toast("Taking a screenshot…");
+    toast(tr("Taking a screenshot…"));
     setTimeout(load, 1500);          // the app takes it on its next frame
   } catch (e) { fail(e); }
 };
@@ -1556,8 +1565,8 @@ $("#reloadshots").onclick = load;
 // The pictures that came up on the laptop lately, newest first, so one that just went by can be
 // switched off or moved without searching for it. The app keeps them in memory only.
 
-const ago = s => s < 60 ? "just now" : s < 3600 ? `${Math.floor(s / 60)} min ago`
-  : s < 86400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} d ago`;
+const ago = s => s < 60 ? tr("just now") : s < 3600 ? tr("{n} min ago", { n: Math.floor(s / 60) })
+  : s < 86400 ? tr("{n} h ago", { n: Math.floor(s / 3600) }) : tr("{n} d ago", { n: Math.floor(s / 86400) });
 
 function recentItems() {
   return (S.recent?.items || []).filter(r => findPic(r.path));     // moved or removed since: left out
@@ -1573,7 +1582,7 @@ function drawRecent() {
     return `<button class="rcard ${p.hidden ? "off" : ""}" data-rpath="${esc(r.path)}"
         title="${esc(r.text)} (${esc(r.lang)}), ${esc(r.path)}">
       <img loading="lazy" src="${imgUrl(r.path, 240)}" alt="">
-      <div class="rword">${esc(r.text)}${p.hidden ? " · off" : ""}</div><div class="rwhen">${ago(r.ago)}</div></button>`;
+      <div class="rword">${esc(r.text)}${p.hidden ? " · " + tr("off") : ""}</div><div class="rwhen">${ago(r.ago)}</div></button>`;
   }).join("");
 }
 $("#recent").addEventListener("toggle", () =>
@@ -1608,23 +1617,31 @@ $("#langnow").onchange = async e => {
   try {
     await api("/api/language", { code });
     S.lang_now = code;
-    toast("The laptop now speaks " + S.languages.find(l => l.code === code).name);
+    toast(tr("The laptop now speaks {lang}", { lang: S.languages.find(l => l.code === code).name }));
   } catch (err) { fail(err); drawLangNow(); }
 };
-addEventListener("resize", () => { if (S) drawLangNow(); });
+addEventListener("resize", () => { if (S) drawLangNow(); fitHeader(); });
+
+// The top bar in one row: where it doesn't fit (a narrow screen, or longer words in another
+// language), Restart and Shut down keep only their icons (their tooltips still say what they do).
+function fitHeader() {
+  const h = $("header");
+  h.classList.remove("tight");
+  if (h.offsetHeight > 70) h.classList.add("tight");
+}
 
 // ---------- restart / shut down the laptop ----------
 
 async function power(action) {
   const ask = action === "reboot"
-    ? "Restart the laptop now? Whatever is on the screen stops."
-    : "Shut the laptop down now?\n\nSomeone at home will need to press the power button to start it again. Until then it can't be reached from outside.";
+    ? tr("Restart the laptop now? Whatever is on the screen stops.")
+    : tr("Shut the laptop down now?") + "\n\n" + tr("Someone at home will need to press the power button to start it again. Until then it can't be reached from outside.");
   if (!confirm(ask)) return;
   try {
     await api("/api/power", { action });
-    $("main").innerHTML = `<section><h2>${action === "reboot" ? "The laptop is restarting" : "The laptop is shutting down"}</h2>
-      <p>${action === "reboot" ? "It will be back at the login screen in a minute or two. Switch the page on again from the laptop (Ctrl + Shift + Insert)."
-        : "You can close this page."}</p></section>`;
+    $("main").innerHTML = `<section><h2>${action === "reboot" ? tr("The laptop is restarting") : tr("The laptop is shutting down")}</h2>
+      <p>${action === "reboot" ? tr("It will be back at the login screen in a minute or two. Switch the page on again from the laptop (Ctrl + Shift + Insert).")
+        : tr("You can close this page.")}</p></section>`;
   } catch (e) { fail(e); }
 }
 $("#powerreboot").onclick = () => power("reboot");
@@ -1641,14 +1658,13 @@ for (const b of document.querySelectorAll("nav button")) b.onclick = () => showT
 $("#done").onclick = async () => {
   try {
     const r = await api("/api/done", {});
-    document.body.innerHTML = `<div id="login"><h2>Page closed</h2><p>${r.changed
-      ? "Your changes are already showing on the laptop."
-      : "Nothing was changed."} The page is switched off; press Ctrl+Shift+Insert on the laptop to open it
-      again. This phone stays logged in: you only need the code again after a day without using the page.</p></div>`;
+    document.body.innerHTML = `<div id="login"><h2>${tr("Page closed")}</h2><p>${r.changed
+      ? tr("Your changes are already showing on the laptop.")
+      : tr("Nothing was changed.")} ${tr("The page is switched off; press Ctrl+Shift+Insert on the laptop to open it again. This phone stays logged in: you only need the code again after a day without using the page.")}</p></div>`;
   } catch (e) { fail(e); }
 };
 
-load();
+pageLangReady.then(load);
 
 let searchTimer;
 $("#picsearch").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(drawTree, 150); });
@@ -1690,7 +1706,7 @@ function openPicker(sel, typed = "") {
   }
   const box = document.createElement("div");
   box.id = "picker";
-  box.innerHTML = `<span class="clearable"><input type="search" autocomplete="off" placeholder="Type to find…" value="${esc(typed)}"><button type="button" class="clear" title="Clear" tabindex="-1">✕</button></span>
+  box.innerHTML = `<span class="clearable"><input type="search" autocomplete="off" placeholder="${tr("Type to find…")}" value="${esc(typed)}"><button type="button" class="clear" title="${tr("Clear")}" tabindex="-1">✕</button></span>
     <div class="plist"></div>`;
   (sel.closest("dialog") || document.body).append(box);
   const input = $("input", box), list = $(".plist", box);
@@ -1700,7 +1716,7 @@ function openPicker(sel, typed = "") {
     shown = items.filter(it => q.every(t => it.tokens.some(w => w.startsWith(t))));
     at = Math.min(at, Math.max(0, shown.length - 1));
     let last = null;
-    list.innerHTML = !shown.length ? '<div class="pnone">Nothing found</div>' : shown.map((it, i) => {
+    list.innerHTML = !shown.length ? `<div class="pnone">${tr("Nothing found")}</div>` : shown.map((it, i) => {
       const head = it.group && it.group !== last ? `<div class="pgroup">${esc(it.group)}</div>` : "";
       last = it.group;
       // Found by a name in another language: show which.
@@ -1777,7 +1793,7 @@ let commonsWhere = "commons";     // where to search: commons | openverse
 
 function drawCommonsTarget() {
   const sel = $("#cto"), keep = sel.value || "@inbox";
-  sel.innerHTML = `<option value="@inbox">📥 To sort (name it later)</option>` +
+  sel.innerHTML = `<option value="@inbox">${tr("📥 To sort (name it later)")}</option>` +
     moveOptions("").replace(/<option value="">[^<]*<\/option>/, "");
   sel.value = [...sel.options].some(o => o.value === keep) ? keep : "@inbox";
 }
@@ -1786,12 +1802,12 @@ const commonsName = title => title.replace(/^File:/, "").replace(/\.[a-z]+$/i, "
 
 function commonsCard(r) {
   return `<div class="pic ${r.have ? "added" : ""}" data-title="${esc(r.title)}">
-    <img loading="lazy" src="${esc(r.thumb)}" data-big="${esc(r.big)}" alt="" title="See it big" referrerpolicy="no-referrer">
+    <img loading="lazy" src="${esc(r.thumb)}" data-big="${esc(r.big)}" alt="" title="${tr("See it big")}" referrerpolicy="no-referrer">
     <div class="row ctitle" title="${esc(r.name || commonsName(r.title))}">${esc(r.name || commonsName(r.title))}</div>
     <div class="row cby" title="${esc(r.author)}, ${esc(r.license)}">${esc(r.author || "?")} · ${esc(r.license)}
-      <a href="${esc(r.page)}" target="_blank" rel="noopener noreferrer" title="On Commons">↗</a></div>
-    <div class="row">${r.have ? `<span class="chip" title="${esc(r.have)}">✓ here: ${esc(r.have.replace(/^\.inbox\//, "to sort/"))}</span>`
-      : `<button class="btn small primary" data-cadd>+ Add</button>`}</div>
+      <a href="${esc(r.page)}" target="_blank" rel="noopener noreferrer" title="${tr("Its page: who took it, and its license")}">↗</a></div>
+    <div class="row">${r.have ? `<span class="chip" title="${esc(r.have)}">${tr("✓ here: {where}", { where: esc(r.have.replace(/^\.inbox\//, tr("to sort") + "/")) })}</span>`
+      : `<button class="btn small primary" data-cadd>${tr("+ Add")}</button>`}</div>
   </div>`;
 }
 
@@ -1799,7 +1815,7 @@ async function commonsSearch(more) {
   const q = $("#cq").value.trim();
   if (!q) return $("#cq").focus();
   if (!more) commonsQuery = { q, quality: $("#cquality").checked, offset: 0, where: commonsWhere };
-  $("#cnote").textContent = "Searching…";
+  $("#cnote").textContent = tr("Searching…");
   if (!more) $("#cgrid").innerHTML = "";
   $("#cmore").innerHTML = "";
   try {
@@ -1809,11 +1825,11 @@ async function commonsSearch(more) {
     c.quality = r.quality; c.offset = r.more;
     $("#cgrid").insertAdjacentHTML("beforeend", r.results.map(commonsCard).join(""));
     const n = $("#cgrid").children.length;
-    $("#cnote").textContent = !n ? `Nothing found for "${c.q}". Try other words, or in English.`
-      : `${n} photo${n === 1 ? "" : "s"} for "${c.q}"` +
-        (c.where !== "commons" ? " on Openverse" : r.quality ? " (only the best photos: untick it for more)"
-          : $("#cquality").checked ? " (none among the best photos, so all of them)" : "");
-    if (r.more != null) $("#cmore").innerHTML = `<button class="btn" id="cmorebtn">More</button>`;
+    $("#cnote").textContent = !n ? tr('Nothing found for "{q}". Try other words, or in English.', { q: c.q })
+      : trn(n, '{n} photo for "{q}"', '{n} photos for "{q}"', { q: c.q }) +
+        (c.where !== "commons" ? " " + tr("on Openverse") : r.quality ? " " + tr("(only the best photos: untick it for more)")
+          : $("#cquality").checked ? " " + tr("(none among the best photos, so all of them)") : "");
+    if (r.more != null) $("#cmore").innerHTML = `<button class="btn" id="cmorebtn">${tr("More")}</button>`;
   } catch (e) { $("#cnote").textContent = ""; fail(e); }
 }
 
@@ -1834,9 +1850,9 @@ $("#cwhere").addEventListener("click", e => {
   commonsWhere = b.dataset.where;
   for (const x of document.querySelectorAll("#cwhere button")) x.classList.toggle("on", x === b);
   const link = commonsWhere === "link";
-  $("#cq").placeholder = link ? "🔍 Words for DuckDuckGo images (optional)"
-    : "🔍 Search " + (commonsWhere === "openverse" ? "Openverse (Flickr, museums…)" : "Wikimedia Commons");
-  $("#cgo").textContent = link ? "🦆 Search DuckDuckGo ↗" : "Search";
+  $("#cq").placeholder = link ? tr("🔍 Words for DuckDuckGo images (optional)")
+    : commonsWhere === "openverse" ? tr("🔍 Search Openverse (Flickr, museums…)") : tr("🔍 Search Wikimedia Commons");
+  $("#cgo").textContent = link ? tr("🦆 Search DuckDuckGo ↗") : tr("Search");
   $("#cqualitybox").classList.toggle("hidden", commonsWhere !== "commons");
   $("#linkbox").classList.toggle("hidden", !link);
   for (const id of ["#cnote", "#cgrid", "#cmore"]) $(id).classList.toggle("hidden", link);
@@ -1861,17 +1877,17 @@ async function previewLink() {
   linkShown = ""; $("#linkgo").disabled = true;
   if (!url) { box.classList.add("hidden"); return; }
   box.classList.remove("hidden"); box.classList.add("busy");
-  box.innerHTML = '<div class="lpinfo muted">Fetching the picture…</div>';
+  box.innerHTML = `<div class="lpinfo muted">${tr("Fetching the picture…")}</div>`;
   try {
     const r = await api("/api/link/preview", { url });
     if (url !== linkAddress()) return;                 // something else was pasted meanwhile
-    box.innerHTML = `<img src="${r.image}" alt="" title="See it big">
-      <div class="lpinfo"><b>${esc(r.title)}</b><br><span class="muted">from ${esc(r.from)} · ${r.width} × ${r.height}</span>
-        ${r.have ? `<p><span class="chip">✓ here already: ${esc(r.have)}</span></p>` : ""}
-        <p class="muted small">It will be kept private (never copied to GitHub).</p></div>`;
+    box.innerHTML = `<img src="${r.image}" alt="" title="${tr("See it big")}">
+      <div class="lpinfo"><b>${esc(r.title)}</b><br><span class="muted">${tr("from {where}", { where: esc(r.from) })} · ${r.width} × ${r.height}</span>
+        ${r.have ? `<p><span class="chip">${tr("✓ here already: {where}", { where: esc(r.have) })}</span></p>` : ""}
+        <p class="muted small">${tr("It will be kept private (never copied to GitHub).")}</p></div>`;
     linkShown = url; $("#linkgo").disabled = !!r.have;
   } catch (err) {
-    if (url === linkAddress()) box.innerHTML = `<div class="lpinfo" style="color:var(--bad)">${esc(err.message)}</div>`;
+    if (url === linkAddress()) box.innerHTML = `<div class="lpinfo" style="color:var(--bad)">${esc(tmsg(err.message))}</div>`;
   }
   box.classList.remove("busy");
 }
@@ -1884,16 +1900,16 @@ async function addLink() {
   if (!url) return $("#linkurl").focus();
   if (url !== linkShown) return previewLink();          // look first
   const to = $("#cto").value, word = to === "@inbox" ? "" : to;
-  $("#linkgo").disabled = true; $("#linkgo").textContent = "Adding…";
+  $("#linkgo").disabled = true; $("#linkgo").textContent = tr("Adding…");
   try {
     const r = await api("/api/link/add", { url, word });
     $("#linkurl").value = ""; linkShown = "";
     $("#linkprev").classList.add("hidden");
     if (word) openNodes.add(word);
-    toast(word ? "Added (private): " + r.path : "Added to To sort, on Pictures (private)");
+    toast(word ? tr("Added (private): {where}", { where: r.path }) : tr("Added to To sort, on Pictures (private)"));
     load();
   } catch (err) { fail(err); $("#linkgo").disabled = false; }
-  $("#linkgo").textContent = "+ Add";
+  $("#linkgo").textContent = tr("+ Add");
 }
 $("#linkgo").onclick = addLink;
 
@@ -1913,13 +1929,13 @@ $("#cgrid").addEventListener("click", async e => {
 
 // Under the big picture: its name, credit, and the same + Add (or ✓) as on its card.
 function commonsBar(card) {
-  const row = $("[data-cadd]", card) ? `<button class="btn primary" data-cbigadd>+ Add to ${esc(commonsTo().label)}</button>`
+  const row = $("[data-cadd]", card) ? `<button class="btn primary" data-cbigadd>${tr("+ Add to {where}", { where: esc(commonsTo().label) })}</button>`
     : $(".chip", card).outerHTML;
   return `<div class="ctitle">${$(".ctitle", card).innerHTML}</div><div class="cby">${$(".cby", card).innerHTML}</div><div>${row}</div>`;
 }
 const commonsTo = () => {
   const o = $("#cto").selectedOptions[0];
-  return { word: o.value === "@inbox" ? "" : o.value, label: o.value === "@inbox" ? "To sort" : o.textContent.trim() };
+  return { word: o.value === "@inbox" ? "" : o.value, label: o.value === "@inbox" ? tr("To sort") : o.textContent.trim() };
 };
 $("#big").addEventListener("click", e => {
   if (!e.target.closest("[data-cbigadd]")) return;
@@ -1931,15 +1947,15 @@ async function addCommons(card, fromBig = false) {
   const t = $("[data-cadd]", card);
   if (!t) return;
   const word = commonsTo().word;
-  t.disabled = true; t.textContent = "Adding…";
-  if (fromBig) { const b = $("[data-cbigadd]"); if (b) { b.disabled = true; b.textContent = "Adding…"; } }
+  t.disabled = true; t.textContent = tr("Adding…");
+  if (fromBig) { const b = $("[data-cbigadd]"); if (b) { b.disabled = true; b.textContent = tr("Adding…"); } }
   try {
     const r = await api("/api/commons/add", { title: card.dataset.title, word });
     card.classList.add("added");
-    t.outerHTML = `<span class="chip">✓ ${word ? "added to " + esc(word.split("/")[1]) : "in To sort"}</span>`;
+    t.outerHTML = `<span class="chip">✓ ${word ? tr("added to {word}", { word: esc(word.split("/")[1]) }) : tr("in To sort")}</span>`;
     if (word) openNodes.add(word);
-    toast(word ? "Added: " + r.path : "Added to To sort, on Pictures");
+    toast(word ? tr("Added: {where}", { where: r.path }) : tr("Added to To sort, on Pictures"));
     load();
-  } catch (err) { t.disabled = false; t.textContent = "+ Add"; fail(err); }
+  } catch (err) { t.disabled = false; t.textContent = tr("+ Add"); fail(err); }
   if (bigOpen() && bigBar) drawBig();
 }

@@ -20,6 +20,7 @@
   nav button { border:0; background:none; padding:.45rem .7rem; border-radius:.5rem; font:inherit; color:var(--soft); }
   nav button.on { background:#f1eee6; color:var(--ink); font-weight:600; }
   #topbtns { display:flex; gap:.4rem; margin-left:.3rem; }
+  header.tight .topbtn span, header.tight #github span { display:none; }   /* when one row is too narrow (fitHeader) */
   .topbtn { display:inline-flex; align-items:center; gap:.35rem; white-space:nowrap; font:inherit; font-weight:600;
             padding:.5rem .9rem; border-radius:.5rem; border:1px solid var(--line); background:#fff; color:var(--ink); }
   .topbtn:hover { background:#f1eee6; }
@@ -287,6 +288,7 @@
   <p>Type the 6-digit code shown on the laptop's screen (or scan its QR code).</p>
   <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
   <p><button class="btn" id="go">Log in</button> <span id="loginmsg" class="muted"></span></p>
+  <p class="small"><select class="pagelang" aria-label="Language of this page"></select></p>
 </div>
 
 <div id="app" class="hidden">
@@ -342,12 +344,12 @@
           <dt><span class="swatch" style="background:#de2929"></span></dt><dd>Its colour in the colours game.</dd>
           <dt><span class="chip">dog</span></dt><dd>Also comes up for that word ("also shows").</dd>
           <dt><span class="pic elsewhere" style="display:inline-block;width:2.2rem;height:1.4rem"></span></dt><dd>Dashed: filed under another word, and also shows this one.</dd>
-          <dt><span class="own" style="font-size:.72rem;border:1px solid var(--line);border-radius:.3rem;padding:0 .25rem">own</span></dt><dd>Your own photo (no source): stays on the laptop, never copied to GitHub.
+          <dt><span class="own" style="font-size:.72rem;border:1px solid var(--line);border-radius:.3rem;padding:0 .25rem">own</span></dt><dd data-t="key-own">Your own photo (no source): stays on the laptop, never copied to GitHub.
             <b>private</b>: the same, for a picture added from a link.</dd>
           <dt><b>⋯</b></dt><dd>More for a word or category: add photos, names, record, move, remove.</dd>
           <dt>▶</dt><dd>Hear it (on the laptop or this device: see Settings).</dd>
         </dl>
-        <p><b>Tap a photo</b> to open it: show it on the laptop, its colour, what else it shows, move or remove it.
+        <p data-t="key-tap"><b>Tap a photo</b> to open it: show it on the laptop, its colour, what else it shows, move or remove it.
           <b>Removed</b> photos go to the archive on the laptop, and can be put back.</p>
       </div>
     </section>
@@ -357,7 +359,7 @@
         <div class="seg" id="cwhere" title="Where to search">
           <button data-where="commons" class="on"><span class="wide">Wikimedia </span>Commons</button>
           <button data-where="openverse">Openverse</button>
-          <button data-where="link">🔗 <span class="wide">From a </span><span class="narrow">L</span><span class="wide">l</span>ink</button>
+          <button data-where="link" data-t="where-link">🔗 <span class="wide">From a </span><span class="narrow">L</span><span class="wide">l</span>ink</button>
         </div>
         <span class="clearable" id="cqbox"><input type="search" id="cq" autocomplete="off" enterkeyhint="search"
           placeholder="🔍 Search Wikimedia Commons"><button type="button" class="clear" title="Clear" tabindex="-1">✕</button></span>
@@ -371,7 +373,7 @@
           placeholder="Paste a picture's address, or its page's"><button type="button" class="clear" title="Clear" tabindex="-1">✕</button></span>
           <button class="btn primary" id="linkgo" disabled>+ Add</button></div>
         <div id="linkprev" class="hidden"></div>
-        <p class="small muted">For a picture from anywhere: Google Images, a shop, any website. <b>Search DuckDuckGo ↗</b> above
+        <p class="small muted" data-t="link-help">For a picture from anywhere: Google Images, a shop, any website. <b>Search DuckDuckGo ↗</b> above
           opens its image search in a new tab (or search wherever you like). Open the picture, use <b>Copy image address</b>
           (or copy the page's address) and paste it here; it goes to the place chosen in <b>Add to</b>.
           Such pictures usually belong to someone, so they're kept <b>private</b>: they come up for your child at home,
@@ -383,14 +385,14 @@
       <div class="key">
         <h4>Key</h4>
         <dl>
-          <dt><span class="btn small primary">+ Add</span></dt><dd>Fetches the photo (at most 1280 px) into the word chosen in <b>Add to</b>, or to
+          <dt><span class="btn small primary">+ Add</span></dt><dd data-t="key-add">Fetches the photo (at most 1280 px) into the word chosen in <b>Add to</b>, or to
             <b>To sort</b> on Pictures, to name it there.</dd>
           <dt><span class="chip">✓ here</span></dt><dd>You have this photo already (it says where).</dd>
           <dt>↗</dt><dd>Its page (on Commons, Flickr, a museum…): who took it, and its license.</dd>
         </dl>
-        <p class="small"><b>Wikimedia Commons</b> or <b>Openverse</b>: where to search. Openverse searches Flickr, museums and
+        <p class="small" data-t="key-where"><b>Wikimedia Commons</b> or <b>Openverse</b>: where to search. Openverse searches Flickr, museums and
           other collections (and Commons) together: many more photos, less carefully sorted, so look at each one.</p>
-        <p class="small" style="margin-bottom:0">Only freely licensed photos are shown (CC0, public domain, CC BY, CC BY-SA). Each one
+        <p class="small" style="margin-bottom:0" data-t="key-licenses">Only freely licensed photos are shown (CC0, public domain, CC BY, CC BY-SA). Each one
           keeps its name, author and license next to it, and they go into the credits list when the photos are copied
           to GitHub. Searching in English finds the most. <b>Only the best photos</b> (Commons only) = Commons' "Quality images":
           fewer, but well taken. File names that sound wrong for a small child (dead, hunting…) are left out, but look
@@ -425,7 +427,7 @@
       <div class="toolbar">
         <button class="btn primary" id="takeshot">📷 Take a screenshot now</button>
         <button class="btn" id="reloadshots">↻ Refresh</button>
-        <span class="small muted">or press <b>Print Screen</b> on the laptop</span>
+        <span class="small muted" data-t="shots-key">or press <b>Print Screen</b> on the laptop</span>
       </div>
       <div class="grid" id="shotgrid"></div>
       <div class="key">
@@ -452,6 +454,11 @@
     </section>
 
     <section id="settings" class="hidden">
+      <fieldset><legend>This page</legend>
+        <div class="row2"><label for="pagelang">Language of this page</label>
+          <div><select id="pagelang" class="pagelang"></select></div>
+          <div class="note">Kept for this browser only, so each grown-up can choose their own. The laptop's language is the 🌐 at the top.</div></div>
+      </fieldset>
       <fieldset><legend>Languages the globe offers <span class="savedmark" id="saved-languages"></span></legend><div id="setlangs" class="checks"></div></fieldset>
       <fieldset><legend>Games in the icon row <span class="savedmark" id="saved-games"></span></legend><div id="setgames" class="checks"></div></fieldset>
       <fieldset><legend>Sound</legend>
@@ -486,7 +493,7 @@
       <fieldset><legend>For checking and testing</legend>
         <label class="check"><input type="checkbox" id="browsehidden"> Up / Down also show switched-off pictures
           <span class="savedmark" id="saved-browse_hidden"></span></label>
-        <p class="muted small" style="margin:.2rem 0 .6rem">The arrow keys on the laptop step through every picture in order,
+        <p class="muted small" style="margin:.2rem 0 .6rem" data-t="set-browsehidden">The arrow keys on the laptop step through every picture in order,
           with its file name at the top. With this on, switched-off ones come up too (marked "Hidden" in red), so you can
           switch one on again with Ctrl+Shift+Delete; off, they're skipped (find them with <b>Switched off</b> on Pictures).</p>
         <label class="check"><input type="checkbox" id="showmotion"> Show movement in the camera games
@@ -494,7 +501,7 @@
         <p class="muted small" style="margin:.2rem 0 0">Rings where the camera sees movement, dots on the faces and hands it
           finds, and the areas a game listens to (the xylophone's bars, the moles' heads).</p>
       </fieldset>
-      <p class="muted small">Everything is saved as you change it (<span style="color:#2e9d4a">✓ Saved</span>) and shows on the
+      <p class="muted small" data-t="set-saved">Everything is saved as you change it (<span style="color:#2e9d4a">✓ Saved</span>) and shows on the
         laptop a moment later. <b>Close page</b> just switches the page off.</p>
     </section>
   </main>
@@ -505,6 +512,7 @@
   <span class="pcount"></span><div class="bigbar hidden"></div></div>
 <dialog id="photo"></dialog>
 <div id="menu" class="hidden"></div>
+<script src="/i18n.js"></script>
 <script src="/admin.js"></script>
 </body>
 </html>

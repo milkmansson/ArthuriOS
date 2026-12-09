@@ -68,6 +68,13 @@ camera.
 | Moles | Moles dig holes all over the camera picture (never over a face), peek out, look around for the child and pop up; a wave over one bonks it, and the voice counts. At the goal (set on the Games tab, 3–20; how many come up at once, 1–6) there's a party and it starts again. | <img src="docs/games/moles.jpg" width="240" alt="Moles"> |
 | Snake | A shy snake slithers over the camera picture looking for apples. Wave in front of its head and it gets a fright and turns away, so the child herds it to the apple (or, as an option, it follows the hand). Another option makes it look for hands rather than movement, so a hand held still works too: slower, and it falls back to movement when it finds none. Each apple makes it longer and the voice counts; at the goal (3–30) it's full and there's a party. It never dies. | <img src="docs/games/snake.jpg" width="240" alt="Snake"> |
 
+**Small hands on the keyboard**
+
+A key held down does its thing once, not again and again: nothing more happens until it's let go.
+A hand on the keyboard (three or more keys down at once) counts as one press of Space, each
+game's "do something" key (a new picture, the next colour, a new round), and then the keys do
+nothing until every one of them is up again.
+
 **Grown-up controls**
 
 - **Globe** (top right): hold for 3 seconds to choose the language. The choice is remembered.
@@ -91,7 +98,11 @@ camera.
 ## The grown-ups' page
 
 A web page for the pictures, the words, recordings and the settings, used from a phone or a
-computer on the same home network. No Linux needed.
+computer on the same home network. No Linux needed. The page is in English, Swedish, Finnish or
+German: the phone's or computer's own language at first, then whatever is chosen under
+Settings, **This page** (kept per browser, so each grown-up can have their own; the
+language on the laptop is separate). The translations are new: corrections are welcome, in
+`arthurios/admin_page/lang/` (see [Adding a language](#adding-a-language), step 5).
 
 ![The Pictures tab of the grown-ups' page: the word digger opened, with its phrases in four languages and its seven photos](docs/page/pictures.jpg)
 
@@ -570,6 +581,14 @@ Each language is one data file, `arthurios/languages/<code>.json`; no Python nee
    language code must be the one Wiktionary uses (`nl`, `fr`, ...).
 4. Run `sudo ./install.sh`: it downloads the voice and makes the speech. Then tick the language
    under Settings on the page.
+
+5. **The grown-ups' page (optional):** run `python3 tools/page_strings.py --new <code>`. It
+   writes `arthurios/admin_page/lang/<code>.json` with every text on the page in English and an
+   empty translation beside it; fill them in (keep `{n}`, `{word}` and the like as they are,
+   and the `<b>` tags in the longer `#` texts), add the language to `PAGE_LANGS` in
+   `arthurios/admin_page/i18n.js`, and install. A text left empty shows in English.
+   `python3 tools/page_strings.py` says how complete each language is, `--missing <code>` lists
+   what's left, and `--write` adds new texts to every file after the page has changed.
 
 The voice and speed of any language can also be changed on the page (Settings, Voices): ▶ plays
 a sample, **Get another voice…** downloads one from Piper's list, and **Use this** saves it to
