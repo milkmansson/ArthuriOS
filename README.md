@@ -61,6 +61,9 @@ pictures are made by `tools/readme_shots.py` and, like the photo, are CC BY-SA 4
 - **Up / Down arrows** in the letter and colours games step through every picture in order,
   starting from the one on screen. Handy for checking which photos make sense to a small child.
   Any picture shown has its folder and file name in small print at the top.
+- **Left / Right arrows** switch to the next or previous game. A small child presses the arrows
+  a lot, so a setting (**The arrow keys need Ctrl**, on the page's Settings) makes all four work
+  only with Ctrl held down; on their own they then do nothing.
 - **Backspace** in the letter game goes back to the pictures shown before, up to 30, e.g. to hide
   one that went by (Ctrl + Shift + Delete, below). Pictures switched off since are skipped.
 - **Ctrl + Shift + Delete** while a picture is on screen hides it: it stays on screen (marked
@@ -114,7 +117,10 @@ logged in, and you must be in the child's group).
 
 On the page:
 
-- **Pictures:** a tree of categories, words and pictures. A green dot means the word shows in
+- **Pictures:** at the top, **🕘 Recently on the laptop**: the last 30 pictures that came up on
+  the laptop, newest first, with the word each was shown as. Tap one to switch it off, move it or
+  anything else, without searching for it. It updates by itself while the page is open, and is kept
+  in memory only, so it starts empty after the app restarts. Below it, a tree of categories, words and pictures. A green dot means the word shows in
   the app; tap it to switch the word's pictures off (a red ✕), and each picture has its own dot
   too (see [Hiding and removing a picture](#hiding-and-removing-a-picture)). The language badges
   (**sv fi en**) show which languages have a name for it (red and crossed out: missing).

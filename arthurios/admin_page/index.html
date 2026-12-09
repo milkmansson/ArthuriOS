@@ -158,6 +158,15 @@
   #big.withbar img { max-height:calc(100vh - 11rem); min-height:0; }
   #big .pnav.prev { left:1rem; } #big .pnav.next { right:1rem; } #big .pcount { bottom:1rem; }
   /* shared building blocks: a toolbar at the top of each tab, cards, form rows, a key at the bottom */
+  #recent { border:1px solid var(--line); border-radius:.6rem; background:#fff; margin:0 0 .8rem; padding:.45rem .7rem; }
+  #recent summary { cursor:pointer; font-weight:600; }
+  #recentrow { display:flex; gap:.5rem; overflow-x:auto; padding:.5rem 0 .2rem; scroll-snap-type:x proximity; }
+  .rcard { flex:0 0 auto; width:7.5rem; scroll-snap-align:start; cursor:pointer; border:0; background:none; padding:0;
+           font:inherit; text-align:left; color:var(--ink); }
+  .rcard img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:.4rem; background:#f3f2f6; display:block; }
+  .rcard.off img { opacity:.4; }
+  .rcard .rword { font-size:.8rem; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:.2rem; }
+  .rcard .rwhen { font-size:.72rem; color:var(--soft); }
   .toolbar { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin:.2rem 0 .8rem; }
   .toolbar .grow { flex:1; }
   .btn { display:inline-flex; align-items:center; gap:.3rem; color:var(--ink); text-decoration:none; line-height:1.3; }
@@ -303,6 +312,8 @@
         <button class="btn" id="newcat">+ New category</button>
       </div>
       <p id="picfound" class="small muted"></p>
+      <details id="recent" class="hidden"><summary>🕘 Recently on the laptop <span class="muted small" id="recentn"></span></summary>
+        <div id="recentrow"></div></details>
       <div id="todo" class="hidden"><div id="inbox"></div><div id="unnamed"></div></div>
       <div id="tree"></div>
       <div id="removedview" class="hidden"></div>
@@ -432,6 +443,12 @@
         <div id="setvoices"></div>
         <p class="muted small" style="margin:.5rem 0 0">Speed: a higher number is slower. After a change, the laptop makes the
           speech again for that language in the background (a few minutes; words not made yet are silent until then).</p>
+      </fieldset>
+      <fieldset><legend>Keys on the laptop</legend>
+        <label class="check"><input type="checkbox" id="arrowsctrl"> The arrow keys need Ctrl
+          <span class="savedmark" id="saved-arrows_need_ctrl"></span></label>
+        <p class="muted small" style="margin:.2rem 0 0">← → change the game and ↑ ↓ step through the pictures. Small hands
+          press them a lot; with this on, they only work with Ctrl held down (Ctrl + →, Ctrl + ↓ …), and on their own they do nothing.</p>
       </fieldset>
       <fieldset><legend>For checking and testing</legend>
         <label class="check"><input type="checkbox" id="browsehidden"> Up / Down also show switched-off pictures

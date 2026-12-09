@@ -9,6 +9,7 @@ so the changes show.
 It runs inside the app (a thread with Python's own web server), as the child's account.
 """
 
+import collections
 import csv
 import hashlib
 import io
@@ -120,6 +121,9 @@ class Admin:
         self.want_power = None                     # "reboot" / "poweroff" from the top bar
         self.to_lang = queue.Queue()               # a language picked on the page
         self.lang_now = None                       # the language on the laptop (the app keeps it up to date)
+        # The pictures that came up on the laptop lately, newest first (memory only: gone at a restart).
+        self.recent = collections.deque(maxlen=30)
+        self.recent_n = 0                          # goes up with each one, so the page can tell what's new
         self.to_say = queue.Queue()        # (language, text) for the app to say out loud
         self.handoffs = {}                 # one-time link token -> (until, path) for the HTTPS page
         self.tls_server = None
@@ -429,6 +433,20 @@ class Admin:
             self.touch()
         return new
 
+    def add_recent(self, rel: str, word_id: str, lang: str, text: str):
+        """The app showed a picture. The same one again straight after only moves its time."""
+        now = time.time()
+        if self.recent and self.recent[0]["path"] == rel and self.recent[0]["word"] == word_id:
+            self.recent[0].update(at=now, lang=lang, text=text)
+        else:
+            self.recent.appendleft({"path": rel, "word": word_id, "lang": lang, "text": text, "at": now})
+        self.recent_n += 1
+
+    def recent_list(self) -> dict:
+        now = time.time()
+        return {"n": self.recent_n,
+                "items": [dict(r, ago=int(now - r["at"])) for r in list(self.recent)]}
+
     def state(self) -> dict:
         langs_csv, words = content.read_words(self.root)
         st = settings.load()
@@ -471,6 +489,7 @@ class Admin:
             "languages": [{"code": c, "name": LANGS[c].name.rstrip("!"), "on": c in st["languages"]}
                           for c in LANGS],
             "lang_now": self.lang_now,
+            "recent": self.recent_list(),
             "columns": langs_csv,
             "categories": [{"name": c, "private": c.lower() in PRIVATE, "words": ws}
                            for c, ws in sorted(cats.items())],
@@ -487,6 +506,7 @@ class Admin:
             "max_volume": st["max_volume"],
             "show_motion": st["show_motion"],
             "browse_hidden": st["browse_hidden"],
+            "arrows_need_ctrl": st["arrows_need_ctrl"],
             "can_translate": dictionary.available(),
             "dim_minutes": st["dim_minutes"],
             "quit_minutes": st["quit_minutes"],
@@ -1254,6 +1274,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(401, {"error": "login"})
             if path == "/api/state":
                 return self.send(200, self.admin.state())
+            if path == "/api/recent":
+                return self.send(200, self.admin.recent_list())
             if path == "/img" and q.get("removed"):
                 return self.send(200, self.admin.removed_thumbnail(q["p"], min(1280, int(q.get("w", 240)))), "image/jpeg")
             if path == "/img":

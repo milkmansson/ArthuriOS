@@ -182,6 +182,7 @@ class App:
         self.picker_open_at = None       # the language picker has been open since this time
         self.admin = admin.Admin(self.pictures_root)   # the grown-ups' page (Ctrl+Shift+Insert)
         self.admin.lang_now = self.lang
+        self.recent_item = None          # the last picture put on the page's "Recently shown"
         self.admin_checked = 0.0
         self.qr_surf = None
         self.notice = None               # (text, time): a short message for grown-ups
@@ -398,6 +399,11 @@ class App:
             if i == self.picker_sel:
                 pygame.draw.rect(self.screen, (235, 150, 20), r.inflate(16, 16), width=6,
                                  border_radius=8)
+
+    def arrows_allowed(self, mods) -> bool:
+        """The arrow keys switch games and step through pictures. With the setting arrows_need_ctrl
+        they only do that with Ctrl held, as a small child presses them a lot."""
+        return not self.settings.get("arrows_need_ctrl", False) or bool(mods & pygame.KMOD_CTRL)
 
     def picker_handle(self, ev, now):
         """Events while the language picker is open (everything else is paused)."""
@@ -635,6 +641,14 @@ class App:
             self.sounds.speak(*self.admin.to_say.get())
         while not self.admin.to_play.empty():         # a voice sample from the page
             self.sounds.play(self.admin.to_play.get())
+        item = getattr(self.mode, "item", None)        # a new picture on screen: "Recently shown" on the page
+        if item is not None and item is not self.recent_item:
+            self.recent_item = item
+            try:
+                rel = content.nfc(str(item.picture.image.relative_to(self.pictures_root)))
+                self.admin.add_recent(rel, item.picture.word_id, item.lang, item.word.word)
+            except (ValueError, KeyError):
+                pass
         while not self.admin.to_lang.empty():         # a language picked on the page
             self.wake(now)
             self.switch_lang(self.admin.to_lang.get(), now)
@@ -823,6 +837,8 @@ class App:
                 return False
             if ev.scancode >= 200:       # helps find the codes of new special keys (app.log)
                 print("Unknown special key, scancode", ev.scancode, file=sys.stderr)
+            if ev.key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP, pygame.K_DOWN) and not self.arrows_allowed(mods):
+                return False             # the setting "arrows need Ctrl": a plain arrow does nothing
             if ev.key == pygame.K_RIGHT:
                 self.select(self.current + 1, now)
                 return False

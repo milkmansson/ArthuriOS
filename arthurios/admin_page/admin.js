@@ -271,6 +271,7 @@ function drawTree() {
   $("#tree").classList.toggle("hidden", picView === "removed");
   $("#removedview").classList.toggle("hidden", picView !== "removed");
   drawTodo();
+  drawRecent();
   if (picView === "removed") drawRemoved();
   const q = searchText();
   const tree = $("#tree");
@@ -1344,6 +1345,7 @@ function drawSettings() {
   $("#maxvol").value = S.max_volume;
   $("#showmotion").checked = !!S.show_motion;
   $("#browsehidden").checked = S.browse_hidden !== false;
+  $("#arrowsctrl").checked = S.arrows_need_ctrl === true;
   fillMinutes("#dimmin", [0, 5, 10, 15, 20, 30, 45, 60, 90, 120], S.dim_minutes);
   fillMinutes("#quitmin", [0, 15, 30, 45, 60, 90, 120, 180, 240, 360, 480], S.quit_minutes);
   $("#maxvoltxt").textContent = Math.round(S.max_volume * 100) + " %";
@@ -1442,6 +1444,7 @@ $("#setgames").addEventListener("change", () =>
 $("#maxvol").addEventListener("change", e => saveSetting("max_volume", parseFloat(e.target.value)));
 $("#showmotion").addEventListener("change", e => saveSetting("show_motion", e.target.checked));
 $("#browsehidden").addEventListener("change", e => saveSetting("browse_hidden", e.target.checked));
+$("#arrowsctrl").addEventListener("change", e => saveSetting("arrows_need_ctrl", e.target.checked));
 $("#dimmin").addEventListener("change", e => saveSetting("dim_minutes", parseInt(e.target.value)));
 $("#quitmin").addEventListener("change", e => saveSetting("quit_minutes", parseInt(e.target.value)));
 
@@ -1487,6 +1490,47 @@ $("#takeshot").onclick = async () => {
   } catch (e) { fail(e); }
 };
 $("#reloadshots").onclick = load;
+
+// ---------- recently on the laptop (top of Pictures) ----------
+// The pictures that came up on the laptop lately, newest first, so one that just went by can be
+// switched off or moved without searching for it. The app keeps them in memory only.
+
+const ago = s => s < 60 ? "just now" : s < 3600 ? `${Math.floor(s / 60)} min ago`
+  : s < 86400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} d ago`;
+
+function recentItems() {
+  return (S.recent?.items || []).filter(r => findPic(r.path));     // moved or removed since: left out
+}
+function drawRecent() {
+  const items = recentItems(), box = $("#recent");
+  box.classList.toggle("hidden", picView !== "all" || !items.length);
+  if (!items.length) return;
+  if (!drawRecent.set) { drawRecent.set = true; box.open = localStorage.getItem("arthurios-recent") !== "closed"; }
+  $("#recentn").textContent = `(${items.length})`;
+  $("#recentrow").innerHTML = items.map(r => {
+    const p = findPic(r.path);
+    return `<button class="rcard ${p.hidden ? "off" : ""}" data-rpath="${esc(r.path)}"
+        title="${esc(r.text)} (${esc(r.lang)}), ${esc(r.path)}">
+      <img loading="lazy" src="${imgUrl(r.path, 240)}" alt="">
+      <div class="rword">${esc(r.text)}${p.hidden ? " · off" : ""}</div><div class="rwhen">${ago(r.ago)}</div></button>`;
+  }).join("");
+}
+$("#recent").addEventListener("toggle", () =>
+  localStorage.setItem("arthurios-recent", $("#recent").open ? "open" : "closed"));
+$("#recentrow").addEventListener("click", e => {
+  const c = e.target.closest("[data-rpath]");
+  if (c) openPhoto(c.dataset.rpath, recentItems().map(r => r.path));
+});
+// Keep it up to date while the Pictures tab is in view (a small request every few seconds).
+setInterval(async () => {
+  if (!S || document.hidden || $("#pictures").classList.contains("hidden")) return;
+  try {
+    const r = await api("/api/recent");
+    const changed = r.n !== S.recent?.n;
+    S.recent = r;
+    if (changed || $("#recent").open) drawRecent();        // also refreshes the "min ago"
+  } catch (e) { /* the page may have been closed: the next full load says so */ }
+}, 4000);
 
 // ---------- the language on the laptop (top bar) ----------
 
