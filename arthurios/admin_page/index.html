@@ -102,10 +102,9 @@
             font:inherit; cursor:pointer; color:var(--soft); }
   .rowbtn:hover { background:#f1eee6; color:var(--ink); }
   .names input.suggested { background:#fffbe6; }
-  #linkbox { margin:0 0 .8rem; }
-  #linkbox details.linkhelp { border:0; background:none; margin:.35rem 0 0; }
-  #linkbox details.linkhelp > summary { padding:0; display:block; }
-  #linkbox details.linkhelp > summary::before { display:inline-block; }
+  #cwhere .narrow { display:none; }
+  @media (max-width: 600px) { #cwhere .wide { display:none; } #cwhere .narrow { display:inline; } }
+  #linkbox { margin:0 0 .8rem; background:#fff; border:1px solid var(--line); border-radius:.6rem; padding:.7rem .8rem .1rem; }
   .linkrow { display:flex; gap:.5rem; flex-wrap:wrap; }
   .linkrow .clearable { flex:1 1 18rem; }
   .linkrow input { width:100%; }
@@ -352,8 +351,9 @@
     <section id="commons" class="hidden">
       <div class="toolbar">
         <div class="seg" id="cwhere" title="Where to search">
-          <button data-where="commons" class="on">Wikimedia Commons</button>
+          <button data-where="commons" class="on"><span class="wide">Wikimedia </span>Commons</button>
           <button data-where="openverse">Openverse</button>
+          <button data-where="link">🔗 <span class="wide">From a </span><span class="narrow">L</span><span class="wide">l</span>ink</button>
         </div>
         <span class="clearable" id="cqbox"><input type="search" id="cq" autocomplete="off" enterkeyhint="search"
           placeholder="🔍 Search Wikimedia Commons"><button type="button" class="clear" title="Clear" tabindex="-1">✕</button></span>
@@ -362,18 +362,16 @@
         <span class="grow"></span>
         <span class="cto"><span class="small muted">Add to</span> <select class="pick" id="cto"></select></span>
       </div>
-      <fieldset id="linkbox"><legend>🔗 Add from a link</legend>
+      <div id="linkbox" class="hidden">
         <div class="linkrow"><span class="clearable"><input type="url" id="linkurl" autocomplete="off" enterkeyhint="go"
           placeholder="Paste a picture's address, or its page's"><button type="button" class="clear" title="Clear" tabindex="-1">✕</button></span>
-          <button class="btn primary" id="linkgo">+ Add</button>
-          <a class="btn" id="ddg" target="_blank" rel="noopener noreferrer" href="https://duckduckgo.com/?ia=images&amp;iax=images"
-            title="Opens DuckDuckGo's image search for the words above, in a new tab">🦆 DuckDuckGo images ↗</a></div>
-        <details class="small muted linkhelp"><summary>A picture from Google Images, a shop, any website: how, and why it stays private</summary>
-          Search with <b>DuckDuckGo images ↗</b> (it opens with the words typed above) or anywhere else. Open the picture,
-          use <b>Copy image address</b> (or copy the page's address) and paste it here. It goes to the place
-          chosen in <b>Add to</b> above. Such pictures usually belong to someone, so they're kept <b>private</b>: they come up
-          for your child at home, but are never copied to GitHub. The link is kept with the picture.</details>
-      </fieldset>
+          <button class="btn primary" id="linkgo">+ Add</button></div>
+        <p class="small muted">For a picture from anywhere: Google Images, a shop, any website. <b>Search DuckDuckGo ↗</b> above
+          opens its image search in a new tab (or search wherever you like). Open the picture, use <b>Copy image address</b>
+          (or copy the page's address) and paste it here; it goes to the place chosen in <b>Add to</b>.
+          Such pictures usually belong to someone, so they're kept <b>private</b>: they come up for your child at home,
+          but are never copied to GitHub. The link is kept with the picture.</p>
+      </div>
       <p id="cnote" class="small muted"></p>
       <div class="grid commons" id="cgrid"></div>
       <div id="cmore"></div>

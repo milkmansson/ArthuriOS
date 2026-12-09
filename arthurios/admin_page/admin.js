@@ -1822,19 +1822,34 @@ function findOnCommons(key) {
   $("#cto").value = key;
   $("#cq").value = w.names.en || w.id.replace(/-/g, " ");
   showTab("commons");
-  commonsSearch();
+  if (commonsWhere === "link") $("#cwhere [data-where=commons]").click();   // that searches by itself
+  else commonsSearch();
 }
 
-$("#cgo").onclick = () => commonsSearch();
+$("#cgo").onclick = () => commonsWhere === "link" ? searchDuckDuckGo() : commonsSearch();
 $("#cwhere").addEventListener("click", e => {
   const b = e.target.closest("[data-where]");
   if (!b || b.dataset.where === commonsWhere) return;
   commonsWhere = b.dataset.where;
   for (const x of document.querySelectorAll("#cwhere button")) x.classList.toggle("on", x === b);
-  $("#cq").placeholder = "🔍 Search " + (commonsWhere === "openverse" ? "Openverse (Flickr, museums…)" : "Wikimedia Commons");
+  const link = commonsWhere === "link";
+  $("#cq").placeholder = link ? "🔍 Words for DuckDuckGo images (optional)"
+    : "🔍 Search " + (commonsWhere === "openverse" ? "Openverse (Flickr, museums…)" : "Wikimedia Commons");
+  $("#cgo").textContent = link ? "🦆 Search DuckDuckGo ↗" : "Search";
   $("#cqualitybox").classList.toggle("hidden", commonsWhere !== "commons");
-  if ($("#cq").value.trim()) commonsSearch();
+  $("#linkbox").classList.toggle("hidden", !link);
+  for (const id of ["#cnote", "#cgrid", "#cmore"]) $(id).classList.toggle("hidden", link);
+  if (link) $("#linkurl").focus();
+  else if ($("#cq").value.trim()) commonsSearch();
 });
+
+// DuckDuckGo has no search for programs to use, so in "From a link" the search opens its image
+// search in a new tab (SafeSearch strict); a picture found there comes back through the link box.
+function searchDuckDuckGo() {
+  const q = $("#cq").value.trim();
+  window.open("https://duckduckgo.com/?ia=images&iax=images&kp=1" + (q ? "&q=" + encodeURIComponent(q) : ""),
+    "_blank", "noopener");
+}
 
 // A picture from anywhere, by its address: kept private (never copied to GitHub).
 async function addLink() {
@@ -1852,14 +1867,9 @@ async function addLink() {
   $("#linkgo").disabled = false; $("#linkgo").textContent = "+ Add";
 }
 $("#linkgo").onclick = addLink;
-// DuckDuckGo has no search for programs to use, so it opens in a new tab with the same words;
-// a picture found there comes back through the link box.
-$("#ddg").addEventListener("click", () => {
-  const q = $("#cq").value.trim();
-  $("#ddg").href = "https://duckduckgo.com/?ia=images&iax=images&kp=1" + (q ? "&q=" + encodeURIComponent(q) : "");
-});
+
 $("#linkurl").addEventListener("keydown", e => { if (e.key === "Enter") addLink(); });
-$("#cq").addEventListener("keydown", e => { if (e.key === "Enter") commonsSearch(); });
+$("#cq").addEventListener("keydown", e => { if (e.key === "Enter") $("#cgo").click(); });
 $("#cquality").onchange = () => { if ($("#cq").value.trim()) commonsSearch(); };
 $("#cmore").addEventListener("click", e => { if (e.target.id === "cmorebtn") commonsSearch(true); });
 $("#cgrid").addEventListener("click", async e => {

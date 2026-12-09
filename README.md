@@ -176,9 +176,9 @@ On the page:
   word's **⋯** menu searches for that word. Photos you have already are marked "✓ here". Tap a
   result to see it big, with its credit and **+ Add** under it; ‹ ›, ← →, the mouse wheel or a
   swipe go to the next one.
-  **🔗 Add from a link** takes a picture from anywhere else: search with **🦆 DuckDuckGo images ↗**
-  (it opens in a new tab with the words typed above), Google or any website, use **Copy image
-  address** (or copy the page's address) and paste it. Such pictures usually belong to someone, so
+  The third choice, **🔗 From a link**, takes a picture from anywhere else: **🦆 Search DuckDuckGo ↗**
+  opens its image search in a new tab with the words typed (or use Google or any website), then
+  **Copy image address** (or copy the page's address) and paste it in the box. Such pictures usually belong to someone, so
   they are kept **private**: they come up at home, but are never copied to GitHub (their
   `.sources` file says `"private": true`, with the link). Only addresses on the internet are
   fetched, never the laptop or the home network. Only the search words, or the pasted link, leave
@@ -498,7 +498,7 @@ entries) for pictures in the repository, so family names don't leak, and rewrite
 ### Finding more photos
 
 The easiest way is the **Find photos** tab on the grown-ups' page (see above): search Wikimedia
-Commons or Openverse, then **+ Add**; or paste a picture's address under **Add from a link**.
+Commons or Openverse, then **+ Add**; or choose **From a link** and paste a picture's address.
 From a terminal, `tools/commons.py` searches Wikimedia Commons for freely licensed photos and saves their
 author and license with them, either as candidates to choose from or straight into a word folder:
 
