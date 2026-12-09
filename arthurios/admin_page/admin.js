@@ -292,12 +292,11 @@ function drawTree() {
       return `<details data-node="${esc(key)}" ${isOpen(key) ? "open" : ""}>
         <summary>${wordSwitch(w)}
           <span class="wordname">${esc(label(w))}</span><span class="badges">${badges(w)}</span>
-          <span class="count">${w.pictures.length} pictures${w.pictures.some(p => p.hidden) ? `, ${w.pictures.filter(p => p.hidden).length} hidden` : ""}</span>
+          <span class="count">${w.pictures.length} picture${w.pictures.length === 1 ? "" : "s"}${w.also_from.length ? ` (+ ${w.also_from.length} filed elsewhere)` : ""}${w.pictures.some(p => p.hidden) ? `, ${w.pictures.filter(p => p.hidden).length} hidden` : ""}</span>
           ${w.in_list ? "" : '<span class="badge no">not in words list</span>'}
           ${w.recordings.length ? `<span class="count">🎙 ${w.recordings.join(", ")}</span>` : ""}
           <button class="more" data-wmenu="${esc(key)}" title="More for this word">⋯</button></summary>
         <div class="says">${says || '<span>No name in any language yet: add one under Words.</span>'}</div>
-        ${w.also_from.length ? `<div class="says"><span>Also shows ${w.also_from.length} photo${w.also_from.length === 1 ? "" : "s"} filed under other words.</span></div>` : ""}
         <div class="grid">${isOpen(key) ? gridFor(w, key) : ""}</div>
       </details>`;
     }).join("");
