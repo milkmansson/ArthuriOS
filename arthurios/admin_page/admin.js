@@ -775,6 +775,36 @@ function wordSelect(excludeId) {
   return html;
 }
 
+// ---------- naming a photo: is it a word we have already? ----------
+// While a name is typed (To sort, Needs names), a line under the boxes says so if a word already
+// has that name, with "Put it there", so the photo joins it instead of making a second word.
+
+const ARTICLE = /^(en|ett|der|die|das)\s+/i;
+const plain = v => (v || "").trim().replace(ARTICLE, "").toLocaleLowerCase();
+
+function sameWords(card, excludeId) {
+  const found = new Map();
+  for (const i of card.querySelectorAll("input[data-lang]")) {
+    const typed = plain(i.value);
+    if (!typed) continue;
+    for (const { cat, w } of allWords())
+      if (w.id !== excludeId && plain(w.names[i.dataset.lang]) === typed) found.set(cat + "/" + w.id, { cat, w });
+  }
+  return [...found.values()];
+}
+
+function drawSameHint(card) {
+  const box = $(".samehint", card);
+  if (!box) return;
+  const list = sameWords(card, card.dataset.id);
+  box.innerHTML = list.map(({ cat, w }) => `<div><b>${esc(label(w))}</b> is already a word (${esc(cat)}, ${w.pictures.length}
+    picture${w.pictures.length === 1 ? "" : "s"}) · <button class="btn small primary" data-putthere="${esc(cat + "/" + w.id)}">Put it there</button></div>`).join("");
+  box.classList.toggle("hidden", !list.length);
+}
+
+// The word the last photo from To sort went to, for "Is this a … too?" on the next ones.
+let lastFiled = null;
+
 // ---------- importing many photos: the "To sort" list ----------
 
 const inboxDrafts = {};          // photo path -> what's typed in its card, kept across redraws
@@ -800,7 +830,10 @@ function drawInbox() {
     <p class="muted small">Pick a category and type a name (Enter saves and goes to the next), or choose the word it's another photo of.</p>` + list.map((path, i) => {
     const d = inboxDrafts[path] || {};
     const cat = d.cat ?? (cats.includes(lastCategory) ? lastCategory : "");
+    const again = lastFiled && findWord(lastFiled);
     return `<div class="namecard" data-path="${esc(path)}">
+      ${again ? `<div class="again">Is this a <b>${esc(label(again))}</b> too?
+        <button class="btn small primary" data-putthere="${esc(lastFiled)}">Yes, put it there</button></div>` : ""}
       <img src="${imgUrl(path, 320)}" alt="">
       <div class="names">
         <label>Category</label>
@@ -813,6 +846,7 @@ function drawInbox() {
         ${off.length ? `<details class="more"><summary class="small muted">Languages switched off in the app</summary>
           <div class="names">${inputs(i, off, d)}</div></details>` : ""}
       </div>
+      <div class="samehint hidden"></div>
       <div class="actions" style="flex-basis:100%">
         <button class="btn" data-isave>Save</button>
         <select class="pick" data-iword>${wordSelect("")}</select>
@@ -821,12 +855,15 @@ function drawInbox() {
     </div>`;
   }).join("");
   for (const p of Object.keys(inboxDrafts)) if (!list.includes(p)) delete inboxDrafts[p];
+  if (!list.length) lastFiled = null;
+  for (const card of document.querySelectorAll("#inbox .namecard")) drawSameHint(card);
 }
 
 async function fileInbox(card, body) {
   const path = card.dataset.path;
   const next = card.nextElementSibling?.dataset.path;
   const r = await api("/api/inbox/file", { path, ...body });
+  lastFiled = r.path.split("/").slice(0, 2).join("/");
   delete inboxDrafts[path];
   card.remove();
   saveInboxDrafts();
@@ -875,7 +912,9 @@ $("#importfiles").onchange = async e => {
 $("#inbox").addEventListener("click", async e => {
   const t = e.target, card = t.closest(".namecard");
   if (!card) return;
-  if (t.tagName === "IMG") {
+  if (t.dataset.putthere) {
+    try { await fileInbox(card, { word: t.dataset.putthere }); toast("Added to " + label(findWord(t.dataset.putthere))); } catch (err) { fail(err); }
+  } else if (t.tagName === "IMG") {
     showBig([t.src.replace(/w=\d+/, "w=1280")]);
   } else if ("isave" in t.dataset) {
     saveInboxCard(card);
@@ -902,6 +941,9 @@ $("#inbox").addEventListener("change", async e => {
   }
 });
 
+$("#inbox").addEventListener("input", e => {
+  if (e.target.dataset.lang) drawSameHint(e.target.closest(".namecard"));
+});
 $("#inbox").addEventListener("keydown", e => {
   if (e.key === "Enter" && e.target.dataset.lang) { e.preventDefault(); saveInboxCard(e.target.closest(".namecard")); }
 });
@@ -988,6 +1030,7 @@ function drawUnnamed() {
           <div class="names">${inputs(w, off)}</div></details>` : ""}
         <div class="hint">${esc(cat)}${w.pictures.length > 1 ? ` · ${w.pictures.length} photos` : ""}</div>
       </div>
+      <div class="samehint hidden"></div>
       <div class="actions" style="flex-basis:100%">
         <button class="btn" data-savenames>Save</button>
         ${pic ? `<select class="pick" data-fileunder>${wordSelect(w.id)}</select>
@@ -1000,7 +1043,9 @@ function drawUnnamed() {
 $("#unnamed").addEventListener("click", async e => {
   const t = e.target, card = t.closest(".namecard");
   if (!card) return;
-  if (t.tagName === "IMG") {
+  if (t.dataset.putthere) {
+    fileUnnamedUnder(card, t.dataset.putthere);
+  } else if (t.tagName === "IMG") {
     showBig([t.src.replace(/w=\d+/, "w=1280")]);
   } else if ("savenames" in t.dataset) {
     const names = {};
@@ -1021,14 +1066,24 @@ $("#unnamed").addEventListener("click", async e => {
 $("#unnamed").addEventListener("change", async e => {
   const t = e.target;
   if (!("fileunder" in t.dataset) || !t.value) return;
-  const card = t.closest(".namecard");
+  fileUnnamedUnder(t.closest(".namecard"), t.value);
+});
+
+// A word still waiting for its names is really another photo of `key`: move its photos there,
+// and take away the empty word.
+async function fileUnnamedUnder(card, key) {
   const w = allWords().find(x => x.w.id === card.dataset.id)?.w;
+  if (!w) return;
   try {
-    for (const p of w.pictures) await api("/api/move", { path: p.path, word: t.value, v: S.v[p.path] });
-    openNodes.add(t.value); openNodes.add(t.value.split("/")[0]);
-    toast("Filed under " + t.value);
+    for (const p of w.pictures) await api("/api/move", { path: p.path, word: key, v: S.v[p.path] });
+    await api("/api/word/remove", { word: card.dataset.cat + "/" + w.id }).catch(() => {});
+    openNodes.add(key); openNodes.add(key.split("/")[0]);
+    toast("Added to " + label(findWord(key)));
     load();
   } catch (err) { fail(err); }
+}
+$("#unnamed").addEventListener("input", e => {
+  if (e.target.dataset.lang) drawSameHint(e.target.closest(".namecard"));
 });
 
 // Enter in a name box saves the card.

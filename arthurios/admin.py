@@ -791,6 +791,12 @@ class Admin:
                 if c not in langs:
                     langs.append(c)
             wid = data.get("id")
+            here = next((c for c, w, _ in content.word_folders(self.root) if w == wid), None) if wid else \
+                content.make_id(str(data.get("category", ""))) or "things"
+            same = self._same_word(here, names) if any(names.values()) else None
+            if same and same[1] != wid:               # the page offers "Put it there" for this
+                raise ValueError(f'"{next(v for v in names.values() if v)}" is already a word ({same[0]}): '
+                                 "put the photo there instead of making a second one")
             if wid:                                   # an existing word: new names
                 if wid not in self._taken(words):
                     raise ValueError("no such word")
@@ -961,13 +967,14 @@ class Admin:
         case; at least one), or None: in this category if there is one, else in any other. So a
         second photo named "fish" joins the first one, even if a different category was picked,
         instead of becoming a word "fish-2" of its own."""
-        typed = {c: content._clean(v).casefold() for c, v in names.items() if c in LANGS}
+        plain = lambda v: re.sub(r"^(en|ett|der|die|das)\s+", "", content._clean(v).casefold())   # "en fisk" = "fisk"
+        typed = {c: plain(v) for c, v in names.items() if c in LANGS}
         typed = {c: v for c, v in typed.items() if v}
         if not typed:
             return None
         _, words = content.read_words(self.root)
         same = [(c, wid) for c, wid, _ in content.word_folders(self.root)
-                if all(content._clean(words.get(wid, {}).get(k, "")).casefold() == v for k, v in typed.items())]
+                if all(plain(words.get(wid, {}).get(k, "")) == v for k, v in typed.items())]
         return next((m for m in same if m[0] == cat), same[0] if same else None)
 
     # ---- photos from Wikimedia Commons ----

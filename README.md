@@ -155,6 +155,10 @@ On the page:
   top, with its thumbnail and a box for each language: fill in what you know and press **Save**
   (or Enter). The word then gets its folder name from the name (`new-3` becomes `train`). If it's
   another photo of something already there, pick that word from **…or it's a photo of** instead.
+  If a name you type is already a word's name (in any category, ignoring en/ett/der/die/das), a
+  line under the boxes says so, with **Put it there**, so the photo joins that word instead of
+  making a second one; saving it as a new word anyway is refused. In **To sort**, after you file a
+  photo, the next ones ask "Is this a fish too?", and **Yes, put it there** files it the same way.
   More photos of the same thing: **Add photos of this** in the word's **⋯** menu.
   **Also shows** in a picture's panel lists the other things in it (see
   [One photo, several words](#one-photo-several-words)).
