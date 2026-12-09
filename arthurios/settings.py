@@ -2,6 +2,7 @@
 
   {"languages": ["sv", "fi", "en"],      the languages offered by the globe (in this order)
    "games": ["abc", "colours", ...],     the games switched on (missing: all of them)
+   "game_order": ["abc", "findit", ...], the order of the icon row, set by dragging on the page
    "max_volume": 1.0,                    the volume keys go no higher than this (0.2-1.0)
    "voices": {"de": {"voice": "de_DE-thorsten-medium", "speed": 1.3}}}
                                          a voice and speed per language, instead of the
@@ -33,7 +34,7 @@ GAME_KEY = re.compile(r"^[a-z][a-z0-9_]{0,30}$")     # the games themselves: gam
 def defaults() -> dict:
     # games: None = all of them (games.chosen() works out the list)
     return {"languages": list(LANGS), "games": None, "max_volume": config.VOLUME_MAX,
-            "voices": {}, "game_lines": {}, "game_lines_off": {}, "show_motion": False, "browse_hidden": True, "arrows_need_ctrl": False, "options": {},
+            "voices": {}, "game_lines": {}, "game_lines_off": {}, "show_motion": False, "browse_hidden": True, "arrows_need_ctrl": False, "options": {}, "game_order": [],
             "dim_minutes": 10, "quit_minutes": 60}
 
 
@@ -47,7 +48,10 @@ def clean(data: dict) -> dict:
     out["languages"] = list(dict.fromkeys(langs)) or out["languages"]
     if isinstance(data.get("games"), list):
         games = [g for g in data["games"] if isinstance(g, str) and GAME_KEY.match(g)]
-        out["games"] = ["abc"] + [g for g in dict.fromkeys(games) if g != "abc"]
+        games = list(dict.fromkeys(games))
+        out["games"] = games if "abc" in games else ["abc"] + games
+    if isinstance(data.get("game_order"), list):
+        out["game_order"] = list(dict.fromkeys(g for g in data["game_order"] if isinstance(g, str) and GAME_KEY.match(g)))
     try:
         out["max_volume"] = min(1.0, max(0.2, float(data.get("max_volume", out["max_volume"]))))
     except (TypeError, ValueError):

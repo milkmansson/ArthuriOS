@@ -26,6 +26,7 @@
               "orange": {"": "oranssi"}, "purple": {"": "violetti"}, "brown": {"": "ruskea"},
               "black": {"": "musta"}, "white": {"": "valkoinen"}},
   "colour_phrase": "{colour} {word}!",
+  "find": {"word": "Missä on {word}?", "colour": "Mikä on {colour}?"},
 
   "idle_text": "Paina kirjainta!",
   "tiles": {"abc": "Kirjaimet!", "dog": "Koira!", "cat": "Kissa!", "lion": "Leijona!",

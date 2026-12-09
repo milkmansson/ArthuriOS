@@ -496,7 +496,7 @@ class MoleGame(CameraMode):
 
 
 GAMES = [Game(
-    "moles", MoleGame, order=44,
+    "moles", MoleGame, order=44, age="2+",
     about="Moles pop up all over the picture; wave to bonk them, and the voice counts.",
     names={"sv": "Mullvadar!", "fi": "Myyrät!", "en": "Moles!", "de": "Maulwürfe!", "es": "¡Topos!"},
     lines={"done": Line("When all the moles are bonked", {

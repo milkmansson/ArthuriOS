@@ -94,6 +94,19 @@
   .voicerow label { display:flex; align-items:center; gap:.4rem; }
   .voicerow input[type=range] { width:7rem; }
   @media (max-width: 800px) { .voicerow { grid-template-columns:1fr; } .voicerow .vextra { grid-column:1; } }
+  #gamerows { display:grid; gap:.35rem; }
+  .grow { display:grid; grid-template-columns:auto auto minmax(0, 1fr); gap:.6rem; align-items:center; background:#fff;
+          border:1px solid var(--line); border-radius:.6rem; padding:.45rem .7rem .45rem .2rem; }
+  .grow.off .gname { color:var(--soft); }
+  .grow.dragging { position:relative; z-index:3; box-shadow:0 6px 18px rgba(0,0,0,.18); border-color:var(--accent); }
+  .grip { border:0; background:none; font-size:1.4rem; line-height:1; color:var(--soft); cursor:grab; padding:.3rem .45rem;
+          touch-action:none; user-select:none; }
+  .grow.dragging .grip { cursor:grabbing; color:var(--accent); }
+  .grow input[type=checkbox] { width:1.2rem; height:1.2rem; }
+  .gname { font-weight:700; }
+  .gage { font-size:.78rem; font-weight:700; background:#eef3fb; color:#3b5a8c; border-radius:.3rem; padding:.05rem .35rem;
+          margin-left:.4rem; white-space:nowrap; }
+  .gabout { color:var(--soft); font-size:.85rem; }
   .gopts { display:grid; gap:.1rem; margin:.3rem 0 .6rem; }
   .gopt { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:1rem; align-items:center; padding:.3rem 0;
           border-bottom:1px dashed var(--line); max-width:40rem; }
@@ -438,6 +451,9 @@
     </section>
 
     <section id="games" class="hidden">
+      <fieldset><legend>Games in the icon row <span class="savedmark" id="saved-games"></span><span class="savedmark" id="saved-game_order"></span></legend>
+        <p class="muted small" style="margin-top:0">Drag ⠿ to change the order. The first game is the one the laptop starts with.</p>
+        <div id="gamerows"></div></fieldset>
       <div id="gamelines"></div>
       <div class="key">
         <h4>Key</h4>
@@ -460,7 +476,6 @@
           <div class="note">Kept for this browser only, so each grown-up can choose their own. The laptop's language is the 🌐 at the top.</div></div>
       </fieldset>
       <fieldset><legend>Languages the globe offers <span class="savedmark" id="saved-languages"></span></legend><div id="setlangs" class="checks"></div></fieldset>
-      <fieldset><legend>Games in the icon row <span class="savedmark" id="saved-games"></span></legend><div id="setgames" class="checks"></div></fieldset>
       <fieldset><legend>Sound</legend>
         <div class="row2"><label for="maxvol">Highest volume</label>
           <div><input type="range" id="maxvol" min="0.2" max="1" step="0.05" style="width:14rem;vertical-align:middle">

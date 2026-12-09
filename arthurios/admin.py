@@ -598,11 +598,11 @@ class Admin:
     def games_state(st) -> list:
         on = games.chosen(st)
         out = []
-        for g in games.all_games():
+        for g in map(games.get, games.ordered(st)):
             out.append({
                 "key": g.key, "name": games.name(g.key, LANGS["en"]).strip("!¡"), "on": g.key in on,
                 "names": {c: games.name(g.key, LANGS[c]).strip("!¡") for c in LANGS},
-                "about": g.about, "addon": not g.source.startswith("built-in"),
+                "about": g.about, "age": g.age, "addon": not g.source.startswith("built-in"),
                 "options": [{"name": n, "label": o.label, "low": o.low, "high": o.high,
                              "kind": "bool" if isinstance(o.default, bool) else "int",
                              "default": o.default, "value": games.option(st, g.key, n)}

@@ -83,4 +83,7 @@ class Game:
     options: dict = field(default_factory=dict)      # option name -> Option
     order: int = 1000                                # place in the icon row (built-ins: 0-999)
     about: str = ""                                  # one sentence, shown on the page
+    age: str = ""                                    # roughly from what age, as text ("2+"), shown on the page
+    speech: Callable | None = None                   # speech(pictures, colours, settings) -> [(lang, text)]:
+                                                     # texts to make in the background beforehand
     source: str = ""                                 # filled in by the loader: where it came from

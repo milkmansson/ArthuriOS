@@ -50,7 +50,9 @@ GAMES = [Game("sparkles", Sparkles,
 | `lines` | things the game says. The grown-ups' page (Games tab) lets the family give each line several versions or record their own; `self.say_line("hello")` says one of them. |
 | `options` | settings shown on the Games tab: a number from low to high, or on/off (`Option("Big moles", False)`). Read them with `self.option("stars")`. |
 | `about` | one sentence for the page |
-| `order` | where the icon goes in the row (built-in games use 0-999; add-ons come after) |
+| `order` | where the icon goes in the row until the family drags it elsewhere on the Games tab (built-in games use 0-999; add-ons come after) |
+| `age` | roughly from what age, as short text (`"2+"`), shown beside the game on the Games tab |
+| `speech` | optional: `speech(pictures, colours, settings)` returns `[(language, text), ...]` the game will say with `self.say`, so the voice makes them in the background beforehand (a text it hasn't made yet is silent). Built-in Find it uses this for its questions. |
 
 ## What a game can use
 

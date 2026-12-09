@@ -40,6 +40,7 @@
     "white": {"": "blanco", "el": "blanco", "la": "blanca", "los": "blancos", "las": "blancas"}
   },
   "colour_phrase": "¡{a} {word} {colour}!",
+  "find": {"word": "¿Dónde está {word}?", "colour": "¿Qué es de color {colour}?"},
   "colour_phrase_name": "¡{word}, {colour}!",
   "a": {"el": "un", "la": "una", "los": "unos", "las": "unas"},
 

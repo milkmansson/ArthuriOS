@@ -38,6 +38,7 @@
     "black": {"": "svart"}, "white": {"": "vit", "ett": "vitt"}
   },
   "colour_phrase": "{a} {colour} {word}!",
+  "find": {"word": "Kan du hitta {word}?", "colour": "Kan du hitta något {colour}?", "colour_form": "ett"},
   "a": {"": "en", "en": "en", "ett": "ett"},
 
   "idle_text": "Tryck på en bokstav!",

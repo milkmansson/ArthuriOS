@@ -428,7 +428,7 @@ def clamp(x, limit):
 
 
 GAMES = [Game(
-    "snake", SnakeGame, order=46,
+    "snake", SnakeGame, order=46, age="3+",
     about="A shy snake looks for apples; wave in front of it to make it turn and lead it there.",
     names={"sv": "Ormen!", "fi": "Käärme!", "en": "Snake!", "de": "Schlange!", "es": "¡Serpiente!"},
     lines={"done": Line("When the snake has eaten all its apples", {

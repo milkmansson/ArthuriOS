@@ -40,6 +40,7 @@ the screenshots are under the same license.*
 | Letters | Press a letter and it appears big (**B b**) while the voice says its name. Then a picture comes up: "B is for bus!" (Swedish: "Be som en brandbil!", Finnish: "Pee niin kuin paloauto!"). The same key again shows the next picture for that letter. **Space, Enter or a click** shows a random picture: every picture once before any comes back. | <img src="docs/games/letters.jpg" width="240" alt="Letters: B b, and a bus"> |
 | Numbers | Press 1–9 and the number appears, then that many things pop up one at a time while the voice counts. | <img src="docs/games/numbers.jpg" width="240" alt="Numbers: 3, and three ducks"> |
 | Colours (the paint blobs in the icon row) | Space, Enter or a click shows the next colour as a big blob of paint ("Red!"), then something that colour ("A red fire engine!", "Ett rött äpple!"). It goes round red, yellow, blue, green, orange, purple, brown, black and white, skipping the colours that have no pictures yet. | <img src="docs/games/colours.jpg" width="240" alt="Colours: red, and a red fire engine"> |
+| Find it (for a child who can use the mouse or touchpad, about 3+) | Two to four pictures come up and the voice asks for one: "Where is the dog?" ("Kan du hitta en hund?", "Missä on koira?"), or "Which one is red?". The right one gets a cheer and the next round; another one says what that is ("A cat.") and asks again. On the Games tab: how many pictures (2–4), and whether it asks about colours too. Off until ticked; when it's switched on, the voice makes its questions in the background first (a few minutes per language). | |
 
 The pictures for each colour are chosen on the grown-ups' page (see
 [The grown-ups' page](#the-grown-ups-page)). Only give a colour to plain things ("a car"), not to
@@ -199,7 +200,10 @@ On the page:
 - **Words:** every word in every language, as a table with a thumbnail. ▶ plays what the voice will say.
   The whole list can be downloaded as `words.csv`, filled in with any spreadsheet program
   (a translator adding a language, say), and uploaded again.
-- **Settings:** which languages the globe offers, which games are in the icon row, the
+- **Games:** the games in the icon row, as rows with a rough age ("2+"): tick to switch one on or off, and
+  drag ⠿ (or use the arrow keys on it) to change the order. The first one is where the laptop starts.
+  Below that, each game's options and what it says.
+- **Settings:** which languages the globe offers, the
   highest volume (the volume bar on the laptop shows the part above it in red), when the screen
   goes dark and the app logs out, the voices, and for checking: whether Up / Down also show
   switched-off pictures, and the camera games' movement rings. **Restart** and **Shut down** the

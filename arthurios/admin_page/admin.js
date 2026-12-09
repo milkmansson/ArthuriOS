@@ -1271,7 +1271,87 @@ function gameOptions(g) {
   }).join("");
 }
 
+// ---------- the icon row: games on/off, and their order (drag the handle) ----------
+
+function drawGameRows() {
+  $("#gamerows").innerHTML = S.games.map(g =>
+    `<div class="grow ${g.on ? "" : "off"}" data-game="${g.key}">
+      <button class="grip" title="${tr("Drag to move (or use the arrow keys)")}" aria-label="${tr("Drag to move (or use the arrow keys)")}">⠿</button>
+      <input type="checkbox" data-game="${g.key}" ${g.on ? "checked" : ""} ${g.key === "abc" ? "disabled" : ""}
+        aria-label="${esc(gameName(g))}">
+      <div><span class="gname">${esc(gameName(g))}</span>${g.age ? `<span class="gage">${esc(tr("age {age}", { age: g.age }))}</span>` : ""}
+        ${g.addon ? `<span class="badge">${tr("add-on")}</span>` : ""}
+        ${g.about ? `<div class="gabout">${esc(tr(g.about))}</div>` : ""}</div>
+    </div>`).join("");
+}
+
+const gameRowKeys = () => [...document.querySelectorAll("#gamerows .grow")].map(r => r.dataset.game);
+
+async function saveGameOrder() {
+  const order = gameRowKeys();
+  if (order.join() === S.games.map(g => g.key).join()) return;
+  await saveSetting("game_order", order);
+  drawGames();
+}
+
+$("#gamerows").addEventListener("change", async e => {
+  const games = [...document.querySelectorAll("#gamerows input:checked")].map(i => i.dataset.game);
+  await saveSetting("games", games);
+  drawGames();
+});
+
+// Dragging works with a mouse and with a finger (pointer events, page coordinates so the page
+// can scroll while dragging); the arrow keys move a row too.
+let gameDrag = null;
+$("#gamerows").addEventListener("pointerdown", e => {
+  const grip = e.target.closest(".grip");
+  if (!grip || e.button > 0) return;
+  e.preventDefault();
+  const row = grip.closest(".grow");
+  grip.setPointerCapture(e.pointerId);
+  gameDrag = { row, grip, y: e.pageY };
+  row.classList.add("dragging");
+});
+$("#gamerows").addEventListener("pointermove", e => {
+  if (!gameDrag) return;
+  const { row } = gameDrag;
+  const mid = r => r.getBoundingClientRect().top + window.scrollY + r.offsetHeight / 2;
+  const prev = row.previousElementSibling, next = row.nextElementSibling;
+  const before = row.offsetTop;
+  if (prev && e.pageY < mid(prev)) row.parentNode.insertBefore(row, prev);
+  else if (next && e.pageY > mid(next)) row.parentNode.insertBefore(next, row);
+  gameDrag.y += row.offsetTop - before;
+  row.style.transform = `translateY(${e.pageY - gameDrag.y}px)`;
+  if (e.clientY < 60) window.scrollBy(0, -14);
+  else if (e.clientY > window.innerHeight - 60) window.scrollBy(0, 14);
+});
+const endGameDrag = () => {
+  if (!gameDrag) return;
+  gameDrag.row.style.transform = "";
+  gameDrag.row.classList.remove("dragging");
+  gameDrag = null;
+  saveGameOrder();
+};
+$("#gamerows").addEventListener("pointerup", endGameDrag);
+$("#gamerows").addEventListener("pointercancel", endGameDrag);
+$("#gamerows").addEventListener("keydown", e => {
+  const grip = e.target.closest(".grip");
+  if (!grip || !["ArrowUp", "ArrowDown"].includes(e.key)) return;
+  e.preventDefault();
+  const row = grip.closest(".grow");
+  if (e.key === "ArrowUp" && row.previousElementSibling) row.parentNode.insertBefore(row, row.previousElementSibling);
+  else if (e.key === "ArrowDown" && row.nextElementSibling) row.parentNode.insertBefore(row.nextElementSibling, row);
+  grip.focus();
+  clearTimeout(saveGameOrder.timer);
+  saveGameOrder.timer = setTimeout(async () => {
+    const key = row.dataset.game;
+    await saveGameOrder();
+    $(`#gamerows .grow[data-game="${key}"] .grip`)?.focus();
+  }, 700);
+});
+
 function drawGames() {
+  drawGameRows();
   const L = S.game_lines || {};
   const langs = [...S.languages].sort((a, b) => b.on - a.on);
   const shown = S.games.filter(g => g.options.length || L[g.key]);
@@ -1310,7 +1390,7 @@ function drawGames() {
         <summary><b>${esc(l.name)}</b> ${l.on ? "" : `<span class="muted small">${tr("(language off)")}</span>`}</summary>${body}</details>`;
     }).join("");
     return `<fieldset><legend>${esc(gameName(g))} ${g.addon ? `<span class="badge">${tr("add-on")}</span>` : ""}
-        ${g.on ? "" : `<span class="muted small">${tr("(switched off in Settings)")}</span>`}
+        ${g.on ? "" : `<span class="muted small">${tr("(not in the icon row)")}</span>`}
         <span class="savedmark" id="saved-opt-${g.key}"></span></legend>
       ${g.about ? `<p class="muted small">${esc(tr(g.about))}</p>` : ""}
       ${g.options.length ? `<div class="gopts">${gameOptions(g)}</div>` : ""}
@@ -1409,8 +1489,6 @@ function drawSettings() {
   $("#setlangs").innerHTML = S.languages.map(l =>
     `<label class="check"><input type="checkbox" data-lang="${l.code}" ${l.on ? "checked" : ""}> ${esc(l.name)}
       <span class="muted small">(${tr("{n} of {total} words named", { n: all.filter(({ w }) => w.ok[l.code]).length, total: all.length })})</span></label>`).join("");
-  $("#setgames").innerHTML = S.games.map(g =>
-    `<label class="check"><input type="checkbox" data-game="${g.key}" ${g.on ? "checked" : ""} ${g.key === "abc" ? "disabled" : ""}> ${esc(gameName(g))}</label>`).join("");
   drawVoices();
   $("#maxvol").value = S.max_volume;
   $("#showmotion").checked = !!S.show_motion;
@@ -1509,8 +1587,6 @@ $("#setlangs").addEventListener("change", e => {
   if (!languages.length) { e.target.checked = true; return toast(tr("Keep at least one language")); }
   saveSetting("languages", languages);
 });
-$("#setgames").addEventListener("change", () =>
-  saveSetting("games", [...document.querySelectorAll("#setgames input:checked")].map(i => i.dataset.game)));
 $("#maxvol").addEventListener("change", e => saveSetting("max_volume", parseFloat(e.target.value)));
 $("#showmotion").addEventListener("change", e => saveSetting("show_motion", e.target.checked));
 $("#browsehidden").addEventListener("change", e => saveSetting("browse_hidden", e.target.checked));

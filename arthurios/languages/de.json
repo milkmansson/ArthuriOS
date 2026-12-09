@@ -39,6 +39,7 @@
     "white": {"": "weiß", "der": "weißer", "die": "weiße", "das": "weißes"}
   },
   "colour_phrase": "{a} {colour} {word}!",
+  "find": {"word": "Wo ist {word}?", "colour": "Was ist {colour}?"},
   "colour_phrase_name": "{word}, {colour}!",
   "a": {"der": "ein", "die": "eine", "das": "ein"},
 

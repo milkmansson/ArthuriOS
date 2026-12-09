@@ -51,6 +51,21 @@ def synthesize(pairs) -> int:
     return len(todo)
 
 
+def everything(pictures, colours, settings: dict) -> list[tuple[str, str]]:
+    """All the speech to make beforehand: the pictures' phrases, the games' lines, and what
+    the games switched on will say (Game.speech)."""
+    from . import game_lines, games
+    out = content.all_phrases(pictures, colours) + game_lines.all_texts(settings)
+    for key in games.chosen(settings):
+        g = games.get(key)
+        if g is not None and g.speech:
+            try:
+                out += g.speech(pictures, colours, settings)
+            except Exception as e:
+                print(f"Speech for {key} failed: {e}", file=sys.stderr)
+    return out
+
+
 def start_background(pairs) -> subprocess.Popen | None:
     """Start a background process that makes any missing speech."""
     if not missing(pairs):
@@ -65,8 +80,7 @@ def main():
     apply_voices(settings.load().get("voices"))      # the voices chosen on the grown-ups' page
     pictures = content.load(config.PICTURES)
     colours = content.load_colours(config.PICTURES, pictures)
-    from . import game_lines
-    n = synthesize(content.all_phrases(pictures, colours) + game_lines.all_texts(settings.load()))
+    n = synthesize(everything(pictures, colours, settings.load()))
     print(f"{n} new speech files made in {config.TTS_CACHE}")
 
 

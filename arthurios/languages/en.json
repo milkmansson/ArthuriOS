@@ -28,6 +28,7 @@
               "orange": {"": "orange"}, "purple": {"": "purple"}, "brown": {"": "brown"},
               "black": {"": "black"}, "white": {"": "white"}},
   "colour_phrase": "{a} {colour} {word}!",
+  "find": {"word": "Where is {word}?", "colour": "Which one is {colour}?", "the": "the"},
   "a": {"": "a"},
   "a_before_vowel": "an",
 

@@ -147,8 +147,7 @@ class App:
         self.pictures_root = config.PICTURES
         self.hidden = content.hidden_pictures(config.PICTURES)   # switched off: not shown
         self.colours = content.load_colours(config.PICTURES, self.pictures)
-        self.tts_proc = tts.start_background(content.all_phrases(self.pictures, self.colours)
-                                               + game_lines.all_texts(self.settings))
+        self.tts_proc = tts.start_background(tts.everything(self.pictures, self.colours, self.settings))
         self.applied = 0                 # the page's change count already loaded (see reload)
         self.lang = lang or load_lang()
         if self.lang not in self.langs and lang is None:
@@ -516,8 +515,7 @@ class App:
         self.hidden = content.hidden_pictures(self.pictures_root)
         self.colours = content.load_colours(self.pictures_root, self.pictures)
         if self.tts_proc is None or self.tts_proc.poll() is not None:     # speech for new words
-            self.tts_proc = tts.start_background(content.all_phrases(self.pictures, self.colours)
-                                               + game_lines.all_texts(self.settings))
+            self.tts_proc = tts.start_background(tts.everything(self.pictures, self.colours, self.settings))
         if self.lang not in self.langs:
             self.switch_lang(self.langs[0], now)
         for md in self.everything:

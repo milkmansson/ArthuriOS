@@ -108,14 +108,20 @@ def get(key: str):
     return _games.get(key)
 
 
-def chosen(settings: dict) -> list[str]:
-    """The games switched on (settings "games"; all of them if not set), letters first."""
+def ordered(settings: dict) -> list[str]:
+    """All the games, in the order set on the page (settings "game_order"); games it doesn't
+    list yet (new ones) come after, in their own order."""
     load()
+    rank = {k: i for i, k in enumerate(settings.get("game_order") or [])}
+    return sorted(_games, key=lambda k: (rank.get(k, len(rank)), list(_games).index(k)))
+
+
+def chosen(settings: dict) -> list[str]:
+    """The games switched on (settings "games"; all of them if not set), in the page's order.
+    The letters game is always on."""
     keys = settings.get("games")
-    if keys is None:
-        keys = list(_games)
-    keys = [k for k in keys if k in _games]
-    return ["abc"] + [k for k in keys if k != "abc"] if "abc" in _games else keys
+    on = set(_games if keys is None else keys) | {"abc"}
+    return [k for k in ordered(settings) if k in on]
 
 
 def name(key: str, lang) -> str:
