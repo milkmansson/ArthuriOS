@@ -347,6 +347,7 @@ function openMenu(anchor, items, head) {
   m.onclick = e => {
     const b = e.target.closest("[data-mi]");
     if (!b) return;
+    e.stopPropagation();          // an item may open a second menu here (Move to…): this click mustn't close it
     closeMenu();
     items[+b.dataset.mi].run();
   };
