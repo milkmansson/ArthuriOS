@@ -731,7 +731,10 @@ class Admin:
         f = config.TTS_CACHE / f"sample-{voice}-{speed:.2f}-{hashlib.sha1(text.encode()).hexdigest()[:10]}.wav"
         if not f.exists():
             import wave
-            from piper import PiperVoice, SynthesisConfig
+            try:
+                from piper_tts import PiperVoice, SynthesisConfig     # piper1-gpl, 1.9 and later
+            except ImportError:
+                from piper import PiperVoice, SynthesisConfig         # older piper-tts
             with self.tts_lock:
                 v = PiperVoice.load(str(config.VOICES / f"{voice}.onnx"))
                 tmp = f.with_suffix(".tmp")

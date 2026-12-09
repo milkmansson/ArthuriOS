@@ -30,7 +30,10 @@ def synthesize(pairs) -> int:
     todo = missing(pairs)
     if not todo:
         return 0
-    from piper import PiperVoice, SynthesisConfig   # only loaded here
+    try:  # only loaded here
+        from piper_tts import PiperVoice, SynthesisConfig     # piper1-gpl, 1.9 and later
+    except ImportError:
+        from piper import PiperVoice, SynthesisConfig         # older piper-tts
 
     config.TTS_CACHE.mkdir(parents=True, exist_ok=True)
     for code in LANGS:

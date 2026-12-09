@@ -617,7 +617,7 @@ background (a few minutes).
   The first second or two after logging in is cage starting (a black screen); the app then shows
   the time and three dots while it loads, and logs how long each step took in `app.log`
   (`Ready: imports … first picture …`).
-- Speech: [Piper](https://github.com/rhasspy/piper), with the voices `sv_SE-alma-medium`,
+- Speech: [Piper](https://github.com/OHF-Voice/piper1-gpl) (the `piper-tts` package, GPL-3.0, installed alongside, not part of this repository), with the voices `sv_SE-alma-medium`,
   `fi_FI-harri-medium`, `en_GB-alba-medium`, `de_DE-thorsten-medium` and `es_ES-davefx-medium`.
   The speech is made on the laptop itself, never downloaded or kept in this repository: every
   home has its own words, names, languages and voice settings (and family names stay private).
