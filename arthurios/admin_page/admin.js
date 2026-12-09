@@ -1558,7 +1558,7 @@ $("#setvoices").addEventListener("click", async e => {
       box.textContent = tr("fetching the list…");
       const list = await api("/api/voices/available?lang=" + lang);
       box.innerHTML = !list.length ? tr("no others for this language") :
-        `<select data-pick>${list.map(v => `<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.quality)}, ${v.size_mb} MB)</option>`).join("")}</select>
+        `<select data-pick>${list.map(v => `<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.quality)}, ${v.size_mb} MB${v.license ? ", " + esc(v.license) : ""})</option>`).join("")}</select>
          <button class="btn small" data-download>${tr("Download")}</button>`;
     } else if ("download" in t.dataset) {
       const name = $("[data-pick]", row).value;

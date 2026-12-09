@@ -1,7 +1,8 @@
 """Piper voices: which are installed, which can be downloaded, and downloading them.
 
 Voices live in config.VOICES (/opt/arthurios/voices) as <name>.onnx + <name>.onnx.json,
-e.g. de_DE-thorsten-medium. They come from https://huggingface.co/rhasspy/piper-voices.
+e.g. de_DE-thorsten-medium. They come from https://huggingface.co/rhasspy/piper-voices,
+and a few good ones from elsewhere (OTHERS).
 
     python -m arthurios.voices            downloads the voices the language files and
                                           settings.json use, if missing (install.sh runs it)
@@ -22,8 +23,18 @@ CATALOGUE_URL = BASE + "/voices.json"
 CATALOGUE = config.TTS_CACHE.parent / "voices.json"       # a copy, refreshed once a week
 QUALITY = {"x_low": 0, "low": 1, "medium": 2, "high": 3}
 
+# Voices not in Piper's own list, with where to get them. Check each one's license.
+OTHERS = {
+    # Finnish, made by Asmo Koskinen from a synthetic dataset; clearer than fi_FI-harri.
+    # CC BY-NC 4.0: fine at home, not for commercial use.
+    "fi_FI-asmo-medium": {"base": "https://huggingface.co/AsmoKoskinen/Piper_Finnish_Model/resolve/main",
+                          "locale": "fi_FI", "quality": "medium", "size_mb": 64, "license": "CC BY-NC 4.0"},
+}
+
 
 def url(name: str, ext: str) -> str:
+    if name in OTHERS:
+        return f"{OTHERS[name]['base']}/{name}{ext}"
     locale, speaker, quality = name.split("-", 2)
     return f"{BASE}/{locale.split('_')[0]}/{locale}/{speaker}/{quality}/{name}{ext}"
 
@@ -52,11 +63,11 @@ def catalogue(refresh=False) -> dict:
             tmp.replace(CATALOGUE)
         except (OSError, ValueError) as e:
             print("Could not fetch the voice list:", e, file=sys.stderr)
+    out = {n: {k: v[k] for k in ("locale", "quality", "size_mb", "license")} for n, v in OTHERS.items()}
     try:
         raw = json.loads(CATALOGUE.read_text())
     except (OSError, ValueError):
-        return {}
-    out = {}
+        return out
     for name, v in raw.items():
         size = sum(f.get("size_bytes", 0) for p, f in v.get("files", {}).items() if p.endswith(".onnx"))
         out[name] = {"locale": v.get("language", {}).get("code", name.split("-")[0]),

@@ -532,6 +532,11 @@ Swedish, Finnish, British English, German and Spanish. Which ones the globe offe
 grown-ups' page (Settings). German is there but switched off on an existing installation until
 you tick it. The German voice is Piper's `de_DE-thorsten-medium` (others, such as `de_DE-kerstin-medium`, can
 be tried on the page under Settings, Voices); the letters have no Ü key, so German words starting with Ü don't come up.
+
+For Finnish, Piper's own list has only `fi_FI-harri-medium` (the standard). The page also offers
+`fi_FI-asmo-medium`, a community voice by [Asmo Koskinen](https://huggingface.co/AsmoKoskinen/Piper_Finnish_Model)
+that many find clearer. It is CC BY-NC 4.0: fine at home, not for commercial use. More voices from
+outside Piper's list go in `OTHERS` in `arthurios/voices.py`.
 Spanish (Spain) is off until ticked too. Its voice is `es_ES-davefx-medium` (Piper has no female voice from
 Spain; `es_AR-daniela-high` from Argentina and the Mexican ones can be tried on the page), and there is no Ñ key.
 
