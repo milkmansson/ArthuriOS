@@ -165,7 +165,8 @@ function picCard(p, wordKey) {
   const name = p.path.split("/").pop();
   const labels = p.also.length ? wordLabels() : {};
   return `<div class="pic ${p.hidden ? "off" : ""}" data-path="${esc(p.path)}" data-word="${esc(wordKey.split("/")[1])}">
-    <img loading="lazy" src="${imgUrl(p.path, 320)}" alt="${esc(name)}" title="Open">
+    <div class="picimg"><img loading="lazy" src="${imgUrl(p.path, 320)}" alt="${esc(name)}" title="Open">
+      <button class="showlaptop" data-showlaptop title="Show it on the laptop now">💻</button></div>
     <div class="row">${switchButton(p.hidden)}<span class="fname">${esc(name)}</span>
       ${p.colour ? `<span class="swatch" style="background:${SWATCH[p.colour]}" title="${esc(p.colour)}"></span>` : ""}
       ${p.source ? "" : '<span class="own" title="Your own photo (no source): never copied to GitHub">own</span>'}</div>
@@ -439,6 +440,14 @@ $("#tree").addEventListener("click", async e => {
   }
   if (t.dataset.say) { e.preventDefault(); return play(t.dataset.say, t.dataset.text); }
   const card = t.closest(".pic");
+  if (t.closest("[data-showlaptop]") && card) {   // 💻 on the photo: straight to the laptop
+    e.preventDefault();
+    try {
+      await api("/api/show", { path: card.dataset.path, word: card.dataset.word });
+      toast("Showing it on the laptop");
+    } catch (err) { fail(err); }
+    return;
+  }
   if (t.tagName === "IMG" && card)          // ‹ › then go through the photos beside it (that word, that colour)
     return openPhoto(card.dataset.path, [...card.closest(".grid").querySelectorAll(".pic[data-path]")].map(c => c.dataset.path));
   const sw = t.closest("[data-act=hide], [data-act=hideword]");

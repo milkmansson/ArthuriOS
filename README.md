@@ -120,7 +120,8 @@ On the page:
   (**sv fi en**) show which languages have a name for it (red and crossed out: missing).
   **Tap a picture to open it**: big, with everything you can do to it in one panel. **▶ Show on
   the laptop** shows it exactly as the child would find it (the letter first, then the picture and
-  its word, spoken); switch it off or on, give it a colour for the colours game, say what else it
+  its word, spoken; **💻** in the corner of each picture in the list does the same without opening
+  it); switch it off or on, give it a colour for the colours game, say what else it
   shows, move it to another word, or remove it (moved to the archive, not deleted). It also shows
   the photo's credit: its Commons page, who took it and its license.
   **‹ ›** on the photo (or ← → on the keyboard, or a swipe on a phone) go to the next photo of the
