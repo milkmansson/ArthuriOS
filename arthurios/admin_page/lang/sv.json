@@ -469,5 +469,6 @@
  "#key-licenses": "Bara fritt licensierade foton visas (CC0, allmän egendom, CC BY, CC BY-SA). Vart och ett behåller sitt namn, sin upphovsperson och licens, och de hamnar i upphovslistan när fotona kopieras till GitHub. Sök på engelska för att hitta flest. <b>Bara de bästa fotona</b> (bara Commons) = Commons \"Quality images\": färre, men väl tagna. Filnamn som låter fel för ett litet barn (död, jakt…) utelämnas, men titta på varje foto innan du lägger till det. Bara sökorden (eller den inklistrade länken) lämnar datorn.",
  "#shots-key": "eller tryck på <b>Print Screen</b> på datorn",
  "#set-browsehidden": "Piltangenterna på datorn stegar genom alla bilder i tur och ordning, med filnamnet högst upp. Med det här på kommer avstängda också upp (märkta \"Hidden\" i rött), så att du kan slå på en igen med Ctrl+Shift+Delete; av, hoppas de över (hitta dem med <b>Avstängda</b> under Bilder).",
- "#set-saved": "Allt sparas medan du ändrar det (<span style=\"color:#2e9d4a\">✓ Sparat</span>) och syns på datorn en stund senare. <b>Stäng sidan</b> stänger bara av sidan."
+ "#set-saved": "Allt sparas medan du ändrar det (<span style=\"color:#2e9d4a\">✓ Sparat</span>) och syns på datorn en stund senare. <b>Stäng sidan</b> stänger bara av sidan.",
+ "#key-say": "När rösten säger ett ord fel, skriv hur det ska låta inom <b>[[ ]]</b> efter det: <b>Joakim [[Jo-aakim]]</b>. Bara rösten använder det; skärmen visar <b>Joakim</b>. För själva ljuden (eSpeaks fonetiska tecken), sätt snedstreck inuti: <b>sju [[/ʂˈʉː/]]</b>. ▶ spelar upp resultatet."
 }

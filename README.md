@@ -198,6 +198,9 @@ On the page:
   fetched, never the laptop or the home network. Only the search words, or the pasted link, leave
   the laptop.
 - **Words:** every word in every language, as a table with a thumbnail. ▶ plays what the voice will say.
+  When the voice says a word wrong, write how it should sound in `[[ ]]` after it: `Joakim [[Jo-aakim]]`.
+  Only the voice uses that part; the screen shows "Joakim". For the sounds themselves (eSpeak's phonetic
+  letters, as Piper uses), put slashes inside: `sju [[/ʂˈʉː/]]`.
   The whole list can be downloaded as `words.csv`, filled in with any spreadsheet program
   (a translator adding a language, say), and uploaded again.
 - **Games:** the games in the icon row, as rows with a rough age ("2+"): tick to switch one on or off, and

@@ -41,7 +41,7 @@ def noun(L, w) -> str:
         art = w.article
     else:
         art = find_text(L, "the") if w.word[:1].islower() else ""      # English: "the dog", but "Grandpa"
-    return f"{art} {w.word}".strip()
+    return f"{art} {w.spoken}".strip()
 
 
 def colour_name(L, colour: str) -> str:

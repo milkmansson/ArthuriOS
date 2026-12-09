@@ -461,7 +461,7 @@ class Admin:
                 w = content.parse_word(code, cells.get(code, ""))
                 info["ok"][code] = w is not None
                 if w:
-                    info["says"][code] = LANGS[code].phrase(w.letter, w.word, w.article)
+                    info["says"][code] = LANGS[code].phrase(w.letter, w.spoken, w.article)
             info["recordings"] = sorted(content._sounds(folder))
             for img in content.images_in(folder):
                 rel = content.nfc(str(img.relative_to(self.root)))
@@ -719,7 +719,7 @@ class Admin:
         for wid in ("bus", "banana", "ball", "bear"):
             w = content.parse_word(lang, words.get(wid, {}).get(lang, ""))
             if w:
-                return f"{L.name} {L.phrase(w.letter, w.word, w.article)} {L.count_text(3)}"
+                return f"{L.name} {L.phrase(w.letter, w.spoken, w.article)} {L.count_text(3)}"
         return f"{L.name} {L.idle_text}"
 
     def voice_sample(self, lang: str, voice: str, speed: float) -> Path:
@@ -971,7 +971,7 @@ class Admin:
         case; at least one), or None: in this category if there is one, else in any other. So a
         second photo named "fish" joins the first one, even if a different category was picked,
         instead of becoming a word "fish-2" of its own."""
-        plain = lambda v: re.sub(r"^(en|ett|der|die|das)\s+", "", content._clean(v).casefold())   # "en fisk" = "fisk"
+        plain = lambda v: re.sub(r"^(en|ett|der|die|das)\s+", "", content._clean(content.shown(v)).casefold())   # "en fisk" = "fisk"
         typed = {c: plain(v) for c, v in names.items() if c in LANGS}
         typed = {c: v for c, v in typed.items() if v}
         if not typed:

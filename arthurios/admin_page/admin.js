@@ -85,7 +85,9 @@ for (const sel of document.querySelectorAll("select.pagelang")) {
   sel.value = PAGE_LANG;
   sel.onchange = () => setPageLang(sel.value);
 }
-const label = w => w.names[PAGE_LANG] || w.names.en || w.names.sv || w.names.fi || w.id;   // in the page's language first
+// "Joakim [[Yo-ah-kim]]": the part in [[ ]] is only for the voice (content.split_say)
+const noHint = v => (v || "").replace(/\s*\[\[.*?\]\]\s*/g, " ").trim();
+const label = w => noHint(w.names[PAGE_LANG] || w.names.en || w.names.sv || w.names.fi) || w.id;   // in the page's language first
 
 function allWords() {
   const out = [];
@@ -796,7 +798,7 @@ function wordSelect(excludeId) {
 // has that name, with "Put it there", so the photo joins it instead of making a second word.
 
 const ARTICLE = /^(en|ett|der|die|das)\s+/i;
-const plain = v => (v || "").trim().replace(ARTICLE, "").toLocaleLowerCase();
+const plain = v => noHint(v).replace(ARTICLE, "").toLocaleLowerCase();
 
 function sameWords(card, excludeId) {
   const found = new Map();
@@ -986,7 +988,7 @@ function fillCard(card, from, names) {
 
 async function translateRow(btn) {
   const card = btn.closest(".namecard"), from = btn.closest(".rowbtns").previousElementSibling;
-  const text = from.value.trim();
+  const text = noHint(from.value);
   if (!text) return toast(tr("Type a name in this box first"));
   card.querySelector(".choices")?.remove();
   let r;
@@ -1001,7 +1003,7 @@ async function translateRow(btn) {
   box.className = "choices";
   box.innerHTML = `<div class="small muted">${tr("Which one?")}</div>` + r.choices.map((c, k) =>
     `<button type="button" data-choice="${k}"><b>${esc(c.en)}</b>${c.sense ? ` <span class="muted">(${esc(c.sense)})</span>` : ""}<br>
-      <span class="small">${Object.entries(c.names).filter(([l]) => l !== "en").map(([, v]) => esc(v)).join(" · ")}</span></button>`).join("") +
+      <span class="small">${Object.entries(c.names).filter(([l]) => l !== "en").map(([, v]) => esc(noHint(v))).join(" · ")}</span></button>`).join("") +
     `<button type="button" data-choice="-1" class="muted">${tr("None of these")}</button>`;
   box.addEventListener("click", e => {
     const b = e.target.closest("[data-choice]");
@@ -1017,7 +1019,7 @@ for (const id of ["#inbox", "#unnamed"]) {
     const t = e.target.closest("button");
     if (!t) return;
     if ("copyrow" in t.dataset) {
-      const from = t.closest(".rowbtns").previousElementSibling, text = from.value.trim();
+      const from = t.closest(".rowbtns").previousElementSibling, text = noHint(from.value);
       if (!text) return toast(tr("Type a name in this box first"));
       const n = fillCard(t.closest(".namecard"), from, text);
       toast(n ? tr("Copied to {n} more (check the words that need der/die/das, en/ett…)", { n }) : tr("The other boxes already have names"));
@@ -1152,7 +1154,7 @@ function drawWords() {
   if (only) rows = rows.filter(({ w }) => langs.some(l => !w.ok[l.code]));
   // sorted by the column whose header was clicked (again: the other way); empty names last
   const val = ({ cat, w }) => wordSort.col === "id" ? w.id : wordSort.col === "cat" ? cat + "/" + w.id
-    : (w.names[wordSort.col] || "").replace(/^(der|die|das|en|ett|a|an|the)\s+/i, "");
+    : noHint(w.names[wordSort.col]).replace(/^(der|die|das|en|ett|a|an|the)\s+/i, "");
   rows = [...rows].sort((a, b) => {
     if (wordSort.col === "n") return ((picCount(a.w).shown - picCount(b.w).shown) || a.w.id.localeCompare(b.w.id)) * wordSort.dir;
     const x = val(a), y = val(b);

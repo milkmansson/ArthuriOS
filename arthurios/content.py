@@ -42,6 +42,11 @@ PICTURES_FILE = "pictures.csv"
 class Word:
     word: str       # what is shown, e.g. "brandbil" or "Mormor"
     article: str    # "en", "ett" or "" (names, and always in Finnish/English)
+    say: str = ""   # how the voice says it, if not as written: "Moormor", or phonemes "[[ ʂˈʉː ]]"
+
+    @property
+    def spoken(self) -> str:
+        return self.say or self.word
 
     @property
     def letter(self) -> str:
@@ -78,7 +83,7 @@ class Item:
     @property
     def phrase(self) -> str:
         w = self.word
-        return LANGS[self.lang].phrase(w.letter, w.word, w.article)
+        return LANGS[self.lang].phrase(w.letter, w.spoken, w.article)
 
 
 @dataclass(frozen=True)
@@ -103,7 +108,7 @@ class ColourItem:
     @property
     def phrase(self) -> str:
         w = self.word
-        return LANGS[self.lang].colour_phrase(self.colour, w.word, w.article)
+        return LANGS[self.lang].colour_phrase(self.colour, w.spoken, w.article)
 
 
 def nfc(text: str) -> str:
@@ -114,20 +119,47 @@ def _clean(text: str) -> str:
     return re.sub(r"\s+", " ", nfc(text or "")).strip()
 
 
+SAY = re.compile(r"\s*\[\[(.*?)\]\]\s*")
+
+
+def split_say(text: str) -> tuple[str, str]:
+    """A name with a hint for the voice -> (what is shown, what is said, or ""):
+    "Joakim [[Jo-akim]]" -> ("Joakim", "Jo-akim"); sounds between slashes are phonemes for the
+    voice (eSpeak IPA): "Sju [[/ʂˈʉː/]]" -> ("Sju", "[[ ʂˈʉː ]]")."""
+    m = SAY.search(text or "")
+    if not m:
+        return text, ""
+    shown = _clean(SAY.sub(" ", text))
+    say = m.group(1).strip()
+    if len(say) > 1 and say.startswith("/") and say.endswith("/"):
+        say = f"[[ {say[1:-1].strip()} ]]"
+    return shown, say
+
+
+def shown(text: str) -> str:
+    """A words.csv cell without its hint for the voice."""
+    return split_say(text)[0]
+
+
 def parse_word(lang: str, text: str):
     """The text in a words.csv cell -> Word, or None if it can't be shown. How a language writes
-    its words (articles, names) is in its language file."""
-    text = _clean(text)
+    its words (articles, names) is in its language file. [[...]] after the name is how the voice
+    should say it (split_say)."""
+    text, say = split_say(_clean(text))
     if not text or lang not in LANGS:
         return None
     word, article = LANGS[lang].parse(text)
-    word = Word(word, article)
+    if say:     # the hint may carry the article too ("ett lejon [[ett leejon]]"): the article is said anyway
+        art = LANGS[lang].parse(say)[1] if not say.startswith("[[") else ""
+        if art and say.lower().startswith(art + " "):
+            say = say[len(art) + 1:].strip()
+    word = Word(word, article, say)
     return word if word.letter in ALPHABET else None
 
 
 def make_id(text: str) -> str:
     """A word's id (its folder name) from its name: "ett lejon" -> "lejon", "fire engine" -> "fire-engine"."""
-    text = _clean(text).lower()
+    text = _clean(shown(text)).lower()
     for art in sorted(all_articles(), key=len, reverse=True):     # "ett lejon" -> "lejon"
         if text.startswith(art + " "):
             text = text[len(art) + 1:]
