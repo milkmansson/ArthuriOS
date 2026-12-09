@@ -948,26 +948,27 @@ class Admin:
             raise ValueError("choose a category")
         cat = content.make_id(category)
         with self.lock:
-            wid = self._same_word(cat, names)       # named like a word already there: file it with that
-            if wid is None:
+            found = self._same_word(cat, names)     # named like a word already there: file it with that
+            if found:
+                cat, wid = found
+            else:
                 wid = self.save_word({"category": category, "names": names})["id"]
             path = self.move(rel, f"{cat}/{wid}")
-        return {"path": path, "id": wid}
+        return {"path": path, "id": wid, "category": cat}
 
     def _same_word(self, cat: str, names: dict):
-        """The word in this category with these names (every name typed is the same, ignoring
-        case; at least one), or None. So a second photo named "mountain" joins the first one
-        instead of becoming a word "mountain-2" of its own."""
+        """(category, word id) of the word with these names (every name typed is the same, ignoring
+        case; at least one), or None: in this category if there is one, else in any other. So a
+        second photo named "fish" joins the first one, even if a different category was picked,
+        instead of becoming a word "fish-2" of its own."""
         typed = {c: content._clean(v).casefold() for c, v in names.items() if c in LANGS}
         typed = {c: v for c, v in typed.items() if v}
         if not typed:
             return None
         _, words = content.read_words(self.root)
-        for c, wid, _ in content.word_folders(self.root):
-            have = words.get(wid, {})
-            if c == cat and all(content._clean(have.get(k, "")).casefold() == v for k, v in typed.items()):
-                return wid
-        return None
+        same = [(c, wid) for c, wid, _ in content.word_folders(self.root)
+                if all(content._clean(words.get(wid, {}).get(k, "")).casefold() == v for k, v in typed.items())]
+        return next((m for m in same if m[0] == cat), same[0] if same else None)
 
     # ---- photos from Wikimedia Commons ----
 

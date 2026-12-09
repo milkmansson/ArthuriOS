@@ -826,7 +826,7 @@ function drawInbox() {
 async function fileInbox(card, body) {
   const path = card.dataset.path;
   const next = card.nextElementSibling?.dataset.path;
-  await api("/api/inbox/file", { path, ...body });
+  const r = await api("/api/inbox/file", { path, ...body });
   delete inboxDrafts[path];
   card.remove();
   saveInboxDrafts();
@@ -835,6 +835,7 @@ async function fileInbox(card, body) {
   const nextCard = next && $(`#inbox .namecard[data-path="${CSS.escape(next)}"]`);
   const box = nextCard ? $("input[data-lang]", nextCard) : null;
   if (box) { box.focus(); nextCard.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+  return r;
 }
 
 async function saveInboxCard(card) {
@@ -844,9 +845,11 @@ async function saveInboxCard(card) {
   if (!category || category === "+new") return toast("Choose a category first");
   if (!Object.keys(names).length) return toast("Type a name (or pick the word it's a photo of)");
   try {
-    await fileInbox(card, { category, names });
+    const r = await fileInbox(card, { category, names });
     lastCategory = category; localStorage.setItem("arthurios-lastcat", category);
-    toast("Saved: " + Object.values(names)[0]);
+    toast(r.category && r.category !== category
+      ? `Saved with the word already in ${r.category}: ${Object.values(names)[0]}`    // not a second word of the same name
+      : "Saved: " + Object.values(names)[0]);
   } catch (e) { fail(e); }
 }
 
