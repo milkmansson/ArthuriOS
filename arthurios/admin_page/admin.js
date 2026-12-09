@@ -177,7 +177,8 @@ function picCard(p, wordKey) {
 // A picture filed under another word that also shows this one.
 function elsewhereCard(rel, wordId) {
   return `<div class="pic elsewhere" data-path="${esc(rel)}" data-word="${esc(wordId)}">
-    <img loading="lazy" src="${imgUrl(rel, 320)}" alt="" title="Open">
+    <div class="picimg"><img loading="lazy" src="${imgUrl(rel, 320)}" alt="" title="Open">
+      <button class="showlaptop" data-showlaptop title="Show it on the laptop now, as this word">💻</button></div>
     <div class="row muted">Filed under ${esc(rel.split("/").slice(0, 2).join("/"))}</div>
     <div class="row"><button class="btn small" data-unalso="${esc(wordId)}">Not for this word</button></div>
   </div>`;
