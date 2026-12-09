@@ -44,7 +44,9 @@ Grandpa's car!"), which only sounds right for plain words.
 pictures a photo stands in for the webcam: [“Laughing woman making both hands
 gesture”](https://commons.wikimedia.org/wiki/File:Laughing_woman_making_both_hands_gesture.jpg)
 by Basile Morin, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), cropped. The
-pictures are made by `tools/readme_shots.py` and, like the photo, are CC BY-SA 4.0.
+pictures are made by `tools/readme_shots.py` and, like the photo, are CC BY-SA 4.0. The snow
+picture is the exception: a real screenshot of the game, with one of the grown-ups in front of the
+camera.
 
 <img src="docs/games/masks.jpg" width="100%" alt="The seven masks: dog, cat, lion, firefighter, police, builder, crown">
 

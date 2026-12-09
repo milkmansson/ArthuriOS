@@ -164,7 +164,7 @@ def main():
     run("bubbles", 6)
     save("bubbles")
     run("snow", 30, step=1 / 8)
-    save("snow")
+    save("snow-stand-in")       # docs/games/snow.jpg is a real screenshot the owner chose: not overwritten
     run("leaves", 8)
     save("leaves")
     # peekaboo: hide, then come back
