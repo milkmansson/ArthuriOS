@@ -78,8 +78,11 @@ class LetterGame(Mode):
         self.browse_list = [content.Item(p, self.shell.lang) for p in self.shell.pictures
                             if self.shell.lang in p.words and p.words[self.shell.lang].letter in ALPHABET]
         self.browse_pos = -1
-        self.queues: dict[str, list] = {}
-        self.deck = []             # space bar: every picture once, shuffled, before any comes back
+        # Word first, then one of its photos, so a word with 19 photos doesn't come up 19 times
+        # as often as a word with one. Each word once (shuffled) before any comes back, per letter
+        # and for the space bar; a word's photos take turns the same way.
+        self.word_queues: dict = {}     # letter (None = space bar) -> word ids still to come
+        self.photo_queues: dict = {}    # word id -> image paths still to come
         self.reset()
 
     def enter(self, now):
@@ -134,35 +137,42 @@ class LetterGame(Mode):
     # ---------- choosing a letter and a thing ----------
 
     def next_item(self, letter):
-        hidden = getattr(self.shell, "hidden", set())        # switched off (Ctrl+Shift+Delete)
-        lst = [it for it in self.items.get(letter) or [] if it.picture.image not in hidden]
-        if not lst:
-            return None
-        q = [it for it in self.queues.get(letter) or [] if it.picture.image not in hidden]
-        self.queues[letter] = q
-        if not q:
-            q = lst[:]
-            random.shuffle(q)
-            # the same thing twice in a row feels like nothing happened
-            if len(q) > 1 and q[-1] == self.item:
-                q.insert(0, q.pop())
-            self.queues[letter] = q
-        return q.pop()
+        return self._pick(letter, self.items.get(letter) or [])
 
     def next_any(self):
-        """The next picture for the space bar, from a shuffled deck of all of them. (Choosing a
-        letter first would show the few Q pictures as often as the hundred B ones.)"""
-        hidden = getattr(self.shell, "hidden", set())
-        for _ in range(2):
-            while self.deck:
-                it = self.deck.pop()
-                if it.picture.image not in hidden:
-                    return it
-            self.deck = [it for it in self.browse_list if it.picture.image not in hidden]
-            random.shuffle(self.deck)
-            if len(self.deck) > 1 and self.item is not None and self.deck[-1].picture is self.item.picture:
-                self.deck.insert(0, self.deck.pop())
-        return None
+        """The next picture for the space bar. (Choosing a letter first would show the few Q
+        pictures as often as the hundred B ones; choosing a word first keeps it even.)"""
+        return self._pick(None, self.browse_list)
+
+    def _pick(self, key, items):
+        hidden = getattr(self.shell, "hidden", set())        # switched off (Ctrl+Shift+Delete)
+        groups: dict[str, dict] = {}                          # word id -> {image: item}
+        for it in items:
+            if it.picture.image not in hidden:
+                groups.setdefault(it.picture.word_id, {})[it.picture.image] = it
+        if not groups:
+            return None
+        now_word = self.item.picture.word_id if self.item else None
+        now_image = self.item.picture.image if self.item else None
+        words = [w for w in self.word_queues.get(key) or [] if w in groups]
+        if not words:
+            words = list(groups)
+            random.shuffle(words)
+            # the same thing twice in a row feels like nothing happened
+            if len(words) > 1 and words[-1] == now_word:
+                words.insert(0, words.pop())
+        word = words.pop()
+        self.word_queues[key] = words
+        photos = groups[word]
+        q = [i for i in self.photo_queues.get(word) or [] if i in photos]
+        if not q:
+            q = list(photos)
+            random.shuffle(q)
+            if len(q) > 1 and q[-1] == now_image:
+                q.insert(0, q.pop())
+        image = q.pop()
+        self.photo_queues[word] = q
+        return photos[image]
 
     def random_letter(self):
         choices = [c for c in ALPHABET if self.items.get(c) and c != self.letter]
