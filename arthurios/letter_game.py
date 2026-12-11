@@ -83,6 +83,8 @@ class LetterGame(Mode):
         # and for the space bar; a word's photos take turns the same way.
         self.word_queues: dict = {}     # letter (None = space bar) -> word ids still to come
         self.photo_queues: dict = {}    # word id -> image paths still to come
+        self.pick_note = ""
+        print(f"Pictures: order starts over ({self.shell.lang}, {len(self.browse_list)} pictures)", flush=True)
         self.reset()
 
     def enter(self, now):
@@ -126,6 +128,7 @@ class LetterGame(Mode):
         item = content.Item(picture, self.shell.lang)
         self.letter = item.letter
         self.item = item
+        self.log_pick("page", item.letter, item)
         self.remember(item)
         self.state = "letter"
         self.t_letter = now
@@ -172,7 +175,18 @@ class LetterGame(Mode):
                 q.insert(0, q.pop())
         image = q.pop()
         self.photo_queues[word] = q
+        self.pick_note = f"{len(words)} words and {len(q)} of its {len(photos)} photos still to come"
         return photos[image]
+
+    def log_pick(self, how, letter, item):
+        """One line per picture in app.log, to see how even the choice really is."""
+        if item is None:
+            print(f"Picture: {how} {letter} -> nothing", flush=True)
+            return
+        img = item.picture.image
+        print(f"Picture: {how} {letter} -> {item.picture.word_id} "
+              f"{img.parent.parent.name}/{img.parent.name}/{img.name}"
+              + (f" ({self.pick_note})" if how != "page" else ""), flush=True)
 
     def random_letter(self):
         choices = [c for c in ALPHABET if self.items.get(c) and c != self.letter]
@@ -184,12 +198,14 @@ class LetterGame(Mode):
     def say(self, text):
         return self.shell.sounds.speak(self.shell.lang, text)
 
-    def trigger(self, letter, now, item=None):
+    def trigger(self, letter, now, item=None, how="key"):
         if self.locked(now):
+            print(f"Picture: {how} {letter} ignored (still showing the last one)", flush=True)
             return
         L = self.shell.L
         self.letter = letter
         self.item = item or self.next_item(letter)
+        self.log_pick(how, letter, self.item)
         self.remember(self.item)
         self.state = "letter"
         self.t_letter = now
@@ -480,9 +496,9 @@ class LetterGame(Mode):
             return
         it = self.next_any()
         if it is not None:
-            self.trigger(it.letter, now, it)
+            self.trigger(it.letter, now, it, how="space")
         else:
-            self.trigger(self.random_letter(), now)
+            self.trigger(self.random_letter(), now, how="space")
 
     def icon(self, size):
         s = pygame.Surface((size, size), pygame.SRCALPHA)
